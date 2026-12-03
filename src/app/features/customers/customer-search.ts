@@ -187,11 +187,13 @@ interface FilterOverride {
                 <td class="cs-col-address cs-muted cs-ellipsis" [title]="c.address || ''">
                   {{ c.address || '—' }}
                 </td>
-                <td class="cs-col-phone cs-phone-cell">
-                  <span class="cs-phone-number cs-muted">{{ phoneView(c.phone).text }}</span>
-                  @if (phoneView(c.phone).needsReview) {
-                    <ui-badge>Revisar teléfono</ui-badge>
-                  }
+                <td class="cs-col-phone">
+                  <div class="cs-phone-cell">
+                    <span class="cs-phone-number cs-muted">{{ phoneView(c.phone).text }}</span>
+                    @if (phoneView(c.phone).needsReview) {
+                      <ui-badge>Revisar teléfono</ui-badge>
+                    }
+                  </div>
                 </td>
                 <td class="cs-col-vendor cs-ellipsis">
                   @if (c.salespersonName) {
@@ -401,10 +403,10 @@ interface FilterOverride {
         width: 9%;
       }
       .cs-col-address {
-        width: 12%;
+        width: 10%;
       }
       .cs-col-phone {
-        width: 11%;
+        width: 13%;
       }
       .cs-col-vendor {
         width: 12%;
@@ -461,6 +463,9 @@ interface FilterOverride {
       .cs-phone-number {
         white-space: nowrap;
         font-variant-numeric: var(--tnum);
+      }
+      .cs-phone-cell ui-badge {
+        white-space: nowrap;
       }
       .cs-row {
         cursor: pointer;
