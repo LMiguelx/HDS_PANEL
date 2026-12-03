@@ -161,6 +161,7 @@ interface FilterOverride {
               <th class="cs-col-last">Último pedido</th>
               <th class="cs-col-visit">Visita hoy</th>
               <th class="cs-col-rating">Calificación</th>
+              <th class="cs-col-link"></th>
             </tr>
           </thead>
           <tbody>
@@ -186,17 +187,15 @@ interface FilterOverride {
                 <td class="cs-col-address cs-muted cs-ellipsis" [title]="c.address || ''">
                   {{ c.address || '—' }}
                 </td>
-                <td class="cs-col-phone cs-muted cs-phone-cell">
-                  {{ phoneView(c.phone).text }}
+                <td class="cs-col-phone cs-phone-cell">
+                  <span class="cs-phone-number cs-muted">{{ phoneView(c.phone).text }}</span>
                   @if (phoneView(c.phone).needsReview) {
                     <ui-badge>Revisar teléfono</ui-badge>
                   }
                 </td>
                 <td class="cs-col-vendor cs-ellipsis">
                   @if (c.salespersonName) {
-                    <span [title]="c.salespersonCode + ' ' + c.salespersonName"
-                      >{{ c.salespersonCode }} {{ c.salespersonName }}</span
-                    >
+                    <span [title]="c.salespersonName">{{ c.salespersonName }}</span>
                   } @else {
                     <span class="cs-muted">Sin vendedor</span>
                   }
@@ -217,6 +216,16 @@ interface FilterOverride {
                   }
                 </td>
                 <td class="cs-col-rating cs-muted">{{ ratingText(c.rating) }}</td>
+                <td class="cs-col-link">
+                  <button
+                    uiButton
+                    variant="ghost"
+                    size="sm"
+                    (click)="$event.stopPropagation(); openCustomer(c)"
+                  >
+                    Ver ficha
+                  </button>
+                </td>
               </tr>
             }
           </tbody>
@@ -240,11 +249,7 @@ interface FilterOverride {
               </div>
               <div class="cs-muted">{{ c.code }} · {{ c.documentNumber }}</div>
               <div class="cs-muted">{{ c.address || 'Sin dirección' }}</div>
-              <div class="cs-muted">
-                {{
-                  c.salespersonName ? c.salespersonCode + ' ' + c.salespersonName : 'Sin vendedor'
-                }}
-              </div>
+              <div class="cs-muted">{{ c.salespersonName || 'Sin vendedor' }}</div>
               <div class="cs-card-mobile-row">
                 <ui-badge [tone]="c.hasOrderInCycle ? 'success' : 'neutral'">
                   {{ c.hasOrderInCycle ? 'Con pedido' : 'Sin pedido' }}
@@ -390,31 +395,35 @@ interface FilterOverride {
         z-index: 1;
       }
       .cs-col-client {
-        width: 19%;
+        width: 15%;
       }
       .cs-col-doc {
-        width: 10%;
+        width: 9%;
       }
       .cs-col-address {
-        width: 15%;
+        width: 12%;
       }
       .cs-col-phone {
         width: 11%;
       }
       .cs-col-vendor {
-        width: 15%;
+        width: 12%;
       }
       .cs-col-month {
-        width: 9%;
+        width: 8%;
       }
       .cs-col-last {
-        width: 9%;
+        width: 8%;
       }
       .cs-col-visit {
-        width: 10%;
+        width: 9%;
       }
       .cs-col-rating {
-        width: 10%;
+        width: 9%;
+      }
+      .cs-col-link {
+        width: 7%;
+        text-align: right;
       }
       .cs-ellipsis {
         overflow: hidden;
@@ -445,9 +454,13 @@ interface FilterOverride {
       }
       .cs-phone-cell {
         display: flex;
-        align-items: center;
-        gap: 6px;
-        flex-wrap: wrap;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+      }
+      .cs-phone-number {
+        white-space: nowrap;
+        font-variant-numeric: var(--tnum);
       }
       .cs-row {
         cursor: pointer;
