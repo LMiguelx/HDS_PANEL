@@ -1351,7 +1351,6 @@ export class DashboardPage {
   protected canManageUsers = computed(() => this.auth.hasAny('user.manage'));
   protected canApproveCustomers = computed(() => this.auth.hasAny('customer.approve'));
   protected canManageBonusTray = computed(() => this.auth.hasAny('order.manage'));
-  protected canSendToBilling = computed(() => this.auth.hasAny('order.send_to_billing'));
 
   protected date = signal(todayIso());
   protected data = signal<DashboardTodayView | null>(null);
@@ -1378,7 +1377,12 @@ export class DashboardPage {
     const approve = this.canApproveCustomers();
     const assign = this.canSeeAssignments();
     const bonusTray = this.canManageBonusTray();
-    const billing = this.canSendToBilling();
+    const stockValidation = this.auth.hasAny(
+      'order.view_all',
+      'report.view',
+      'order.send_to_billing',
+      'report.sales',
+    );
     // doc 66, sección 3.2: en 0 la tarjeta nunca es clicable, tenga o no permiso.
     const routeIf = (value: number, allowed: boolean, route: string[]) =>
       value > 0 && allowed ? route : null;
@@ -1442,7 +1446,10 @@ export class DashboardPage {
         value: p.negativeStockProducts,
         detail: 'productos',
         tone: 'danger',
-        route: routeIf(p.negativeStockProducts, billing, ['/validacion-facturacion']),
+        route: routeIf(p.negativeStockProducts, stockValidation, [
+          '/reportes-ventas/validacion-stock',
+        ]),
+        queryParams: { tab: 'negativos' },
       },
     ];
     return cards;
