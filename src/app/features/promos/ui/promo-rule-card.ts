@@ -7,6 +7,7 @@ import {
 } from '../domain/promo-texts';
 import { quantityText } from '../../sales-reports/sales-report-format';
 import { formatSoles } from '../../../shared/pipes/money';
+import { channelsClauseText } from '../promo-format';
 
 /** Forma mínima que necesita esta pieza — doc 45, sección 1: detalle o asistente, lo que sea. */
 export interface PromoRuleCardSource {
@@ -15,7 +16,7 @@ export interface PromoRuleCardSource {
   conditions?: ConditionView[] | null;
   conditionGroups?: ConditionGroupView[] | null; // doc 90
   tiers?: TierView[] | null;
-  salesChannelName?: string | null;
+  salesChannelNames?: string[] | null; // doc 98, parte 1.3 — [] = todos los canales
   maxApplicationsPerCustomer?: number | null;
   segments?:
     { segmentName?: string | null; mode?: string | null; customerCount?: number | null }[] | null;
@@ -196,7 +197,8 @@ export class PromoRuleCard {
       ? 'sin límite por cliente'
       : `máximo ${s.maxApplicationsPerCustomer} veces por cliente`;
     if ((s.segments?.length ?? 0) === 0 && (s.customers?.length ?? 0) === 0) {
-      return s.salesChannelName ? `del canal ${s.salesChannelName} · ${limitText}` : limitText;
+      const clause = channelsClauseText(s.salesChannelNames ?? []);
+      return clause ? `${clause} · ${limitText}` : limitText;
     }
     const segmentNames = (s.segments ?? [])
       .filter((x) => x.mode === 'INCLUDE')

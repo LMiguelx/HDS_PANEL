@@ -1,6 +1,16 @@
-import { Component, OnDestroy, OnInit, computed, effect, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { Subject, debounceTime } from 'rxjs';
+import {
+  Component,
+  DestroyRef,
+  OnDestroy,
+  OnInit,
+  computed,
+  effect,
+  inject,
+  signal,
+} from '@angular/core';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Subject, debounceTime, filter, fromEvent, merge, tap } from 'rxjs';
 import { UiButton } from '../../shared/ui/button/button';
 import { UiField } from '../../shared/ui/field/field';
 import { UiTable } from '../../shared/ui/table/table';
@@ -60,14 +70,34 @@ const DEFAULT_STATUS_PRIORITY: Record<string, number> = {
           <h1>Promociones</h1>
           <p class="promo-page-sub">{{ summaryText() }}</p>
         </div>
-        <button
-          uiButton
-          variant="primary"
-          *hasPermission="'promo.create'"
-          routerLink="/promociones/nueva"
-        >
-          Nueva promoción
-        </button>
+        <div class="promo-head-actions">
+          <div class="promo-updated-row">
+            @if (lastLoadedAt(); as u) {
+              <span class="promo-updated-label">
+                Actualizado
+                {{ u.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' }) }}
+              </span>
+            }
+            <button
+              type="button"
+              uiButton
+              variant="secondary"
+              [loading]="loading()"
+              (click)="refreshNow()"
+            >
+              <span class="material-icons" aria-hidden="true">refresh</span>
+              Actualizar
+            </button>
+          </div>
+          <button
+            uiButton
+            variant="primary"
+            *hasPermission="'promo.create'"
+            routerLink="/promociones/nueva"
+          >
+            Nueva promoción
+          </button>
+        </div>
       </div>
 
       @if (overdueDraftsCount() > 0) {
@@ -156,6 +186,15 @@ const DEFAULT_STATUS_PRIORITY: Record<string, number> = {
         </div>
 
         <table class="ui-table-grid promo-table-desktop">
+          <colgroup>
+            <col style="width: 20%" />
+            <col style="width: 16%" />
+            <col style="width: 16%" />
+            <col style="width: 13%" />
+            <col style="width: 15%" />
+            <col style="width: 10%" />
+            <col style="width: 10%" />
+          </colgroup>
           <thead>
             <tr>
               <th>Promoción</th>
@@ -203,63 +242,75 @@ const DEFAULT_STATUS_PRIORITY: Record<string, number> = {
                   }
                 </td>
                 <td>
-                  <span class="promo-channel-pill">{{
-                    p.salesChannelName || 'Mostrar todos'
-                  }}</span>
+                  <div class="promo-channel-chips">
+                    @if (!p.salesChannelNames?.length) {
+                      <ui-badge>Todos</ui-badge>
+                    } @else {
+                      @for (name of p.salesChannelNames; track name) {
+                        <ui-badge>{{ name }}</ui-badge>
+                      }
+                    }
+                  </div>
                 </td>
                 <td><ui-status [label]="p.statusLabel || ''" /></td>
                 <td class="promo-row-actions">
-                  @if (p.statusLabel === 'Borrador' || p.statusLabel === 'Apagada') {
-                    <button
-                      type="button"
-                      uiButton
-                      variant="secondary"
-                      size="sm"
-                      *hasPermission="'promo.approve'"
-                      (click)="activate(p)"
-                    >
-                      Publicar
-                    </button>
-                  } @else {
-                    <button
-                      type="button"
-                      uiButton
-                      variant="ghost"
-                      size="sm"
-                      *hasPermission="'promo.create'"
-                      (click)="edit(p)"
-                    >
-                      Editar
-                    </button>
-                  }
-                  <ui-menu label="Ver, editar, activar, duplicar">
-                    <button type="button" (click)="goToDetail(p)">Ver</button>
-                    <button type="button" *hasPermission="'order.manage'" (click)="simulate(p)">
-                      Simular
-                    </button>
-                    <button type="button" *hasPermission="'promo.create'" (click)="duplicate(p)">
-                      Duplicar
-                    </button>
-                    <button type="button" *hasPermission="'promo.create'" (click)="edit(p)">
-                      Editar
-                    </button>
-                    @if (p.active) {
+                  <div class="promo-actions-inner">
+                    @if (p.statusLabel === 'Borrador' || p.statusLabel === 'Apagada') {
                       <button
                         type="button"
+                        uiButton
+                        variant="secondary"
+                        size="sm"
                         *hasPermission="'promo.approve'"
-                        (click)="deactivate(p)"
+                        (click)="activate(p)"
                       >
-                        Desactivar
+                        Publicar
                       </button>
                     } @else {
-                      <button type="button" *hasPermission="'promo.approve'" (click)="activate(p)">
-                        Activar
+                      <button
+                        type="button"
+                        uiButton
+                        variant="ghost"
+                        size="sm"
+                        *hasPermission="'promo.create'"
+                        (click)="edit(p)"
+                      >
+                        Editar
                       </button>
                     }
-                    <button type="button" *hasPermission="'promo.create'" (click)="remove(p)">
-                      Borrar
-                    </button>
-                  </ui-menu>
+                    <ui-menu label="Ver, editar, activar, duplicar">
+                      <button type="button" (click)="goToDetail(p)">Ver</button>
+                      <button type="button" *hasPermission="'order.manage'" (click)="simulate(p)">
+                        Simular
+                      </button>
+                      <button type="button" *hasPermission="'promo.create'" (click)="duplicate(p)">
+                        Duplicar
+                      </button>
+                      <button type="button" *hasPermission="'promo.create'" (click)="edit(p)">
+                        Editar
+                      </button>
+                      @if (p.active) {
+                        <button
+                          type="button"
+                          *hasPermission="'promo.approve'"
+                          (click)="deactivate(p)"
+                        >
+                          Desactivar
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          *hasPermission="'promo.approve'"
+                          (click)="activate(p)"
+                        >
+                          Activar
+                        </button>
+                      }
+                      <button type="button" *hasPermission="'promo.create'" (click)="remove(p)">
+                        Borrar
+                      </button>
+                    </ui-menu>
+                  </div>
                 </td>
               </tr>
             }
@@ -323,6 +374,22 @@ const DEFAULT_STATUS_PRIORITY: Record<string, number> = {
         margin: 0;
         color: var(--ink-muted);
         font-size: 14px;
+      }
+      .promo-head-actions {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+      .promo-updated-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .promo-updated-label {
+        font-size: 12px;
+        color: var(--ink-muted);
+        white-space: nowrap;
       }
       .promo-alert {
         display: flex;
@@ -460,21 +527,33 @@ const DEFAULT_STATUS_PRIORITY: Record<string, number> = {
         height: 100%;
         background: var(--success);
       }
-      .promo-channel-pill {
-        display: inline-block;
-        padding: 3px 10px;
-        font-size: 12px;
-        font-weight: 700;
-        color: var(--ink-muted);
-        border: 1px solid var(--hairline);
-        border-radius: var(--radius-pill);
+      .promo-channel-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
       }
       .promo-row-actions {
+        white-space: nowrap;
+      }
+      .promo-actions-inner {
         display: flex;
         align-items: center;
         justify-content: flex-end;
         gap: 6px;
-        white-space: nowrap;
+      }
+      .promo-table-desktop {
+        table-layout: fixed;
+        width: 100%;
+      }
+      .promo-table-desktop th,
+      .promo-table-desktop td {
+        vertical-align: middle;
+      }
+      .promo-table-desktop thead th {
+        position: sticky;
+        top: 0;
+        background: var(--bg);
+        z-index: 1;
       }
       .promo-menu-hint {
         margin-top: 28px;
@@ -544,6 +623,7 @@ export class PromoListPage implements OnInit, OnDestroy {
   private router = inject(Router);
   private dialog = inject(UiDialogService);
   private toast = inject(ToastService);
+  private destroyRef = inject(DestroyRef);
 
   protected columns = [
     'Promoción',
@@ -578,6 +658,7 @@ export class PromoListPage implements OnInit, OnDestroy {
   protected loadedPromos = signal<PromoSummary[]>([]);
   protected loading = signal(true);
   protected error = signal(false);
+  protected lastLoadedAt = signal<Date | null>(null);
 
   protected vigencia = (p: PromoSummary) => vigenciaText(p.startDate, p.endDate);
   protected vigenciaHint = (p: PromoSummary) => vigenciaHintText(p);
@@ -613,6 +694,11 @@ export class PromoListPage implements OnInit, OnDestroy {
   });
 
   private reload$ = new Subject<void>();
+  private manualRefresh$ = new Subject<void>();
+  // Esta pantalla queda cacheada (no destruida) al entrar a un detalle o al
+  // asistente — ListRouteReuseStrategy — así que el regreso de foco de la
+  // ventana solo debe disparar la carga mientras el usuario sigue aquí.
+  private onListRoute = true;
   private filtersEffect = effect(() => {
     // Se leen para que el effect reaccione a cualquiera (el estado y el
     // orden se resuelven en el navegador: no disparan una nueva carga).
@@ -625,10 +711,46 @@ export class PromoListPage implements OnInit, OnDestroy {
   ngOnInit() {
     this.loadLookups();
     this.reload$.pipe(debounceTime(250)).subscribe(() => this.load());
+
+    /**
+     * Refresco automático — doc 98, parte 3.4: al volver del asistente
+     * (crear/editar/duplicar), al recuperar el foco de la ventana si
+     * pasaron más de 2 min, y por el botón Actualizar. Publicar, activar,
+     * desactivar y borrar ya recargan por su cuenta (ver cada acción más
+     * abajo), así que no hace falta sumarlos aquí.
+     */
+    const routeEntered$ = this.router.events.pipe(
+      tap((ev) => {
+        if (ev instanceof NavigationEnd) {
+          this.onListRoute = ev.urlAfterRedirects.split('?')[0].endsWith('/promociones');
+        }
+      }),
+      filter((ev) => ev instanceof NavigationEnd && this.onListRoute),
+    );
+    const focusRegained$ = fromEvent(window, 'focus').pipe(
+      filter(() => this.onListRoute && this.shouldAutoRefresh()),
+    );
+
+    merge(this.manualRefresh$, routeEntered$, focusRegained$)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.load());
   }
 
   ngOnDestroy() {
     this.reload$.complete();
+    this.manualRefresh$.complete();
+  }
+
+  /** Puerta del regreso de foco — doc 98, parte 3.4: solo si ya pasaron 2 min desde la última carga. */
+  private shouldAutoRefresh(): boolean {
+    if (this.loading()) return false;
+    const last = this.lastLoadedAt();
+    return !last || Date.now() - last.getTime() >= 120_000;
+  }
+
+  protected refreshNow() {
+    if (this.loading()) return;
+    this.manualRefresh$.next();
   }
 
   protected summaryText(): string {
@@ -698,6 +820,7 @@ export class PromoListPage implements OnInit, OnDestroy {
         next: (page) => {
           this.loadedPromos.set(page.content ?? []);
           this.loading.set(false);
+          this.lastLoadedAt.set(new Date());
         },
         error: () => {
           this.loading.set(false);
@@ -716,7 +839,10 @@ export class PromoListPage implements OnInit, OnDestroy {
     this.lookupSvc.salesChannels().subscribe((items) => {
       this.channelOptions.set([
         { value: '', label: 'Todos los canales' },
-        ...items.map((i) => ({ value: String(i.id), label: i.name ?? '' })),
+        // "Ninguno" (id 0) nunca se ofrece en promociones — doc 98, parte 1.4.
+        ...items
+          .filter((i) => i.id !== 0)
+          .map((i) => ({ value: String(i.id), label: i.name ?? '' })),
       ]);
     });
   }

@@ -73,7 +73,17 @@ function rewardBadgeColorVar(rewardStatus: string | null): string {
                   </div>
                   <span class="pc-code">{{ p.code }}</span>
                 </td>
-                <td class="pc-muted">{{ p.salesChannelName || 'Todos' }}</td>
+                <td>
+                  <div class="pc-channel-chips">
+                    @if (!p.salesChannelNames?.length) {
+                      <ui-badge>Todos</ui-badge>
+                    } @else {
+                      @for (name of p.salesChannelNames; track name) {
+                        <ui-badge>{{ name }}</ui-badge>
+                      }
+                    }
+                  </div>
+                </td>
                 <td class="pc-muted">{{ p.benefitSummary }}</td>
                 <td>
                   @if (p.rewardStatusLabel) {
@@ -145,6 +155,11 @@ function rewardBadgeColorVar(rewardStatus: string | null): string {
       .pc-muted {
         color: var(--ink-muted);
         font-size: 13px;
+      }
+      .pc-channel-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
       }
       .pc-reward-badge {
         font-size: 12px;

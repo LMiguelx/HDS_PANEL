@@ -13,10 +13,15 @@ export type PromoPageResponse = Omit<
  * `combineTiers` ("Sumar tramos") — doc 57, sección 4.1. `api.ts` todavía
  * no lo trae, así que se extiende a mano, igual que `CreatePromoCommand`.
  */
-export type UpdatePromoCommand = Omit<components['schemas']['UpdatePromoCommand'], 'conditions'> & {
+export type UpdatePromoCommand = Omit<
+  components['schemas']['UpdatePromoCommand'],
+  'conditions' | 'salesChannelId'
+> & {
   combineTiers: boolean; // NUEVO — doc 57
   conditions?: ConditionCommand[];
   conditionGroups?: ConditionGroupCommand[]; // NUEVO — doc 90. null o [] = sin subgrupos
+  salesChannelIds: number[]; // NUEVO — doc 98
+  salesChannelId: null; // NUEVO — doc 98: forma anterior, siempre null
 };
 
 /** Subgrupo de compra — doc 90, sección 2.1: "Doffi 1 kg" + "Doffi 4 kg". */
@@ -44,23 +49,39 @@ export interface ConditionGroupView {
  * `rewardStatus`/`rewardStatusLabel` — doc 51, sección 11.2: solo llegan en
  * `GET /promos/current`; en el listado general (`GET /promos`) llegan en
  * `null` y no se pinta insignia.
+ *
+ * `salesChannelIds`/`salesChannelNames` — doc 98, parte 1.3: una promoción
+ * puede tener varios canales. `[]` = todos los canales. El panel usa
+ * siempre estos dos, nunca `salesChannelId`/`salesChannelName` (forma
+ * anterior, solo para compatibilidad hacia atrás del backend).
  */
 export type PromoSummary = components['schemas']['PromoSummary'] & {
   featured: boolean;
   rewardStatus: 'AVAILABLE' | 'PARTIAL' | 'SOLD_OUT' | null;
   rewardStatusLabel: string | null;
+  salesChannelIds: number[];
+  salesChannelNames: string[];
 };
 /**
  * `combineTiers` ("Sumar tramos") — doc 57, sección 4.1. `api.ts` todavía
  * no lo trae, así que se extiende a mano. `conditions` se reescribe para
  * que use el `ConditionCommand` local (con `required`/`minQuantity`) en
  * vez del generado, que aún no los tiene.
+ *
+ * `salesChannelIds`/`salesChannelId` — doc 98, parte 1.2: `salesChannelIds`
+ * siempre se envía (`[]` = todos los canales, sin `0`); `salesChannelId`
+ * (forma anterior) siempre se envía en `null`.
  */
-export type CreatePromoCommand = Omit<components['schemas']['CreatePromoCommand'], 'conditions'> & {
+export type CreatePromoCommand = Omit<
+  components['schemas']['CreatePromoCommand'],
+  'conditions' | 'salesChannelId'
+> & {
   featured?: boolean;
   combineTiers?: boolean; // NUEVO — doc 57. Si no se envía: false
   conditions?: ConditionCommand[];
   conditionGroups?: ConditionGroupCommand[]; // NUEVO — doc 90. null o [] = sin subgrupos
+  salesChannelIds: number[]; // NUEVO — doc 98
+  salesChannelId: null; // NUEVO — doc 98: forma anterior, siempre null
 };
 
 /**
@@ -83,6 +104,9 @@ export type PromoDetail = Omit<components['schemas']['PromoDetail'], 'conditions
   combineTiers: boolean; // doc 57, sección 4.2 — la promoción suma tramos
   conditions?: ConditionView[];
   conditionGroups?: ConditionGroupView[]; // doc 90 — [] si no usa subgrupos
+  /** doc 98, parte 1.3 — usar siempre estos dos, nunca salesChannelId/salesChannelName. */
+  salesChannelIds: number[];
+  salesChannelNames: string[];
 };
 
 /** Edición básica — doc 44, sección 7.3: PATCH /promos/{id}/basics, siempre permitido. */

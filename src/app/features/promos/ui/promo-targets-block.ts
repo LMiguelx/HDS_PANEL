@@ -1,17 +1,28 @@
 import { Component, input } from '@angular/core';
 import { UiStatus } from '../../../shared/ui/status/status';
+import { UiBadge } from '../../../shared/ui/badge/badge';
 import { quantityText } from '../../sales-reports/sales-report-format';
 import { SegmentTargetView, CustomerTargetView } from '../promo.types';
 
 /** "A quiénes llega" — doc 45, sección 1. Reusado por detalle y paso 5. */
 @Component({
   selector: 'app-promo-targets-block',
-  imports: [UiStatus],
+  imports: [UiStatus, UiBadge],
   template: `
+    <div class="ptb-channels">
+      <span class="ptb-channels-label">Llega a</span>
+      <div class="ptb-channel-chips">
+        @if (!salesChannelNames()?.length) {
+          <ui-badge>Todos los canales</ui-badge>
+        } @else {
+          @for (name of salesChannelNames(); track name) {
+            <ui-badge>{{ name }}</ui-badge>
+          }
+        }
+      </div>
+    </div>
     @if (!segments()?.length && !customers()?.length) {
-      <p class="ptb-empty">
-        Todos los clientes{{ salesChannelName() ? ' del canal ' + salesChannelName() : '' }}.
-      </p>
+      <p class="ptb-empty">Todos los clientes.</p>
     } @else {
       @if (segments()?.length) {
         <table class="ui-table-grid ptb-table">
@@ -61,6 +72,25 @@ import { SegmentTargetView, CustomerTargetView } from '../promo.types';
   `,
   styles: [
     `
+      .ptb-channels {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-2);
+        flex-wrap: wrap;
+        margin-bottom: var(--sp-3);
+      }
+      .ptb-channels-label {
+        font-size: var(--fs-label);
+        letter-spacing: var(--ls-label);
+        text-transform: uppercase;
+        color: var(--ink-muted);
+        font-weight: 700;
+      }
+      .ptb-channel-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--sp-2);
+      }
       .ptb-empty {
         margin: 0;
         font-size: var(--fs-body);
@@ -86,7 +116,7 @@ import { SegmentTargetView, CustomerTargetView } from '../promo.types';
 export class PromoTargetsBlock {
   segments = input<SegmentTargetView[] | null | undefined>(null);
   customers = input<CustomerTargetView[] | null | undefined>(null);
-  salesChannelName = input<string | null | undefined>(null);
+  salesChannelNames = input<string[] | null | undefined>(null); // doc 98, parte 1.3 — [] = todos los canales
 
   protected quantityText = quantityText;
 }

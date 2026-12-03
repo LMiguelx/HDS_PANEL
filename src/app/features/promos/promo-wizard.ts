@@ -35,6 +35,7 @@ import {
 } from './promo.types';
 import {
   applicationsPerCustomerText,
+  channelsLabelText,
   dateText,
   PRIORITY_OPTIONS,
   priorityText,
@@ -232,19 +233,48 @@ function emptyTier(tierNumber: number): TierDraft {
                   type="textarea"
                   [(value)]="description"
                 />
+                <div class="wizard-channel-group">
+                  <span class="wizard-channel-label">Canal de ventas</span>
+                  <div class="wizard-channel-chips">
+                    <button
+                      type="button"
+                      class="wizard-channel-chip"
+                      [class.on]="selectedChannelIds().length === 0"
+                      (click)="selectAllChannels()"
+                    >
+                      @if (selectedChannelIds().length === 0) {
+                        <span class="material-icons" aria-hidden="true">check</span>
+                      }
+                      Todos los canales
+                    </button>
+                    @for (c of channelOptions(); track c.value) {
+                      <button
+                        type="button"
+                        class="wizard-channel-chip"
+                        [class.on]="isChannelSelected(c.value)"
+                        (click)="toggleChannel(c.value)"
+                      >
+                        @if (isChannelSelected(c.value)) {
+                          <span class="material-icons" aria-hidden="true">check</span>
+                        }
+                        {{ c.label }}
+                      </button>
+                    }
+                  </div>
+                  <p class="wizard-channel-hint">{{ channelHintText() }}</p>
+                </div>
                 <div class="wizard-2col">
-                  <ui-field
-                    label="Canal de ventas"
-                    type="select"
-                    [(value)]="salesChannelId"
-                    [options]="channelOptions()"
-                    hint="Canal del vendedor que toma el pedido"
-                  />
                   <ui-field
                     label="Prioridad"
                     type="select"
                     [(value)]="priority"
                     [options]="priorityOptions"
+                  />
+                  <ui-field
+                    label="Veces por cliente"
+                    type="number"
+                    [(value)]="maxApplicationsPerCustomer"
+                    hint="Vacío = ilimitado"
                   />
                 </div>
                 <div class="wizard-2col">
@@ -256,12 +286,6 @@ function emptyTier(tierNumber: number): TierDraft {
                     [error]="dateRangeError()"
                   />
                 </div>
-                <ui-field
-                  label="Veces por cliente"
-                  type="number"
-                  [(value)]="maxApplicationsPerCustomer"
-                  hint="Vacío = ilimitado"
-                />
               </div>
               <div>
                 <div class="wizard-toggle-card">
@@ -1211,7 +1235,7 @@ function emptyTier(tierNumber: number): TierDraft {
                     <app-promo-targets-block
                       [segments]="segmentsAsViews()"
                       [customers]="customersAsViews()"
-                      [salesChannelName]="selectedChannelName()"
+                      [salesChannelNames]="selectedChannelNames()"
                     />
                   </ui-card>
                 </div>
@@ -1437,6 +1461,47 @@ function emptyTier(tierNumber: number): TierDraft {
         grid-template-columns: 1fr 320px;
         gap: 32px;
         align-items: start;
+      }
+      .wizard-channel-group {
+        display: grid;
+        gap: 8px;
+      }
+      .wizard-channel-label {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .wizard-channel-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .wizard-channel-chip {
+        appearance: none;
+        cursor: pointer;
+        border: 2px solid var(--divider);
+        background: var(--surface);
+        color: var(--ink-muted);
+        font-weight: 700;
+        font-size: 13px;
+        padding: 7px 14px;
+        border-radius: var(--radius-pill);
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .wizard-channel-chip .material-icons {
+        font-size: 16px;
+      }
+      .wizard-channel-chip.on {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--on-accent);
+      }
+      .wizard-channel-hint {
+        margin: 0;
+        font-size: 13px;
+        color: var(--ink-muted);
       }
       .wizard-toggle-card {
         border: 1px solid var(--divider);
@@ -2146,7 +2211,8 @@ export class PromoWizardPage {
   protected code = signal('');
   protected name = signal('');
   protected description = signal('');
-  protected salesChannelId = signal('');
+  /** `[]` = todos los canales — doc 98, parte 1.1. */
+  protected selectedChannelIds = signal<number[]>([]);
   protected priority = signal('100');
   protected priorityOptions: UiFieldOption[] = PRIORITY_OPTIONS;
   protected startDate = signal('');
@@ -2218,17 +2284,12 @@ export class PromoWizardPage {
 
   constructor() {
     this.lookupSvc.salesChannels().subscribe((items) => {
-      // Primera opción explícita: sin ella el navegador pinta el primer canal
-      // aunque el modelo esté vacío, y la promo se guardaría sin canal.
-      // "Ninguno" (id 0) no se ofrece aquí — doc 57, sección 9: el backend
-      // rechaza salesChannelId=0 en promociones; "Todos los vendedores"
-      // (sin canal) ya cubre ese caso con value=''.
-      this.channelOptions.set([
-        { value: '', label: 'Todos los vendedores' },
-        ...items
-          .filter((i) => i.id !== 0)
-          .map((i) => ({ value: String(i.id), label: i.name ?? '' })),
-      ]);
+      // "Ninguno" (id 0) no es un canal de venta — doc 98, parte 1.1: nunca
+      // se ofrece en promociones. "Todos los canales" es el chip aparte,
+      // no una entrada de este catálogo.
+      this.channelOptions.set(
+        items.filter((i) => i.id !== 0).map((i) => ({ value: String(i.id), label: i.name ?? '' })),
+      );
     });
 
     effect(() => {
@@ -3070,8 +3131,34 @@ export class PromoWizardPage {
     return `${dateText(this.startDate())} – ${dateText(this.endDate())}`;
   }
 
-  protected selectedChannelName(): string {
-    return this.channelOptions().find((o) => o.value === this.salesChannelId())?.label ?? '';
+  /** Nombres en el mismo orden que `channelOptions()` — doc 98, parte 1.3. */
+  protected selectedChannelNames(): string[] {
+    const ids = this.selectedChannelIds();
+    return this.channelOptions()
+      .filter((o) => ids.includes(Number(o.value)))
+      .map((o) => o.label);
+  }
+
+  protected isChannelSelected(value: string): boolean {
+    return this.selectedChannelIds().includes(Number(value));
+  }
+
+  protected selectAllChannels() {
+    this.selectedChannelIds.set([]);
+  }
+
+  /** Marcar desmarca "Todos"; marcar los 3 colapsa en "Todos"; desmarcar el último vuelve a "Todos". */
+  protected toggleChannel(value: string) {
+    const id = Number(value);
+    const current = this.selectedChannelIds();
+    const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
+    this.selectedChannelIds.set(next.length >= this.channelOptions().length ? [] : next);
+  }
+
+  protected channelHintText(): string {
+    return this.selectedChannelIds().length === 0
+      ? 'Llega a todos los vendedores.'
+      : 'Llega a los pedidos de los canales marcados.';
   }
 
   // — Resumen estructurado del paso 5 (sección 8.5): mismas reglas de texto
@@ -3218,7 +3305,7 @@ export class PromoWizardPage {
             },
           ]
         : []),
-      { label: 'Canal', value: this.selectedChannelName() || 'Todos los vendedores' },
+      { label: 'Canal', value: channelsLabelText(this.selectedChannelNames()) },
       { label: 'Vigencia', value: this.vigenciaSummary() },
       { label: 'Prioridad', value: this.priorityLabel() },
       { label: 'Destacada en la app', value: this.featured() ? 'Sí' : 'No' },
@@ -3555,7 +3642,8 @@ export class PromoWizardPage {
       name: this.name(),
       description: this.description() || undefined,
       promoType: this.requiresPurchase() ? 'TIERED' : 'CUSTOMER_LIST',
-      salesChannelId: this.salesChannelId() ? Number(this.salesChannelId()) : undefined,
+      salesChannelIds: this.selectedChannelIds(), // doc 98 — [] = todos los canales
+      salesChannelId: null, // doc 98 — forma anterior, siempre null
       // El backend exige un valor válido aunque no se use (lista de clientes) — sección 6.2.
       measureType: this.measureType() || 'QUANTITY',
       repeats: this.requiresPurchase() ? this.repeats() : false,
@@ -3582,7 +3670,8 @@ export class PromoWizardPage {
     return {
       name: this.name(),
       description: this.description() || undefined,
-      salesChannelId: this.salesChannelId() ? Number(this.salesChannelId()) : undefined,
+      salesChannelIds: this.selectedChannelIds(), // doc 98 — [] = todos los canales
+      salesChannelId: null, // doc 98 — forma anterior, siempre null
       measureType: this.measureType() || 'QUANTITY',
       repeats: this.requiresPurchase() ? this.repeats() : false,
       maxRepeatsPerOrder:
@@ -3627,7 +3716,8 @@ export class PromoWizardPage {
       if (keepId) this.code.set(p.code ?? '');
       this.name.set(keepId ? (p.name ?? '') : `${p.name ?? ''} (copia)`);
       this.description.set(p.description ?? '');
-      this.salesChannelId.set(p.salesChannelId ? String(p.salesChannelId) : '');
+      // Duplicar y editar copian salesChannelIds tal cual — doc 98, parte 2.3. Nunca salesChannelId.
+      this.selectedChannelIds.set(p.salesChannelIds ?? []);
       this.priority.set(p.priority ? String(p.priority) : '100');
       this.startDate.set(p.startDate ?? '');
       this.endDate.set(p.endDate ?? '');

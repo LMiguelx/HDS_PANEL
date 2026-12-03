@@ -21,6 +21,7 @@ import { PromoService } from './promo';
 import { PromoDetail } from './promo.types';
 import {
   applicationsPerCustomerText,
+  channelsLabelText,
   dateText,
   priorityText,
   promoStatusLabel,
@@ -286,7 +287,7 @@ import { quantityText } from '../sales-reports/sales-report-format';
                 <app-promo-targets-block
                   [segments]="p.segments"
                   [customers]="p.customers"
-                  [salesChannelName]="p.salesChannelName"
+                  [salesChannelNames]="p.salesChannelNames"
                 />
               </ui-card>
             </div>
@@ -611,7 +612,9 @@ export class PromoDetailPage {
   protected metaLine(p: PromoDetail): string {
     const parts = [
       p.promoTypeName || p.promoType,
-      p.salesChannelName ? `Canal ${p.salesChannelName}` : 'Todos los canales',
+      p.salesChannelNames?.length
+        ? `Canal ${channelsLabelText(p.salesChannelNames)}`
+        : 'Todos los canales',
       vigenciaFullText(p.startDate, p.endDate),
       `Prioridad ${priorityText(p.priority)}`,
       p.combineTiers ? 'Se combina' : null,
@@ -640,7 +643,7 @@ export class PromoDetailPage {
   protected configRows(p: PromoDetail): PromoConfigRow[] {
     return [
       { label: 'Tipo', value: p.promoTypeName || p.promoType || '—' },
-      { label: 'Canal', value: p.salesChannelName ?? 'Todos los canales' },
+      { label: 'Canal', value: channelsLabelText(p.salesChannelNames ?? []) },
       { label: 'Se mide en', value: p.measureType === 'AMOUNT' ? 'Monto (S/)' : 'Unidades' },
       { label: 'Prioridad', value: priorityText(p.priority) },
       {

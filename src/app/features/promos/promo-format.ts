@@ -108,6 +108,39 @@ export function vigenciaHintText(p: {
   return '';
 }
 
+/** "A y B" entre comas, "y" entre los dos últimos — "Mayorista, Minorista y Zona de Viaje". */
+function joinWithY(items: string[]): string {
+  if (items.length <= 1) return items.join('');
+  return `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
+}
+
+/**
+ * Canales de una promoción — doc 98, parte 1.3: `[]` = todos los canales.
+ * Tres formas según dónde se usa el texto.
+ */
+
+/** Para una oración: "Mayorista · Zona de Viaje" · "todos los canales". */
+export function channelsJoinText(names: string[]): string {
+  return names.length > 0 ? names.join(' · ') : 'todos los canales';
+}
+
+/** Etiqueta independiente: "Mayorista · Zona de Viaje" · "Todos los canales". */
+export function channelsLabelText(names: string[]): string {
+  return names.length > 0 ? names.join(' · ') : 'Todos los canales';
+}
+
+/** Resumen del paso 5 — doc 98, parte 2.2: "Llega a: Mayorista · Zona de Viaje" · "Llega a: todos los canales". */
+export function channelsReachText(names: string[]): string {
+  return `Llega a: ${channelsJoinText(names)}`;
+}
+
+/** "del canal Mayorista" · "de los canales Mayorista y Zona de Viaje" · '' si es para todos los canales. */
+export function channelsClauseText(names: string[]): string {
+  if (names.length === 0) return '';
+  if (names.length === 1) return `del canal ${names[0]}`;
+  return `de los canales ${joinWithY(names)}`;
+}
+
 /** Estado del premio a elegir en un pedido — doc 47, sección 4.5. */
 export function choiceStatusLabel(status?: string | null): string {
   if (status === 'CHOSEN') return 'Elegido';
