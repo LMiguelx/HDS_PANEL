@@ -114,8 +114,14 @@ export interface WarehouseStockResponse {
 
 // ─────────────────────────── Adelantos de stock (doc 35, sección 6) ───────────────────────────
 
-/** Estado del adelanto — doc 35, sección 3.1. `open` es `true` solo en OPEN. */
-export type StockAdvanceStatusCode = 'OPEN' | 'COVERED' | 'RELEASED' | 'CLOSED';
+/**
+ * Estado del adelanto — doc 35, sección 3.1; `EXPIRED` — doc 99, parte 1.3.
+ * `open` es `true` solo en OPEN.
+ */
+export type StockAdvanceStatusCode = 'OPEN' | 'EXPIRED' | 'COVERED' | 'RELEASED' | 'CLOSED';
+
+/** Filtro "Mostrar" del listado — doc 99, parte 1.3. Reemplaza a `onlyOpen`. */
+export type StockAdvanceStatusFilter = 'OPEN' | 'EXPIRED' | 'CLOSED' | 'ALL';
 
 export interface StockAdvanceLine {
   productCode: string;
@@ -125,6 +131,7 @@ export interface StockAdvanceLine {
 
 export interface CreateStockAdvancesCommand {
   note: string; // obligatorio, máx. 255 — aplica a todas las líneas
+  validUntil?: string; // yyyy-MM-dd — doc 99, parte 1.2; nulo u omitido = hoy
   lines: StockAdvanceLine[];
 }
 
@@ -190,9 +197,12 @@ export interface StockAdvanceView {
   quantity: number; // lo adelantado
   coveredQuantity: number; // lo que ya respaldó el stock del ERP
   releasedQuantity: number; // lo que retiró supervisión
-  pendingQuantity: number; // lo que falta respaldar
+  pendingQuantity: number; // lo que falta respaldar — ya descuenta lo vencido (doc 99, parte 1.3)
   open: boolean; // true mientras pendingQuantity sea mayor a 0
   statusCode: StockAdvanceStatusCode;
+  validUntil: string; // yyyy-MM-dd — doc 99, parte 1.3
+  expiredQuantity: number; // cuánto venció sin cubrir — 0 si no venció
+  expiredAt: string | null; // fecha y hora en que venció; null si no venció
   lastUploadId: number | null; // última subida del ERP que lo cubrió
   note: string;
   createdBy: number;
@@ -203,7 +213,7 @@ export interface StockAdvanceView {
 export interface StockAdvanceListFilters {
   warehouseId?: number;
   productId?: number;
-  onlyOpen?: boolean; // por defecto true
+  status?: StockAdvanceStatusFilter; // por defecto OPEN — doc 99, parte 1.3. Reemplaza a onlyOpen.
   from?: string; // yyyy-MM-dd
   to?: string;
   page?: number;

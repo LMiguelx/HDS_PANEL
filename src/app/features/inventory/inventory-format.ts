@@ -1,3 +1,5 @@
+import { addDays, format, parseISO } from 'date-fns';
+import { es } from 'date-fns/locale';
 import { UiFieldOption } from '../../shared/ui/field/field';
 import { UiLookupItem } from '../../shared/ui/typeahead/typeahead';
 import { ProductView } from '../../shared/models/catalog.models';
@@ -5,10 +7,13 @@ import {
   ReconciliationReason,
   ReconciliationResultFilter,
   StockAdvanceStatusCode,
+  StockAdvanceStatusFilter,
+  StockAdvanceView,
   StockAdvanceWarningCode,
   StockReconciliationView,
   SyncProductResultFilter,
 } from '../../shared/models/inventory.models';
+import { quantityText } from '../sales-reports/sales-report-format';
 
 /** Buscador de producto de la sección 4.2: código · nombre · stock, incluso en 0. */
 export function toProductLookup(p: ProductView): UiLookupItem {
@@ -31,12 +36,13 @@ export const BADGE_TONE_VAR: Record<BadgeTone, string> = {
   blue: '--st-open',
 };
 
-// ─────────────────────────── Adelantos — doc 35, sección 3.1 ───────────────────────────
+// ─────────────────────────── Adelantos — doc 35, sección 3.1; vencimiento — doc 99 ───────────────────────────
 
 const ADVANCE_STATUS: Record<StockAdvanceStatusCode, { label: string; tone: BadgeTone }> = {
-  OPEN: { label: 'Abierto', tone: 'amber' },
-  COVERED: { label: 'Cubierto', tone: 'green' },
-  RELEASED: { label: 'Retirado', tone: 'gray' },
+  OPEN: { label: 'Vigente', tone: 'green' },
+  EXPIRED: { label: 'Vencido', tone: 'red' },
+  COVERED: { label: 'Cubierto', tone: 'blue' },
+  RELEASED: { label: 'Anulado', tone: 'gray' },
   CLOSED: { label: 'Cerrado', tone: 'gray' },
 };
 
@@ -46,6 +52,87 @@ export function advanceStatusLabel(code: StockAdvanceStatusCode): string {
 
 export function advanceStatusTone(code: StockAdvanceStatusCode): BadgeTone {
   return ADVANCE_STATUS[code]?.tone ?? 'gray';
+}
+
+/** Chips del filtro "Mostrar" — doc 99, parte 3.1. */
+export const ADVANCE_SHOW_OPTIONS: { value: StockAdvanceStatusFilter; label: string }[] = [
+  { value: 'OPEN', label: 'Vigentes' },
+  { value: 'EXPIRED', label: 'Vencidos' },
+  { value: 'CLOSED', label: 'Cerrados' },
+  { value: 'ALL', label: 'Todos' },
+];
+
+const ADVANCE_SHOW_SUFFIX: Record<StockAdvanceStatusFilter, string> = {
+  OPEN: 'vigentes',
+  EXPIRED: 'vencidos',
+  CLOSED: 'cerrados',
+  ALL: '',
+};
+
+/** "6 adelantos vigentes" · "69 adelantos" (sin sufijo en Todos) — doc 99, parte 3.1. */
+export function advanceCountText(n: number, status: StockAdvanceStatusFilter): string {
+  const base = n === 1 ? '1 adelanto' : `${n} adelantos`;
+  const suffix = ADVANCE_SHOW_SUFFIX[status];
+  return suffix ? `${base} ${suffix}` : base;
+}
+
+/** Título del estado vacío, según la opción de "Mostrar" — doc 99, parte 3.1. */
+export function advanceEmptyTitle(status: StockAdvanceStatusFilter): string {
+  if (status === 'ALL') return 'Sin adelantos registrados';
+  return `No hay adelantos ${ADVANCE_SHOW_SUFFIX[status]}.`;
+}
+
+/** Hoy en hora local (Lima) — nunca `toISOString()`, que en Lima (UTC-5) después de las 19:00 daría el día siguiente. */
+function todayIso(): string {
+  return format(new Date(), 'yyyy-MM-dd');
+}
+
+/** Chips de selección única del campo "Válido hasta" — doc 99, parte 2.1. */
+export function validUntilChipOptions(): { value: string; label: string }[] {
+  const today = new Date();
+  return [
+    { value: format(today, 'yyyy-MM-dd'), label: 'Hoy' },
+    { value: format(addDays(today, 1), 'yyyy-MM-dd'), label: 'Mañana' },
+    { value: format(addDays(today, 2), 'yyyy-MM-dd'), label: 'Pasado mañana' },
+  ];
+}
+
+/** "jue 03/12/2026" bajo los chips de "Válido hasta" — doc 99, parte 2.1. */
+export function validUntilSecondaryText(iso: string): string {
+  return format(parseISO(iso), 'EEE dd/MM/yyyy', { locale: es });
+}
+
+/** "jue 04/12" — fecha corta con día de la semana, para confirmaciones y la tarjeta. */
+export function dowDateText(iso: string): string {
+  return format(parseISO(iso), 'EEE dd/MM', { locale: es });
+}
+
+export interface AdvanceValidityInfo {
+  text: string;
+  toneVar: string | null; // null = color de texto secundario normal
+}
+
+/** Línea de vencimiento de la tarjeta — doc 99, parte 4.2. */
+export function advanceValidityInfo(a: StockAdvanceView): AdvanceValidityInfo {
+  const today = todayIso();
+  const tomorrow = format(addDays(new Date(), 1), 'yyyy-MM-dd');
+  const shortDate = format(parseISO(a.validUntil), 'dd/MM');
+  if (a.statusCode === 'OPEN') {
+    if (a.validUntil === today) {
+      return { text: `Vence hoy, ${shortDate}`, toneVar: '--status-warn' };
+    }
+    if (a.validUntil === tomorrow) {
+      return { text: `Vence mañana, ${shortDate}`, toneVar: null };
+    }
+    return { text: `Vence el ${dowDateText(a.validUntil)}`, toneVar: null };
+  }
+  if (a.statusCode === 'EXPIRED') {
+    return {
+      text: `Venció el ${shortDate} · ${quantityText(a.expiredQuantity)} sin cubrir`,
+      toneVar: '--status-danger',
+    };
+  }
+  return { text: `Válido hasta el ${shortDate}`, toneVar: null };
 }
 
 // ─────────────────────────── Cuadre con el ERP — doc 35, secciones 3.3-3.6 ───────────────────────────

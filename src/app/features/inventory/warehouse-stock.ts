@@ -397,14 +397,14 @@ export class WarehouseStockPage {
   /** Trae todas las páginas de adelantos abiertos del almacén (doc 35, sección 5.2). */
   private loadAllOpenAdvances(warehouseId: number) {
     return this.inventorySvc
-      .stockAdvances({ warehouseId, onlyOpen: true, size: ADVANCES_PAGE_SIZE, page: 0 })
+      .stockAdvances({ warehouseId, status: 'OPEN', size: ADVANCES_PAGE_SIZE, page: 0 })
       .pipe(
         switchMap((first) => {
           if (first.totalPages <= 1) return of(first.content ?? []);
           const rest = Array.from({ length: first.totalPages - 1 }, (_, i) =>
             this.inventorySvc.stockAdvances({
               warehouseId,
-              onlyOpen: true,
+              status: 'OPEN',
               size: ADVANCES_PAGE_SIZE,
               page: i + 1,
             }),

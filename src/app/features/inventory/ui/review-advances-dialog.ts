@@ -3,7 +3,7 @@ import { UiButton } from '../../../shared/ui/button/button';
 import { UiModal } from '../../../shared/ui/modal/modal';
 import { UI_DIALOG_DATA, UiDialogRef } from '../../../shared/ui/dialog/dialog';
 import { InventoryAdminService } from '../inventory-admin';
-import { advanceWarningIcon, advanceWarningToneVar } from '../inventory-format';
+import { advanceWarningIcon, advanceWarningToneVar, dowDateText } from '../inventory-format';
 import {
   StockAdvanceLine,
   StockAdvancePreviewResult,
@@ -19,6 +19,7 @@ interface ReviewDraftLine {
 export interface ReviewAdvancesDialogData {
   lines: ReviewDraftLine[]; // lo que el usuario armó — mismo orden con el que se llamó a /preview
   preview: StockAdvancePreviewResult; // primera revisión, ya hecha por el padre
+  validUntil: string; // yyyy-MM-dd — doc 99, parte 2.1: se confirma antes de crear
 }
 
 interface ReviewRow extends ReviewDraftLine {
@@ -104,6 +105,8 @@ function zip(lines: ReviewDraftLine[], preview: StockAdvancePreviewResult): Revi
         @if (reviewError()) {
           <div class="rad-error">{{ reviewError() }}</div>
         }
+
+        <p class="rad-valid-until">Válidos hasta el {{ validUntilText }}.</p>
       </div>
 
       <ng-container modalFooter>
@@ -205,6 +208,11 @@ function zip(lines: ReviewDraftLine[], preview: StockAdvancePreviewResult): Revi
         color: var(--accent-ink);
         font-size: 13px;
       }
+      .rad-valid-until {
+        margin: 0;
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
     `,
   ],
 })
@@ -219,6 +227,7 @@ export class ReviewAdvancesDialog {
   protected rows = signal<ReviewRow[]>(zip(this.data.lines, this.data.preview));
   protected reviewing = signal(false);
   protected reviewError = signal('');
+  protected validUntilText = dowDateText(this.data.validUntil);
 
   protected subtitle = computed(
     () =>

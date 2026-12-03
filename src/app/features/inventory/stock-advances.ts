@@ -3,7 +3,8 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable, of } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { UiButton } from '../../shared/ui/button/button';
-import { UiField, UiFieldOption } from '../../shared/ui/field/field';
+import { UiField } from '../../shared/ui/field/field';
+import { UiBadge } from '../../shared/ui/badge/badge';
 import { UiWarehouseSelect } from '../../shared/ui/warehouse-select/warehouse-select';
 import { UiTypeahead, UiLookupItem } from '../../shared/ui/typeahead/typeahead';
 import { UiEmpty } from '../../shared/ui/empty/empty';
@@ -25,18 +26,27 @@ import { AuthService } from '../../core/auth/auth';
 import {
   CreateStockAdvancesResult,
   StockAdvanceLine,
+  StockAdvanceStatusFilter,
   StockAdvanceView,
 } from '../../shared/models/inventory.models';
 import { dateTimeText } from '../assignments/assignment-format';
+import { quantityText } from '../sales-reports/sales-report-format';
 import {
+  ADVANCE_SHOW_OPTIONS,
   BADGE_TONE_VAR,
+  advanceCountText,
+  advanceEmptyTitle,
   advanceStatusLabel,
   advanceStatusTone,
+  advanceValidityInfo,
   advanceWarningIcon,
   advanceWarningToneVar,
   downloadAdvancesCsvTemplate,
+  dowDateText,
   parseAdvancesCsv,
   toProductLookup,
+  validUntilChipOptions,
+  validUntilSecondaryText,
 } from './inventory-format';
 
 interface DraftLine extends StockAdvanceLine {
@@ -44,11 +54,6 @@ interface DraftLine extends StockAdvanceLine {
   stock: number;
   pendingBefore: number;
 }
-
-const SHOW_OPTIONS: UiFieldOption[] = [
-  { value: 'true', label: 'Abiertos' },
-  { value: 'false', label: 'Todos' },
-];
 
 /**
  * Adelantos de stock — habilitar mercadería que está por llegar (doc 35,
@@ -62,6 +67,7 @@ const SHOW_OPTIONS: UiFieldOption[] = [
     RouterLink,
     UiButton,
     UiField,
+    UiBadge,
     UiWarehouseSelect,
     UiTypeahead,
     UiEmpty,
@@ -99,6 +105,26 @@ const SHOW_OPTIONS: UiFieldOption[] = [
               hint="Obligatoria — qué mercadería se espera y de quién"
               [error]="submitted() && !note().trim() ? 'Obligatorio' : ''"
             />
+
+            <div class="sadv-valid-until">
+              <span class="sadv-valid-until-label">Válido hasta</span>
+              <div class="sadv-chips-row">
+                @for (opt of validUntilOptions; track opt.value) {
+                  <button
+                    type="button"
+                    class="sadv-chip"
+                    [class.on]="validUntil() === opt.value"
+                    (click)="validUntil.set(opt.value)"
+                  >
+                    {{ opt.label }}
+                  </button>
+                }
+              </div>
+              <p class="sadv-valid-until-date">{{ validUntilSecondary() }}</p>
+              <p class="sadv-valid-until-hint">
+                Si el ERP no lo cubre hasta ese día, lo pendiente vence por la noche.
+              </p>
+            </div>
 
             <ui-typeahead
               label="Buscar producto"
@@ -208,7 +234,8 @@ const SHOW_OPTIONS: UiFieldOption[] = [
                 Descargar plantilla
               </button>
               <p class="sadv-import-help">
-                Una fila por producto: código y cantidad. El almacén y la nota se eligen arriba.
+                Una fila por producto: código y cantidad. El almacén, la nota y la fecha de validez
+                se eligen arriba.
               </p>
               @if (csvError()) {
                 <div class="sadv-error">{{ csvError() }}</div>
@@ -281,18 +308,24 @@ const SHOW_OPTIONS: UiFieldOption[] = [
         }
 
         <div class="sadv-list">
-          <div class="sadv-list-head">
-            <h2 class="sadv-card-title">Adelantos</h2>
-            <ui-field
-              label="Mostrar"
-              type="select"
-              [(value)]="showMode"
-              [options]="showOptions"
-              class="sadv-show-select"
-            />
-          </div>
+          <h2 class="sadv-card-title">Adelantos</h2>
 
           <div class="sadv-filters">
+            <div class="sadv-show-group">
+              <span class="sadv-show-label">Mostrar</span>
+              <div class="sadv-chips-row">
+                @for (opt of showOptions; track opt.value) {
+                  <button
+                    type="button"
+                    class="sadv-chip"
+                    [class.on]="showStatus() === opt.value"
+                    (click)="showStatus.set(opt.value)"
+                  >
+                    {{ opt.label }}
+                  </button>
+                }
+              </div>
+            </div>
             <ui-warehouse-select
               mode="all"
               [allowAll]="true"
@@ -323,51 +356,68 @@ const SHOW_OPTIONS: UiFieldOption[] = [
               (action)="load()"
             />
           } @else if (rows().length === 0) {
-            <ui-empty
-              variant="al-dia"
-              eyebrow="Al día"
-              [title]="
-                showMode() === 'true' ? 'No hay adelantos abiertos' : 'Sin adelantos registrados'
-              "
-            />
+            <ui-empty variant="al-dia" eyebrow="Al día" [title]="emptyTitle()" />
           } @else {
             @for (a of rows(); track a.advanceId) {
-              <div class="sadv-row" [class.sadv-row-stale]="isStale(a)">
-                <div class="sadv-row-main">
-                  <div>
-                    <span class="sadv-cell-strong"
-                      >N.º {{ a.advanceId }} · {{ a.productName }}</span
-                    >
-                    <div class="sadv-muted">{{ a.warehouseName }}</div>
+              <div class="sadv-card">
+                <div class="sadv-card-head">
+                  <div class="sadv-card-title-row">
+                    <span class="sadv-card-name" [title]="a.productName">{{ a.productName }}</span>
+                    <ui-badge class="sadv-code-chip">{{ a.productCode }}</ui-badge>
                   </div>
-                  <span class="sadv-badge" [style.color]="toneVar(a)">{{ statusLabel(a) }}</span>
-                </div>
-                <div class="sadv-row-nums">
-                  <span
-                    >Adelantado <strong>{{ a.quantity }}</strong></span
-                  >
-                  <span
-                    >Cubierto <strong>{{ a.coveredQuantity }}</strong></span
-                  >
-                  <span
-                    >Retirado <strong>{{ a.releasedQuantity }}</strong></span
-                  >
-                  <span
-                    class="sadv-pending-cell"
-                    [class.sadv-pending-highlight]="a.pendingQuantity > 0"
-                  >
-                    Pendiente <strong>{{ a.pendingQuantity }}</strong>
+                  <span class="sadv-status-chip" [style.color]="toneVar(a)">
+                    <span class="sadv-status-dot" [style.background]="toneVar(a)"></span>
+                    {{ statusLabel(a) }}
                   </span>
                 </div>
+                <div class="sadv-muted">{{ a.warehouseName }}</div>
+
+                <div class="sadv-card-nums-row">
+                  <div class="sadv-card-nums">
+                    <span
+                      >Adelantado <strong>{{ quantityText(a.quantity) }}</strong></span
+                    >
+                    <span
+                      >Cubierto <strong>{{ quantityText(a.coveredQuantity) }}</strong></span
+                    >
+                    <span
+                      >Retirado <strong>{{ quantityText(a.releasedQuantity) }}</strong></span
+                    >
+                    <span
+                      class="sadv-pending-cell"
+                      [class.sadv-pending-highlight]="a.pendingQuantity > 0"
+                    >
+                      Pendiente <strong>{{ quantityText(a.pendingQuantity) }}</strong>
+                    </span>
+                    @if (a.expiredQuantity > 0) {
+                      <span class="sadv-expired-cell">
+                        Vencido <strong>{{ quantityText(a.expiredQuantity) }}</strong>
+                      </span>
+                    }
+                  </div>
+                  <div
+                    class="sadv-validity"
+                    [style.color]="validity(a).toneVar ? 'var(' + validity(a).toneVar + ')' : null"
+                    [title]="
+                      a.statusCode === 'EXPIRED'
+                        ? 'Lo pendiente se quitó del stock por la noche porque el ERP no lo cubrió a tiempo.'
+                        : null
+                    "
+                  >
+                    <span class="material-icons" aria-hidden="true">schedule</span>
+                    {{ validity(a).text }}
+                  </div>
+                </div>
+
                 <div class="sadv-muted">
-                  {{ a.note }} · {{ a.createdByName }} · {{ dateTimeText(a.createdAt) }}
+                  "{{ a.note }}" · {{ a.createdByName }} · {{ dateTimeText(a.createdAt) }}
                 </div>
                 @if (a.lastUploadId) {
                   <a class="sadv-link" [routerLink]="['/inventario/cuadre', a.lastUploadId]">
                     Cubierto por la subida del ERP {{ a.lastUploadId }}
                   </a>
                 }
-                @if (a.open && canManage()) {
+                @if (a.statusCode === 'OPEN' && canManage()) {
                   <div class="sadv-row-actions">
                     <button uiButton variant="secondary" size="sm" (click)="reduce(a)">
                       Reducir
@@ -624,14 +674,46 @@ const SHOW_OPTIONS: UiFieldOption[] = [
         color: var(--accent-ink);
         font-size: 13px;
       }
-      .sadv-list-head {
-        display: flex;
-        align-items: flex-end;
-        justify-content: space-between;
-        gap: 12px;
+      .sadv-valid-until {
+        display: grid;
+        gap: 6px;
       }
-      .sadv-show-select {
-        width: 140px;
+      .sadv-valid-until-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .sadv-valid-until-date {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+      .sadv-valid-until-hint {
+        margin: 0;
+        font-size: 11px;
+        color: var(--ink-muted);
+      }
+      .sadv-chips-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .sadv-chip {
+        appearance: none;
+        cursor: pointer;
+        border: 2px solid var(--divider);
+        background: var(--surface);
+        color: var(--ink-muted);
+        font-weight: 700;
+        font-size: 13px;
+        padding: 7px 14px;
+        border-radius: var(--radius-pill);
+      }
+      .sadv-chip.on {
+        border-color: var(--accent);
+        background: var(--accent);
+        color: var(--on-accent);
       }
       .sadv-filters {
         display: grid;
@@ -639,6 +721,15 @@ const SHOW_OPTIONS: UiFieldOption[] = [
         gap: 12px;
         padding-bottom: 14px;
         border-bottom: var(--border-hair);
+      }
+      .sadv-show-group {
+        display: grid;
+        gap: 6px;
+      }
+      .sadv-show-label {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--ink);
       }
       .sadv-count {
         margin: 0;
@@ -649,41 +740,89 @@ const SHOW_OPTIONS: UiFieldOption[] = [
         height: 200px;
         background: var(--faint);
       }
-      .sadv-row {
+      .sadv-card {
         border: 1px solid var(--hairline);
-        padding: 12px 14px;
+        padding: 14px 16px;
         display: grid;
-        gap: 6px;
+        gap: 8px;
       }
-      .sadv-row-stale {
-        border-left: 3px solid var(--st-in-route);
-      }
-      .sadv-row-main {
+      .sadv-card-head {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
-        gap: 10px;
+        gap: 12px;
       }
-      .sadv-badge {
-        font-size: 11px;
+      .sadv-card-title-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .sadv-card-name {
         font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: var(--ls-label);
+        font-size: 15px;
+        color: var(--ink);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      .sadv-code-chip {
+        flex: none;
+        font-variant-numeric: var(--tnum);
+      }
+      .sadv-status-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        flex: none;
+        font-size: 13px;
+        font-weight: 800;
         white-space: nowrap;
       }
-      .sadv-row-nums {
+      .sadv-status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        flex: none;
+      }
+      .sadv-card-nums-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px 20px;
+      }
+      .sadv-card-nums {
         display: flex;
         flex-wrap: wrap;
         gap: 14px;
         font-size: 12px;
         color: var(--ink-muted);
       }
-      .sadv-row-nums strong {
+      .sadv-card-nums strong {
         color: var(--ink);
         font-variant-numeric: var(--tnum);
+        font-weight: 800;
       }
       .sadv-pending-highlight strong {
-        color: var(--st-in-route);
+        color: var(--accent-ink);
+      }
+      .sadv-expired-cell strong {
+        color: var(--status-danger);
+      }
+      .sadv-validity {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex: none;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--ink-muted);
+        white-space: nowrap;
+      }
+      .sadv-validity .material-icons {
+        font-size: 15px;
       }
       .sadv-link {
         font-size: 12px;
@@ -691,6 +830,7 @@ const SHOW_OPTIONS: UiFieldOption[] = [
       }
       .sadv-row-actions {
         display: flex;
+        justify-content: flex-end;
         gap: 8px;
         margin-top: 4px;
       }
@@ -733,10 +873,11 @@ export class StockAdvancesPage {
   private route = inject(ActivatedRoute);
 
   protected dateTimeText = dateTimeText;
-  protected showOptions = SHOW_OPTIONS;
+  protected quantityText = quantityText;
   protected statusLabel = (a: StockAdvanceView) => advanceStatusLabel(a.statusCode);
   protected toneVar = (a: StockAdvanceView) =>
     `var(${BADGE_TONE_VAR[advanceStatusTone(a.statusCode)]})`;
+  protected validity = advanceValidityInfo;
   protected icon = advanceWarningIcon;
   protected tone = advanceWarningToneVar;
 
@@ -745,6 +886,9 @@ export class StockAdvancesPage {
   // Formulario
   protected formWarehouseId = signal('');
   protected note = signal('');
+  protected validUntilOptions = validUntilChipOptions();
+  protected validUntil = signal(this.validUntilOptions[0].value);
+  protected validUntilSecondary = computed(() => validUntilSecondaryText(this.validUntil()));
   protected pickedProduct = signal<UiLookupItem | null>(null);
   protected pickedStock = signal(0);
   protected pickedPending = signal(0);
@@ -760,7 +904,9 @@ export class StockAdvancesPage {
   protected csvError = signal('');
 
   // Listado
-  protected showMode = signal('true');
+  protected showOptions = ADVANCE_SHOW_OPTIONS;
+  protected showStatus = signal<StockAdvanceStatusFilter>('OPEN');
+  protected emptyTitle = computed(() => advanceEmptyTitle(this.showStatus()));
   protected filterWarehouseId = signal('');
   protected filterProduct = signal<UiLookupItem | null>(null);
   protected filterFrom = signal('');
@@ -797,7 +943,7 @@ export class StockAdvancesPage {
   }
 
   private filtersEffect = effect(() => {
-    this.showMode();
+    this.showStatus();
     this.filterWarehouseId();
     this.filterProduct();
     this.filterFrom();
@@ -814,20 +960,12 @@ export class StockAdvancesPage {
     if (qpWarehouse) this.filterWarehouseId.set(qpWarehouse);
     if (qpProductId) {
       this.filterProduct.set({ id: Number(qpProductId), name: `Producto #${qpProductId}` });
-      this.showMode.set('false'); // viene a revisar un producto puntual: no ocultar lo ya cerrado
+      this.showStatus.set('ALL'); // viene a revisar un producto puntual: no ocultar lo ya cerrado
     }
   }
 
   protected countText(): string {
-    const n = this.totalElements();
-    const suffix = this.showMode() === 'true' ? 'abiertos' : 'registrados';
-    return n === 1 ? `1 adelanto ${suffix}` : `${n} adelantos ${suffix}`;
-  }
-
-  protected isStale(a: StockAdvanceView): boolean {
-    if (!a.open) return false;
-    const days = (Date.now() - new Date(a.createdAt).getTime()) / 86400000;
-    return days >= 3;
+    return advanceCountText(this.totalElements(), this.showStatus());
   }
 
   protected onProductPicked(item: UiLookupItem) {
@@ -836,7 +974,7 @@ export class StockAdvancesPage {
     if (!warehouseId) return;
     this.productSvc.detail(item.id, warehouseId).subscribe((p) => this.pickedStock.set(p.stock));
     this.inventorySvc
-      .stockAdvances({ warehouseId, productId: item.id, onlyOpen: true, size: 100 })
+      .stockAdvances({ warehouseId, productId: item.id, status: 'OPEN', size: 100 })
       .subscribe((page) => {
         const sum = (page.content ?? []).reduce((acc, a) => acc + a.pendingQuantity, 0);
         this.pickedPending.set(sum);
@@ -1039,6 +1177,7 @@ export class StockAdvancesPage {
                   quantity: l.quantity,
                 })),
                 preview,
+                validUntil: this.validUntil(),
               },
               width: '640px',
             },
@@ -1058,24 +1197,30 @@ export class StockAdvancesPage {
   private submit(cmdLines: StockAdvanceLine[]) {
     this.submitting.set(true);
     this.formError.set('');
-    this.inventorySvc.createStockAdvances({ note: this.note().trim(), lines: cmdLines }).subscribe({
-      next: (result) => {
-        this.submitting.set(false);
-        this.lastResult.set(result);
-        this.toast.success(`${result.appliedCount} productos adelantados`);
-        const appliedCodes = new Set(
-          result.lines.filter((l) => l.applied).map((l) => l.productCode),
-        );
-        this.lines.update((rows) => rows.filter((l) => !appliedCodes.has(l.productCode)));
-        if (this.lines().length === 0) this.note.set('');
-        this.load();
-      },
-      error: (err) => {
-        this.submitting.set(false);
-        const detalle = err?.error?.detail ?? err?.error?.message;
-        this.formError.set(detalle || 'No pudimos crear el adelanto.');
-      },
-    });
+    const validUntil = this.validUntil();
+    this.inventorySvc
+      .createStockAdvances({ note: this.note().trim(), validUntil, lines: cmdLines })
+      .subscribe({
+        next: (result) => {
+          this.submitting.set(false);
+          this.lastResult.set(result);
+          this.toast.success(
+            `${result.appliedCount} productos adelantados · válidos hasta el ${dowDateText(validUntil)}`,
+          );
+          const appliedCodes = new Set(
+            result.lines.filter((l) => l.applied).map((l) => l.productCode),
+          );
+          this.lines.update((rows) => rows.filter((l) => !appliedCodes.has(l.productCode)));
+          if (this.lines().length === 0) this.note.set('');
+          this.validUntil.set(this.validUntilOptions[0].value); // vuelve a Hoy — doc 99, parte 2.1
+          this.load();
+        },
+        error: (err) => {
+          this.submitting.set(false);
+          const detalle = err?.error?.detail ?? err?.error?.message;
+          this.formError.set(detalle || 'No pudimos crear el adelanto.');
+        },
+      });
   }
 
   protected reduce(a: StockAdvanceView) {
@@ -1119,7 +1264,7 @@ export class StockAdvancesPage {
       .stockAdvances({
         warehouseId: this.filterWarehouseId() ? Number(this.filterWarehouseId()) : undefined,
         productId: this.filterProduct()?.id,
-        onlyOpen: this.showMode() === 'true',
+        status: this.showStatus(),
         from: this.filterFrom() || undefined,
         to: this.filterTo() || undefined,
         page: this.page(),

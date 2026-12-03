@@ -85,7 +85,7 @@ export class InventoryAdminService {
   /** stock.advance o report.view */
   stockAdvances(filters: StockAdvanceListFilters = {}) {
     return this.http.get<PageResponse<StockAdvanceView>>(`${this.base}/stock-advances`, {
-      params: paramsFrom({ onlyOpen: true, ...filters }),
+      params: paramsFrom({ status: 'OPEN', ...filters }),
     });
   }
 
