@@ -1,11 +1,21 @@
+// El anfitrión pasa a columna flex para que .map-page reciba su alto del
+// contenido (único scroll, doc 97 parte 4) en vez de restar px a 100vh: ese
+// cálculo adivinaba el alto de la barra superior y se rompía apenas cambiaba
+// (Electron, zoom, una pestaña más en el menú de módulo).
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
 .map-page {
   width: 100%;
   box-sizing: border-box;
   padding: var(--sp-6) var(--sp-8) var(--sp-8);
   display: flex;
   flex-direction: column;
+  flex: 1;
   min-height: 0;
-  height: calc(100vh - 128px);
 }
 h1 {
   font: var(--fw-display) var(--fs-display) / var(--lh-display) var(--font-sans);
@@ -196,7 +206,6 @@ h1 {
 @media (max-width: 767px) {
   .map-page {
     padding: var(--sp-4);
-    height: calc(100vh - 96px);
   }
   .map-head,
   .map-date-head,

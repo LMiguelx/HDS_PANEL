@@ -48,10 +48,14 @@ const SCHEDULE_STATUS_LABEL: Record<PortfolioScheduleStatus, string> = {
   INCOMPLETE: 'Horario incompleto',
   NO_SELLER: 'Sin vendedor',
 };
-const SCHEDULE_STATUS_TONE: Record<PortfolioScheduleStatus, string> = {
-  COMPLETE: '--status-ok',
-  INCOMPLETE: '--status-warn',
-  NO_SELLER: '--status-warn',
+/**
+ * Reutiliza el vocabulario de `ui-status` (verde/ámbar ya definidos para
+ * otro dominio) en vez de un color a mano — mismo truco que en Empresa→Sistema.
+ */
+const SCHEDULE_STATUS_KEY: Record<PortfolioScheduleStatus, string> = {
+  COMPLETE: 'vigente',
+  INCOMPLETE: 'pendiente',
+  NO_SELLER: 'pendiente',
 };
 
 const WEEKDAY_LABELS: Record<number, string> = {
@@ -284,12 +288,14 @@ const MAX_BULK = 200;
           <thead>
             <tr>
               <th class="pf-th-check">
-                <ui-checkbox
-                  label="Seleccionar todos los de esta página"
-                  [checked]="pageAllSelected()"
-                  [indeterminate]="pageIndeterminate()"
-                  (checkedChange)="toggleSelectPage()"
-                />
+                <div class="pf-th-check-inner">
+                  <ui-checkbox
+                    label="Seleccionar todos los de esta página"
+                    [checked]="pageAllSelected()"
+                    [indeterminate]="pageIndeterminate()"
+                    (checkedChange)="toggleSelectPage()"
+                  />
+                </div>
               </th>
               <th>Cliente</th>
               <th>Vendedor</th>
@@ -304,14 +310,16 @@ const MAX_BULK = 200;
             @for (row of rows(); track row.customerId) {
               <tr class="pf-row" [class.pf-row-inactive]="!row.active" (click)="openCustomer(row)">
                 <td class="pf-td-check" (click)="$event.stopPropagation()">
-                  <span class="pf-row-num">{{ pageFrom() + $index }}</span>
-                  <ui-checkbox
-                    [label]="'Seleccionar ' + row.businessName"
-                    [checked]="isSelected(row.customerId)"
-                    [disabled]="!row.active || (!isSelected(row.customerId) && atMaxSelection())"
-                    [attr.title]="checkboxTitle(row)"
-                    (checkedChange)="toggleRow(row)"
-                  />
+                  <div class="pf-td-check-inner">
+                    <span class="pf-row-num">{{ pageFrom() + $index }}</span>
+                    <ui-checkbox
+                      [label]="'Seleccionar ' + row.businessName"
+                      [checked]="isSelected(row.customerId)"
+                      [disabled]="!row.active || (!isSelected(row.customerId) && atMaxSelection())"
+                      [attr.title]="checkboxTitle(row)"
+                      (checkedChange)="toggleRow(row)"
+                    />
+                  </div>
                 </td>
                 <td class="pf-cell-strong" [title]="row.address || ''">
                   {{ row.businessName }}
@@ -324,21 +332,26 @@ const MAX_BULK = 200;
                 </td>
                 <td>
                   @if (row.salespersonName) {
-                    {{ row.salespersonCode }} {{ row.salespersonName }}
-                    @if (!row.active) {
-                      <span class="pf-paused">en pausa</span>
-                    }
+                    <div
+                      class="pf-ellipsis"
+                      [title]="row.salespersonCode + ' ' + row.salespersonName"
+                    >
+                      {{ row.salespersonCode }} {{ row.salespersonName }}
+                      @if (!row.active) {
+                        <span class="pf-paused">en pausa</span>
+                      }
+                    </div>
                     <div class="pf-muted">desde {{ dateText(row.assignedSince) }}</div>
                   } @else {
                     <span class="pf-warn">— Sin vendedor</span>
                   }
                 </td>
-                <td class="pf-muted">
+                <td>
                   @if (row.weekdays.length === 0) {
                     @if (row.salespersonName) {
                       <span class="pf-warn">Sin días</span>
                     } @else {
-                      —
+                      <span class="pf-muted">—</span>
                     }
                   } @else if (row.weekdays.length === 7) {
                     Todos los días
@@ -346,9 +359,9 @@ const MAX_BULK = 200;
                     {{ weekdaysLabel(row.weekdays) }}
                   }
                 </td>
-                <td class="pf-muted">
+                <td>
                   @if (row.weeksOfCycle.length === 0) {
-                    —
+                    <span class="pf-muted">—</span>
                   } @else if (row.weeksOfCycle.length === 4) {
                     Todas
                   } @else {
@@ -356,11 +369,10 @@ const MAX_BULK = 200;
                   }
                 </td>
                 <td>
-                  <span
-                    class="pf-badge"
-                    [style.color]="'var(' + scheduleTone(row.scheduleStatus) + ')'"
-                    >● {{ scheduleLabel(row.scheduleStatus) }}</span
-                  >
+                  <ui-status
+                    [label]="scheduleLabel(row.scheduleStatus)"
+                    [status]="scheduleStatusKey(row.scheduleStatus)"
+                  />
                 </td>
                 <td>
                   <ui-status
@@ -569,19 +581,42 @@ const MAX_BULK = 200;
       }
       .pf-table {
         width: 100%;
+        table-layout: fixed;
       }
-      .pf-th-check {
-        width: 56px;
+      .pf-table th,
+      .pf-table td {
+        vertical-align: middle;
+      }
+      .pf-table th:nth-child(1) {
+        width: 6%;
+      }
+      .pf-table th:nth-child(2) {
+        width: 26%;
+      }
+      .pf-table th:nth-child(3) {
+        width: 20%;
+      }
+      .pf-table th:nth-child(4) {
+        width: 11%;
+      }
+      .pf-table th:nth-child(5) {
+        width: 9%;
+      }
+      .pf-table th:nth-child(6) {
+        width: 14%;
+      }
+      .pf-table th:nth-child(7) {
+        width: 9%;
+      }
+      .pf-table th:nth-child(8) {
+        width: 5%;
+      }
+      .pf-th-check-inner,
+      .pf-td-check-inner {
         display: flex;
         align-items: center;
         justify-content: flex-end;
-      }
-      .pf-td-check {
-        width: 56px;
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 6px;
+        gap: 8px;
       }
       .pf-row-num {
         font-size: 11px;
@@ -596,8 +631,8 @@ const MAX_BULK = 200;
          solo para lectores de pantalla. Los recuadros se achican un poco y
          se alinean al borde derecho de la columna, en vez de estirarse con
          el alto de toque táctil — se ven rectos y parejos entre filas. */
-      .pf-th-check ::ng-deep .ui-checkbox-label,
-      .pf-td-check ::ng-deep .ui-checkbox-label {
+      .pf-th-check-inner ::ng-deep .ui-checkbox-label,
+      .pf-td-check-inner ::ng-deep .ui-checkbox-label {
         position: absolute;
         width: 1px;
         height: 1px;
@@ -608,13 +643,13 @@ const MAX_BULK = 200;
         white-space: nowrap;
         border: 0;
       }
-      .pf-th-check ::ng-deep .ui-checkbox-row,
-      .pf-td-check ::ng-deep .ui-checkbox-row {
+      .pf-th-check-inner ::ng-deep .ui-checkbox-row,
+      .pf-td-check-inner ::ng-deep .ui-checkbox-row {
         min-height: 0;
         gap: 0;
       }
-      .pf-th-check ::ng-deep .ui-checkbox-input,
-      .pf-td-check ::ng-deep .ui-checkbox-input {
+      .pf-th-check-inner ::ng-deep .ui-checkbox-input,
+      .pf-td-check-inner ::ng-deep .ui-checkbox-input {
         width: 16px;
         height: 16px;
       }
@@ -630,9 +665,15 @@ const MAX_BULK = 200;
       .pf-cell-strong {
         font-weight: 800;
       }
+      .pf-ellipsis {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      /* Secundario pero legible (texto de cuerpo, no el mínimo de la tabla) — p. ej. "desde dd/MM/yyyy". */
       .pf-muted {
         color: var(--ink-muted);
-        font-size: 12px;
+        font-size: var(--fs-dense);
       }
       .pf-warn {
         color: var(--status-warn);
@@ -640,18 +681,13 @@ const MAX_BULK = 200;
       }
       .pf-paused {
         margin-left: 6px;
-        font-size: 11px;
+        font-size: var(--fs-meta);
         font-weight: 700;
         color: var(--ink-muted);
       }
-      .pf-badge {
-        font-size: 12px;
-        font-weight: 700;
-        white-space: nowrap;
-      }
       .pf-row-menu-cell {
         text-align: right;
-        width: 44px;
+        width: 5%;
       }
       .pf-pager {
         display: flex;
@@ -878,8 +914,8 @@ export class PortfolioPage {
     return SCHEDULE_STATUS_LABEL[status] ?? status;
   }
 
-  protected scheduleTone(status: PortfolioScheduleStatus): string {
-    return SCHEDULE_STATUS_TONE[status] ?? '--ink-muted';
+  protected scheduleStatusKey(status: PortfolioScheduleStatus): string {
+    return SCHEDULE_STATUS_KEY[status] ?? 'pendiente';
   }
 
   protected cardSelected(

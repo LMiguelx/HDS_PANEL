@@ -9,7 +9,7 @@ import { AuthService } from '../../core/auth/auth';
 import { ToastService } from '../../core/ui/toast';
 import { formatSoles } from '../../shared/pipes/money';
 import { CustomerService } from './customer';
-import { CustomerDetail } from '../../shared/models/customer.models';
+import { CustomerDetail, OrderPeriodView } from '../../shared/models/customer.models';
 import { initials, ratingText } from './customer-format';
 import { RatingDialog, RatingDialogData } from './ui/rating-dialog';
 import { CreateAssignmentDialog } from '../assignments/ui/create-assignment-dialog';
@@ -66,6 +66,14 @@ import { phoneView } from '../../shared/utils/phone-view';
                   <span class="cd-type-tag">{{ c.customerTypeName }}</span>
                 } @else {
                   <span class="cd-type-tag cd-type-tag-warn">Sin tipo</span>
+                }
+                @if (orderPeriod(); as p) {
+                  <ui-badge
+                    [tone]="c.hasOrderInCycle ? 'success' : 'neutral'"
+                    [title]="orderPeriodTooltip()"
+                  >
+                    {{ c.hasOrderInCycle ? 'Con' : 'Sin' }} pedido en {{ p.label }}
+                  </ui-badge>
                 }
               </div>
               <h1>{{ c.businessName }}</h1>
@@ -658,6 +666,13 @@ export class CustomerDetailPage {
   protected loading = signal(true);
   protected error = signal(false);
 
+  /** Mes comercial en curso (doc 97, parte 1.3) — no depende del cliente, se pide una sola vez. */
+  protected orderPeriod = signal<OrderPeriodView | null>(null);
+  protected orderPeriodTooltip = computed(() => {
+    const p = this.orderPeriod();
+    return p ? `Del ${dateText(p.from)} al ${dateText(p.to)}` : '';
+  });
+
   protected canViewOrders = computed(() => this.auth.hasAny('order.create', 'order.view_all'));
   protected canAssign = computed(() => this.auth.hasAny('customer.assign'));
   protected canManageStatus = computed(() => this.auth.hasAny('customer.status.manage'));
@@ -670,6 +685,13 @@ export class CustomerDetailPage {
     const id = this.id();
     if (id) this.load();
   });
+
+  constructor() {
+    this.customerSvc.orderPeriod().subscribe({
+      next: (p) => this.orderPeriod.set(p),
+      error: () => this.orderPeriod.set(null),
+    });
+  }
 
   load() {
     const id = Number(this.id());

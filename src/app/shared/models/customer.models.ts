@@ -86,10 +86,13 @@ export interface CustomerInvoiceSummary {
   matchStatus: string;
 }
 
-/** Fila del buscador admin (GET /api/admin/customers) — distinto de CustomerSummary
- * (cartera del vendedor logueado): mismo nombre en el backend, DTO distinto, así que
- * se renombra acá para no chocar con el tipo ya usado por CustomerService.portfolio()/.search(). */
-export interface AdminCustomerSummary {
+/**
+ * Fila del buscador admin (GET /api/admin/customers, doc 97 parte 2.2) —
+ * distinto de CustomerSummary (cartera del vendedor logueado): mismo nombre
+ * en el backend, DTO distinto, así que se renombra acá para no chocar con el
+ * tipo ya usado por CustomerService.portfolio()/.search().
+ */
+export interface AdminCustomerRow {
   customerId: number;
   code: string;
   businessName: string;
@@ -99,17 +102,48 @@ export interface AdminCustomerSummary {
   latitude: number | null;
   longitude: number | null;
   routeSequence: number | null;
+  /** Estado de visita de HOY (`PENDING` si aún no se visitó hoy). */
   visitStatusCode: string | null;
   visitStatusName: string | null;
   rating: number | null;
+  /** Al menos un pedido no anulado en el mes comercial en curso (doc 97, parte 1). */
+  hasOrderInCycle: boolean;
+  isActive: boolean;
+  /** Los tres en null = sin vendedor vigente. */
+  salespersonId: number | null;
+  salespersonCode: string | null;
+  salespersonName: string | null;
+  /** Último pedido no anulado, en vivo; null = nunca tuvo pedidos. Hora de Lima, sin zona. */
+  lastOrderAt: string | null;
 }
 
+export type AdminCustomerStatusFilter = 'ACTIVE' | 'INACTIVE' | 'ALL';
+export type AdminCustomerOrderThisMonthFilter = 'WITH' | 'WITHOUT';
+
+/**
+ * GET /admin/customers/order-period (doc 97, parte 1.2) — el mes comercial en
+ * curso: semanas de lunes a domingo, cada una cuenta para el mes de su
+ * jueves. El panel nunca lo calcula, siempre lo toma de acá.
+ */
+export interface OrderPeriodView {
+  year: number;
+  month: number;
+  /** Texto para mostrar tal cual, p. ej. "Diciembre 2026" — no armarlo en el panel. */
+  label: string;
+  from: string; // yyyy-MM-dd, inclusive
+  to: string; // yyyy-MM-dd, inclusive
+  weeks: 4 | 5;
+}
+
+/** El orden es siempre por razón social — no se envía `sort`. */
 export interface AdminCustomerFilters {
   q?: string;
-  onlyActive?: boolean;
+  status?: AdminCustomerStatusFilter;
+  orderThisMonth?: AdminCustomerOrderThisMonthFilter;
+  salespersonId?: number;
+  withoutSalesperson?: boolean;
   page?: number;
   size?: number;
-  sort?: string;
 }
 
 export interface RateCustomerCommand {

@@ -6,7 +6,7 @@ import { environment } from '../../../environments/environment';
 import { PageResponse } from '../../shared/models/api.models';
 import {
   AdminCustomerFilters,
-  AdminCustomerSummary,
+  AdminCustomerRow,
   CreateCustomerCommand,
   CreateCustomerResult,
   CustomerDetail,
@@ -14,6 +14,7 @@ import {
   CustomerInvoiceSummary,
   CustomerSummary,
   EditCustomerCommand,
+  OrderPeriodView,
   RateCustomerCommand,
 } from '../../shared/models/customer.models';
 
@@ -60,7 +61,12 @@ export class CustomerService {
         params = params.set(key, String(value));
       }
     }
-    return this.http.get<PageResponse<AdminCustomerSummary>>(this.adminBase, { params });
+    return this.http.get<PageResponse<AdminCustomerRow>>(this.adminBase, { params });
+  }
+
+  /** Mes comercial en curso (doc 97, parte 1.2) — no depende de los filtros, se pide una sola vez. */
+  orderPeriod() {
+    return this.http.get<OrderPeriodView>(`${this.adminBase}/order-period`);
   }
 
   /** Califica al cliente (1-5) para priorizar atención. */

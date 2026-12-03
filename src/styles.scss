@@ -12,9 +12,19 @@
 @use './styles/components';
 @use './styles/utilities';
 
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
-html, body { height: 100%; }
+// Un solo scroll vertical (doc 97, parte 4): el shell ya resuelve su propio
+// scroll en `.content`, así que `body` nunca debe poder desplazarse — sin
+// esto, cualquier redondeo o contenido que se pase por un píxel de 100%
+// hacía aparecer una segunda barra de scroll (la de la ventana).
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
 
 body {
   margin: 0;
@@ -32,9 +42,11 @@ body {
 
 // Respeta a quien pide menos movimiento
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: .001ms !important;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: .001ms !important;
+    transition-duration: 0.001ms !important;
   }
 }
