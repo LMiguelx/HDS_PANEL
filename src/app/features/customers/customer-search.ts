@@ -189,7 +189,7 @@ interface FilterOverride {
                 </td>
                 <td class="cs-col-phone">
                   @let phone = phoneView(c.phone);
-                  <div class="cs-phone-cell" [class.cs-phone-cell-centered]="phone.text === '—'">
+                  <div class="cs-phone-cell">
                     @if (phone.text !== '—') {
                       <span class="cs-phone-number cs-muted">{{ phone.text }}</span>
                     }
@@ -462,10 +462,6 @@ interface FilterOverride {
         flex-direction: column;
         align-items: flex-start;
         gap: 2px;
-      }
-      /** Sin número guardado: solo el badge, centrado (sin el "—" de relleno). */
-      .cs-phone-cell-centered {
-        align-items: center;
       }
       .cs-phone-number {
         white-space: nowrap;
