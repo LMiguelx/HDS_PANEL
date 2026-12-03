@@ -188,9 +188,12 @@ interface FilterOverride {
                   {{ c.address || '—' }}
                 </td>
                 <td class="cs-col-phone">
-                  <div class="cs-phone-cell">
-                    <span class="cs-phone-number cs-muted">{{ phoneView(c.phone).text }}</span>
-                    @if (phoneView(c.phone).needsReview) {
+                  @let phone = phoneView(c.phone);
+                  <div class="cs-phone-cell" [class.cs-phone-cell-centered]="phone.text === '—'">
+                    @if (phone.text !== '—') {
+                      <span class="cs-phone-number cs-muted">{{ phone.text }}</span>
+                    }
+                    @if (phone.needsReview) {
                       <ui-badge>Revisar teléfono</ui-badge>
                     }
                   </div>
@@ -397,16 +400,16 @@ interface FilterOverride {
         z-index: 1;
       }
       .cs-col-client {
-        width: 15%;
+        width: 14%;
       }
       .cs-col-doc {
-        width: 9%;
+        width: 8%;
       }
       .cs-col-address {
-        width: 10%;
+        width: 18%;
       }
       .cs-col-phone {
-        width: 13%;
+        width: 10%;
       }
       .cs-col-vendor {
         width: 12%;
@@ -421,7 +424,7 @@ interface FilterOverride {
         width: 9%;
       }
       .cs-col-rating {
-        width: 9%;
+        width: 7%;
       }
       .cs-col-link {
         width: 7%;
@@ -459,6 +462,10 @@ interface FilterOverride {
         flex-direction: column;
         align-items: flex-start;
         gap: 2px;
+      }
+      /** Sin número guardado: solo el badge, centrado (sin el "—" de relleno). */
+      .cs-phone-cell-centered {
+        align-items: center;
       }
       .cs-phone-number {
         white-space: nowrap;
