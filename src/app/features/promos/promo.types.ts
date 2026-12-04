@@ -115,6 +115,12 @@ export interface UpdatePromoBasicsCommand {
   endDate: string | null; // null = sin fecha de fin; no anterior a startDate
   priority: number; // obligatorio, 1 a 999
   featured: boolean | null; // doc 49, sección 7.1 — enviar siempre true/false; null = no se cambia
+  /**
+   * doc 100, parte 1.2 — lista COMPLETA de canales que debe quedar (actuales
+   * + nuevos); solo se envía si el usuario agregó algún canal. Nunca se
+   * puede quitar uno existente.
+   */
+  salesChannelIds?: number[];
 }
 
 /**

@@ -109,7 +109,7 @@ export function vigenciaHintText(p: {
 }
 
 /** "A y B" entre comas, "y" entre los dos últimos — "Mayorista, Minorista y Zona de Viaje". */
-function joinWithY(items: string[]): string {
+export function joinWithY(items: string[]): string {
   if (items.length <= 1) return items.join('');
   return `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
 }

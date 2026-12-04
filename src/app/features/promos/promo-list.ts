@@ -8,7 +8,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, debounceTime, filter, fromEvent, merge, tap } from 'rxjs';
 import { UiButton } from '../../shared/ui/button/button';
@@ -621,6 +621,7 @@ export class PromoListPage implements OnInit, OnDestroy {
   private lookupSvc = inject(LookupService);
   private catalogLookupSvc = inject(CatalogLookupService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private dialog = inject(UiDialogService);
   private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
@@ -707,6 +708,12 @@ export class PromoListPage implements OnInit, OnDestroy {
     this.channelId();
     this.reload$.next();
   });
+
+  constructor() {
+    // Enlace "Ver promociones vigentes" desde el modal de edición — doc 100, parte 1.2.
+    const qpChannelId = this.route.snapshot.queryParamMap.get('channelId');
+    if (qpChannelId) this.channelId.set(qpChannelId);
+  }
 
   ngOnInit() {
     this.loadLookups();
