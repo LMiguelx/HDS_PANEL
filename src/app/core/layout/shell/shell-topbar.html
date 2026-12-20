@@ -12,7 +12,9 @@
         <span class="material-icons" aria-hidden="true">menu</span>
       </button>
     }
-    <span class="brand">HDSAPP</span>
+    <a class="brand" routerLink="/dashboard" aria-label="Ir a Inicio">
+      <img class="brand-logo" src="brand/hispanica-logo-blanco.svg" alt="Hispánica Distribuciones" />
+    </a>
     <span class="brand-sep"></span>
     <span class="brand-sub">Panel de control</span>
     <div class="nav-history">
@@ -94,9 +96,14 @@
     <div class="user-menu-wrap">
       <button type="button" class="user-chip" (click)="toggleUserMenu()">
         <span class="user-avatar">{{ userInitials() }}</span>
-        <span class="user-name" [title]="user()?.fullName || ''">{{
-          user()?.fullName || user()?.username
-        }}</span>
+        <span class="user-text">
+          <span class="user-name" [title]="user()?.fullName || ''">{{
+            user()?.fullName || user()?.username
+          }}</span>
+          @if (userRoleNames()) {
+            <span class="user-role" [title]="userRoleNames()">{{ userRoleNames() }}</span>
+          }
+        </span>
         <span
           class="material-icons user-chip-caret"
           [class.open]="userMenuOpen()"

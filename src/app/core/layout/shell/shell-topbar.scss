@@ -1,29 +1,29 @@
-// ---- Cabecera ----
+// ---- Barra superior (DESIGN.md §1, §3 · md 101 §3.4) ----
+// Grafito en los dos temas. Lo que se pinta sobre ella usa los valores
+// oscuros de los tokens (color-scheme: dark), que coinciden con --topbar-*.
+// El panel del menú de usuario queda fuera: se pinta sobre la página.
 :host {
   display: contents;
 }
 .topbar {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: var(--sp-4);
   padding: 0 var(--sp-6);
-  height: 64px;
+  height: var(--topbar-h);
   flex: none;
   background: var(--topbar-bg);
   color: var(--topbar-ink);
+  border-bottom: 1px solid var(--topbar-line);
 }
-// La barra es grafito fija (no cambia con el tema): redefine las variables
-// de tinta/borde solo en lo que se pinta sobre ella, para que botones/menús
-// ya existentes (que leen --ink/--divider/--faint) queden legibles sin
-// duplicar sus estilos. El panel del menú de usuario queda fuera a
-// propósito: se pinta sobre la página y usa los tokens normales.
 .brand-zone,
 .user-chip,
 .topbar-actions > :not(.user-menu-wrap) {
+  color-scheme: dark;
   --ink: var(--topbar-ink);
   --ink-muted: var(--topbar-ink-muted);
-  --divider: color-mix(in srgb, var(--topbar-ink) 20%, transparent);
+  --divider: var(--topbar-line);
   --hairline: var(--topbar-line);
   --faint: color-mix(in srgb, var(--topbar-ink) 10%, transparent);
 }
@@ -36,105 +36,110 @@
 .menu-btn {
   margin-left: calc(var(--sp-3) * -1);
 }
-.menu-btn .material-icons {
-  font-size: 22px;
-}
 .brand {
-  font-weight: 800;
-  font-size: 15px;
-  letter-spacing: -0.01em;
-  white-space: nowrap;
+  display: flex;
+  flex: none;
+  border-radius: var(--radius-sm-control);
+}
+.brand-logo {
+  display: block;
+  height: 28px; // DESIGN.md §1.2: 28–30 px; nunca se estira (ancho automático)
+  width: auto;
 }
 .brand-sep {
   width: 1px;
-  align-self: stretch;
-  background: var(--divider);
+  height: var(--sp-6);
+  background: var(--topbar-line);
 }
 .brand-sub {
-  font-size: var(--fs-meta);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-h2);
   letter-spacing: var(--ls-label);
   text-transform: uppercase;
-  color: var(--ink-muted);
+  color: var(--topbar-ink-muted);
   white-space: nowrap;
 }
 .nav-history {
   display: flex;
   align-items: center;
-  gap: 2px;
-  margin-left: var(--sp-2, 4px);
+  gap: var(--sp-1);
+}
+.nav-history button,
+.bell-btn {
+  width: var(--control-sm);
+  min-height: var(--control-sm);
+  height: var(--control-sm);
+  border-color: transparent;
+  border-radius: var(--radius-sm-control);
+  color: var(--topbar-ink);
 }
 .nav-history button[disabled] {
   opacity: 0.35;
 }
-.nav-history .material-icons {
-  font-size: 18px;
+.topbar :is(a, button):focus-visible {
+  outline: none;
+  box-shadow: var(--halo-focus);
 }
-
-@media (max-width: 767px) {
-  .nav-history {
-    display: none;
-  }
+.topbar .material-icons {
+  font-size: var(--fs-icon-sm);
 }
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: var(--sp-2);
+  gap: var(--sp-3);
+  min-width: 0;
 }
 .maintenance-chip {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--status-warn);
-  border: 1px solid var(--status-warn);
-  padding: 4px 10px;
+  gap: var(--sp-2);
+  height: var(--control-sm);
+  padding: 0 var(--sp-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-h2);
+  color: var(--topbar-warn);
+  background: color-mix(in srgb, var(--topbar-warn) 14%, transparent);
   white-space: nowrap;
   text-decoration: none;
 }
 .maintenance-chip:hover {
-  background: color-mix(in srgb, var(--status-warn) 12%, transparent);
-}
-.maintenance-chip .material-icons {
-  font-size: 15px;
+  background: color-mix(in srgb, var(--topbar-warn) 22%, transparent);
 }
 .jornada-chip {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
+  gap: var(--sp-2);
+  height: var(--control-sm);
+  padding: 0 var(--sp-1) 0 var(--sp-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-h2);
   color: var(--ink-muted);
-  padding: 4px 10px;
   border: 1px solid var(--divider);
   white-space: nowrap;
 }
 .jornada-open {
   color: var(--st-sent-to-billing);
-  border-color: var(--st-sent-to-billing);
-}
-.jornada-icon {
-  font-size: 14px;
+  border-color: color-mix(in srgb, var(--st-sent-to-billing) 40%, transparent);
 }
 .jornada-loading {
   opacity: 0.6;
+  padding-right: var(--sp-3);
 }
-
 .bell-btn {
   flex: none;
-  width: var(--touch-min);
-  height: var(--touch-min);
   display: grid;
   place-items: center;
-  color: var(--ink);
   text-decoration: none;
-  border-radius: 50%;
+  transition: background var(--dur-fast) var(--ease-standard);
 }
-.bell-btn:hover {
+.bell-btn:hover,
+.user-chip:hover {
   background: var(--faint);
 }
 .bell-btn .material-icons {
-  font-size: 20px;
+  font-size: var(--fs-icon);
 }
 
 // ---- Chip y menú del usuario ----
@@ -150,42 +155,55 @@
   align-items: center;
   gap: var(--sp-2);
   min-width: 0;
-  padding: 6px 8px;
-  color: var(--ink);
+  padding: var(--sp-1) var(--sp-2);
+  color: var(--topbar-ink);
+  font-family: var(--font-sans);
+  text-align: left;
   border-radius: var(--radius-control);
-}
-.user-chip:hover {
-  background: var(--faint);
+  transition: background var(--dur-fast) var(--ease-standard);
 }
 .user-avatar {
   flex: none;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  border-radius: var(--radius-pill);
   display: flex;
   align-items: center;
   justify-content: center;
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 12px;
-  font-weight: 800;
+  font-size: var(--fs-label);
+  font-weight: var(--fw-h1);
 }
 .user-avatar-lg {
-  width: 40px;
-  height: 40px;
-  font-size: 15px;
+  width: var(--control-h);
+  height: var(--control-h);
+  font-size: var(--fs-body);
 }
-.user-name {
-  font-size: 13px;
-  color: var(--ink-muted);
+.user-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   max-width: 220px;
+  line-height: var(--lh-meta);
+}
+.user-name,
+.user-role {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.user-name {
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  color: var(--topbar-ink);
+}
+.user-role {
+  font-size: var(--fs-label);
+  color: var(--topbar-ink-muted);
+}
 .user-chip-caret {
-  font-size: 18px;
-  color: var(--ink-muted);
+  color: var(--topbar-ink-muted);
   transition: transform var(--dur-fast) var(--ease-standard);
 }
 .user-chip-caret.open {
@@ -194,12 +212,12 @@
 
 .user-menu-panel {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + var(--sp-2));
   right: 0;
   width: 280px;
-  background: var(--bg);
+  background: var(--surface-raise);
   color: var(--ink);
-  border: 1px solid var(--divider);
+  border: var(--border-hair);
   border-radius: var(--radius-card);
   box-shadow: var(--elev-menu);
   padding: var(--sp-2);
@@ -216,13 +234,13 @@
 }
 .user-menu-fullname {
   margin: 0;
-  font-weight: 800;
-  font-size: 14px;
-  line-height: 1.3;
+  font-weight: var(--fw-h2);
+  font-size: var(--fs-body);
+  line-height: var(--lh-h2);
 }
 .user-menu-meta {
-  margin: 2px 0 0;
-  font-size: 12px;
+  margin: var(--sp-half) 0 0;
+  font-size: var(--fs-label);
   color: var(--ink-muted);
 }
 .user-menu-item {
@@ -236,10 +254,10 @@
   background: transparent;
   text-align: left;
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: var(--fs-body);
   color: var(--ink);
   text-decoration: none;
-  padding: 10px var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   min-height: var(--touch-min);
   cursor: pointer;
   border-radius: var(--radius-control);
@@ -248,7 +266,7 @@
   background: var(--faint);
 }
 .user-menu-item .material-icons {
-  font-size: 19px;
+  font-size: var(--fs-icon);
   color: var(--ink-muted);
   flex: none;
 }
@@ -278,7 +296,11 @@
     padding: 0 var(--sp-4);
     gap: var(--sp-2);
   }
-  .jornada-text {
+  .jornada-text,
+  .brand-sep,
+  .brand-sub,
+  .nav-history,
+  .user-text {
     display: none;
   }
 }

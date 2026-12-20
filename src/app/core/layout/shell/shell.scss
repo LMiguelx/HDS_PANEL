@@ -1,5 +1,5 @@
-// Shell del sistema nuevo (sin Material). Estructura del mockup:
-// cabecera de 64px con regla de 2px + lateral de 240px con regla de 2px.
+// Shell del sistema v2 (DESIGN.md §3): barra superior grafito de
+// --topbar-h + franja de marca de 3 px + lateral de 240 px.
 
 :host {
   font-family: var(--font-sans);
@@ -48,6 +48,13 @@
   color: var(--ink-muted);
 }
 
+// ---- Franja de marca (DESIGN.md §1.2): fila propia bajo la barra ----
+.brand-stripe {
+  flex: none;
+  height: 3px; // alto fijo del sistema (md 101 §3.4)
+  background: var(--brand-stripe);
+}
+
 // ---- Cuerpo: lateral + contenido ----
 .body {
   display: grid;
@@ -71,7 +78,7 @@
   }
   .scrim {
     position: fixed;
-    inset: 64px 0 0 0;
+    inset: calc(var(--topbar-h) + 3px) 0 0 0; // barra + franja
     background: var(--scrim);
     z-index: 3;
   }
