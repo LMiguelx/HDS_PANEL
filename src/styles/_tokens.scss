@@ -61,7 +61,37 @@
   --sidebar-active-bar: var(--accent);
 
   // ---- Login: panel de marca (md 102 §3.4) ---------------------------------
+  // Mapa decorativo de la "ruta del día". Valores del prototipo del md 102.
   --bp-bg: light-dark(#efeef4, #17161c);
+  --bp-mar: light-dark(#e4e2ee, #1c1b24); // costa
+  --bp-blk: light-dark(#e7e5ee, #1d1c23); // manzanas
+  --bp-calle: light-dark(#dcdae5, #25232d);
+  --bp-ave: light-dark(#cfccdc, #2f2c39); // avenidas y ruta base punteada
+  --bp-otro: light-dark(#c3c0cf, #3d3a48); // bodegas fuera de la ruta
+  --bp-pend-fill: light-dark(#ffffff, #17161c); // entrega pendiente
+  --bp-pend-line: light-dark(#b8b4c8, #5a5668);
+  --bp-ink: light-dark(#1b1a21, #edecf2);
+  --bp-muted: light-dark(#615d73, #a6a2b8);
+  --bp-chip: light-dark(#ffffff, #211f28);
+  --bp-chip-line: light-dark(#e5e4eb, #2b2933);
+  // Velos para leer el texto sobre el mapa (abajo y arriba)
+  --bp-fade: linear-gradient(
+    0deg,
+    var(--bp-bg) 8%,
+    color-mix(in srgb, var(--bp-bg) 86%, transparent) 34%,
+    transparent 62%
+  );
+  --bp-fade-top: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--bp-bg) 90%, transparent) 0%,
+    transparent 100%
+  );
+  // "a tiempo." del título: degradado de la marca (excepción del md 102 §3.4)
+  // Puntos de los chips (fijos en el prototipo, iguales en claro y oscuro)
+  --bp-dot-pedidos: #4338a8;
+  --bp-dot-reparto: var(--brand-orange);
+  --bp-dot-almacen: var(--brand-green);
+  --bp-title-accent: linear-gradient(90deg, var(--brand-magenta), var(--brand-orange));
 
   // ---- 4.6 Marca (login, splash, instalador) ---------------------------------
   // Colores del logo. Nunca en controles ni estados.

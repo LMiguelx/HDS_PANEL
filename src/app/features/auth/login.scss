@@ -17,11 +17,124 @@
   }
 }
 
-// ---- Panel de marca (Fase 3 agrega el mapa) ----
+// ---- Panel de marca (md 102 §3.4) ----
 .login-brand {
   position: relative;
   overflow: hidden;
   background: var(--bp-bg);
+  color: var(--bp-ink);
+  container: brand / inline-size; // el título escala con el ancho del panel (cqi)
+}
+// Velos: arriba para el logo, abajo para el texto
+.login-brand::before,
+.login-brand::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.login-brand::before {
+  top: 0;
+  height: 160px;
+  background: var(--bp-fade-top);
+}
+.login-brand::after {
+  bottom: 0;
+  height: 62%;
+  background: var(--bp-fade);
+}
+.brand-top {
+  position: absolute;
+  top: var(--sp-10);
+  left: 48px; // márgenes del prototipo (md 102 §3.4)
+  z-index: 2;
+}
+.brand-logo {
+  display: block;
+  height: 44px;
+}
+.brand-copy {
+  position: absolute;
+  left: 48px;
+  right: 48px;
+  bottom: 48px;
+  z-index: 2;
+  max-width: 620px;
+}
+.brand-eyebrow {
+  margin: 0 0 var(--sp-3);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--bp-muted);
+}
+.brand-title {
+  margin: 0 0 14px;
+  font-size: clamp(30px, 3.4cqi, 44px);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+.brand-title em {
+  font-style: normal;
+  background: var(--bp-title-accent);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.brand-text {
+  margin: 0 0 22px;
+  max-width: 460px;
+  font-size: 15px;
+  color: var(--bp-muted);
+}
+.brand-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.brand-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  height: 30px;
+  padding: 0 var(--sp-3);
+  border-radius: var(--radius-pill);
+  background: var(--bp-chip);
+  border: 1px solid var(--bp-chip-line);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+}
+.brand-chip i {
+  width: var(--sp-2);
+  height: var(--sp-2);
+  border-radius: 50%;
+}
+.dot-pedidos {
+  background: var(--bp-dot-pedidos);
+}
+.dot-reparto {
+  background: var(--bp-dot-reparto);
+}
+.dot-almacen {
+  background: var(--bp-dot-almacen);
+}
+@container login (max-width: 1200px) {
+  .brand-top {
+    top: var(--sp-8);
+    left: 36px;
+  }
+  .brand-copy {
+    left: 36px;
+    right: 36px;
+    bottom: 36px;
+  }
+  .brand-logo {
+    height: 38px;
+  }
 }
 
 // ---- Lado del formulario ----
@@ -43,6 +156,12 @@
   max-width: 400px;
   margin: 0 auto;
   padding: var(--sp-10) var(--sp-8); // 48/32 del prototipo → escala de 4 px
+}
+.login-form-logo {
+  display: none;
+  height: 36px;
+  margin: 0 auto 28px;
+  color: var(--ink);
 }
 .login-title {
   margin: 0 0 var(--sp-1);
@@ -194,4 +313,37 @@ button.login-submit {
 .login-foot-brand img {
   width: var(--sp-4);
   height: var(--sp-4);
+}
+
+// ---- Ventana angosta: sin panel de marca, formulario en tarjeta (md 102 §3.7) ----
+@container login (max-width: 900px) {
+  .login {
+    grid-template-columns: 1fr;
+  }
+  .login-brand {
+    display: none;
+  }
+  .login-side {
+    border-left: 0;
+    background: var(--bg);
+  }
+  .login-side-in {
+    max-width: 440px;
+    padding: var(--sp-10) var(--sp-6);
+  }
+  .login-form-logo {
+    display: block;
+  }
+  .login-card {
+    background: var(--surface);
+    border: var(--border-hair);
+    border-radius: var(--radius-card);
+    padding: 28px var(--sp-6);
+    box-shadow: var(--shadow-card);
+  }
+  .login-foot {
+    border-top: 0;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
 }

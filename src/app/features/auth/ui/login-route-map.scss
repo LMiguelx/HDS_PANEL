@@ -1,0 +1,201 @@
+// Mapa de la "ruta del día" (md 102 §3.4). Ciclo de 12 s: la ruta se dibuja
+// hasta el 58 %, queda completa hasta el 85 %, se desvanece hasta el 95 % y
+// reinicia. Solo anima transform, opacity y stroke-dashoffset.
+// Colores con tokens --bp-*; los de la marca son la excepción del md.
+@use "sass:list";
+
+$cycle: 12s;
+// % del ciclo en que el camión llega a cada entrega (14/30/47/62/80/100 % de la ruta)
+$stops: 8.1, 17.4, 27.3, 36, 46.4, 58;
+
+:host {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.mapa {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.g0 {
+  stop-color: var(--brand-magenta);
+}
+.g1 {
+  stop-color: var(--brand-orange);
+}
+.g2 {
+  stop-color: var(--brand-peach);
+}
+.mar {
+  fill: var(--bp-mar);
+}
+.blk {
+  fill: var(--bp-blk);
+}
+.calle {
+  stroke: var(--bp-calle);
+  stroke-width: 2;
+  fill: none;
+}
+.avenida {
+  stroke: var(--bp-ave);
+  stroke-width: 5;
+  fill: none;
+  stroke-linecap: round;
+}
+.otro {
+  fill: var(--bp-otro);
+}
+.ruta-base {
+  stroke: var(--bp-ave);
+  stroke-width: 4;
+  fill: none;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ruta {
+  stroke-width: 6;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+}
+.almacen rect {
+  fill: var(--brand-indigo);
+}
+.almacen path {
+  fill: none;
+  stroke: var(--on-accent);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.st .pend {
+  fill: var(--bp-pend-fill);
+  stroke: var(--bp-pend-line);
+  stroke-width: 2;
+}
+.st .ok,
+.st .rg {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.st .ok circle {
+  fill: var(--brand-green);
+}
+.st .ok path {
+  fill: none;
+  stroke: var(--on-accent);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.st .rg {
+  fill: none;
+  stroke: var(--brand-green);
+  stroke-width: 2;
+}
+.camion {
+  opacity: 0;
+}
+.camion > circle:first-child {
+  fill: var(--accent);
+  stroke: var(--bp-bg);
+  stroke-width: 3;
+}
+.camion path {
+  fill: var(--on-accent);
+}
+.camion .rd {
+  fill: var(--accent);
+  stroke: var(--on-accent);
+  stroke-width: 1.2;
+}
+
+// ---- Animación ----
+@keyframes dibujar {
+  0% {
+    stroke-dashoffset: 1000;
+    opacity: 1;
+  }
+  58%,
+  85% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  95%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+.run .ruta {
+  animation: dibujar $cycle linear infinite;
+}
+@each $at in $stops {
+  $i: list.index($stops, $at) - 1;
+  @keyframes stop#{$i} {
+    0%,
+    #{$at * 1%} {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+    #{($at + 2) * 1%} {
+      opacity: 1;
+      transform: scale(1.25);
+    }
+    #{($at + 4) * 1%},
+    85% {
+      opacity: 1;
+      transform: scale(1);
+    }
+    95%,
+    100% {
+      opacity: 0;
+      transform: scale(1);
+    }
+  }
+  @keyframes ring#{$i} {
+    0%,
+    #{$at * 1%} {
+      opacity: 0;
+      transform: scale(0.6);
+    }
+    #{($at + 1) * 1%} {
+      opacity: 0.7;
+      transform: scale(0.8);
+    }
+    #{($at + 8) * 1%},
+    100% {
+      opacity: 0;
+      transform: scale(2.6);
+    }
+  }
+  .run .st#{$i} .ok {
+    animation: stop#{$i} $cycle linear infinite;
+  }
+  .run .st#{$i} .rg {
+    animation: ring#{$i} $cycle linear infinite;
+  }
+}
+// Ventana oculta o minimizada: todo se congela donde está.
+.paused .ruta,
+.paused .ok,
+.paused .rg {
+  animation-play-state: paused;
+}
+
+// ---- Movimiento reducido: ruta completa, entregas con ✓, camión al final ----
+.still .ruta {
+  stroke-dashoffset: 0;
+}
+.still .st .ok {
+  opacity: 1;
+  transform: none;
+}
+.still .camion {
+  opacity: 1;
+}

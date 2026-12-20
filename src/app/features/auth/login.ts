@@ -9,6 +9,7 @@ import {
 import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { UiAlert } from '../../shared/ui/alert/alert';
+import { UiBrandLogo } from '../../shared/ui/brand-logo/brand-logo';
 import { UiButton } from '../../shared/ui/button/button';
 import { UiCheckbox } from '../../shared/ui/checkbox/checkbox';
 import { UiField } from '../../shared/ui/field/field';
@@ -20,6 +21,7 @@ import {
   readRememberedLogin,
   saveRememberedLogin,
 } from './domain/login-remember';
+import { LoginRouteMap } from './ui/login-route-map';
 
 const NO_CONNECTION_MESSAGE =
   'No hay conexión con el servidor. Revisa tu red e inténtalo de nuevo.';
@@ -36,7 +38,7 @@ const LOGIN_FAILED_FALLBACK = 'No se pudo iniciar sesión. Verifica tus datos.';
  */
 @Component({
   selector: 'app-login',
-  imports: [UiAlert, UiButton, UiCheckbox, UiField],
+  imports: [UiAlert, UiBrandLogo, UiButton, UiCheckbox, UiField, LoginRouteMap],
   templateUrl: './login.html',
   styleUrl: './login.scss',
 })

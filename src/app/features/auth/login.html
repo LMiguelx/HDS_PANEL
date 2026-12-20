@@ -1,9 +1,27 @@
 <div class="login">
-  <!-- Panel de marca (md 102 §3.4): en esta fase solo su fondo. Decorativo. -->
-  <div class="login-brand" aria-hidden="true"></div>
+  <!-- Panel de marca (md 102 §3.4): mapa con la ruta del día. Decorativo. -->
+  <div class="login-brand" aria-hidden="true">
+    <app-login-route-map />
+    <div class="brand-top">
+      <ui-brand-logo class="brand-logo" />
+    </div>
+    <div class="brand-copy">
+      <p class="brand-eyebrow">Panel de Supervisión</p>
+      <h1 class="brand-title">Del almacén a cada bodega, <em>a&nbsp;tiempo.</em></h1>
+      <p class="brand-text">Pedidos, clientes y reparto en un solo lugar.</p>
+      <div class="brand-chips">
+        <span class="brand-chip"><i class="dot-pedidos"></i>Toma de pedidos</span>
+        <span class="brand-chip"><i class="dot-reparto"></i>Reparto</span>
+        <span class="brand-chip"><i class="dot-almacen"></i>Almacén e inventario</span>
+      </div>
+    </div>
+  </div>
 
   <section class="login-side">
     <div class="login-side-in">
+      <!-- Solo bajo 900 px, cuando el panel de marca se oculta (md 102 §3.7). -->
+      <ui-brand-logo class="login-form-logo" role="img" aria-label="Hispánica Distribuciones" />
+      <div class="login-card">
       <h2 class="login-title">Inicia sesión</h2>
       <p class="login-sub">Ingresa con tu usuario del panel.</p>
 
@@ -106,6 +124,7 @@
           {{ loading() ? 'Ingresando…' : 'Iniciar sesión' }}
         </button>
       </form>
+      </div>
     </div>
 
     <footer class="login-foot">
