@@ -29,7 +29,9 @@ import { BlockStatus } from '../data-access/block-resource';
         </div>
       } @else if (status() === 'error' && !hasData()) {
         <ui-empty
+          compact
           variant="error"
+          icon="error"
           title="No se pudo cargar"
           body="Intenta de nuevo en unos segundos."
           actionLabel="Reintentar"

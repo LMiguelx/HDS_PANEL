@@ -28,7 +28,8 @@
 }
 .cd-legend {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  // 190 px: cabe "Pendientes 2,861 · 82.6 %" sin partirse (a 1093 pasa a 3 + 1).
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: var(--sp-2) var(--sp-4);
   margin-top: var(--sp-3);
 }
@@ -47,6 +48,9 @@
 }
 .cd-legend .cd-hollow {
   border: 1px solid var(--divider);
+}
+.cd-legend span {
+  white-space: nowrap;
 }
 .cd-legend b {
   color: var(--ink);

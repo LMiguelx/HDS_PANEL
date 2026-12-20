@@ -5,6 +5,13 @@
   justify-content: flex-end;
   gap: var(--sp-2);
 }
+// Contenido < 720 px: los controles bajan debajo del título (md 103 §7).
+@container content (max-width: 720px) {
+  .rk-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
 .rk-skeleton {
   display: flex;
   flex-direction: column;

@@ -64,7 +64,8 @@ const ONE_DECIMAL = new Intl.NumberFormat('es-PE', {
         height: 100%;
         overflow: hidden;
         white-space: nowrap;
-        color: var(--on-accent);
+        /* Contrario al tono: claro sobre tonos oscuros (claro), oscuro sobre tonos claros (oscuro). */
+        color: var(--surface);
         font-size: var(--fs-label);
         font-weight: 600;
         font-variant-numeric: tabular-nums;

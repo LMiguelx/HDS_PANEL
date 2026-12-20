@@ -11,7 +11,11 @@ export type UiEmptyVariant = 'al-dia' | 'sin-resultados' | 'sin-permisos' | 'err
   selector: 'ui-empty',
   imports: [UiButton],
   template: `
-    <div class="ui-empty" [class.ui-empty-compact]="compact()">
+    <div
+      class="ui-empty"
+      [class.ui-empty-compact]="compact()"
+      [class.ui-empty-error]="variant() === 'error'"
+    >
       @if (icon()) {
         <span class="ui-empty-icon material-icons" aria-hidden="true">{{ icon() }}</span>
       }
@@ -50,6 +54,9 @@ export type UiEmptyVariant = 'al-dia' | 'sin-resultados' | 'sin-permisos' | 'err
       .ui-empty-icon {
         font-size: 28px;
         color: var(--divider);
+      }
+      .ui-empty-error .ui-empty-icon {
+        color: var(--tone-danger);
       }
       .ui-empty-compact .ui-empty-title {
         margin: 0;

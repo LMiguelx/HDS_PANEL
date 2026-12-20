@@ -78,7 +78,7 @@ function defaultYAxis(v: number): string {
         @if (areaPath()) {
           <path class="utc-area" [attr.d]="areaPath()" [attr.fill]="'url(#' + fillId + ')'" />
         }
-        <path class="utc-current" [attr.d]="currentPath()" />
+        <path class="utc-current" pathLength="1" [attr.d]="currentPath()" />
         @if (lastPoint(); as lp) {
           <circle class="utc-end" [attr.cx]="lp.x" [attr.cy]="lp.y" r="5" />
         }
@@ -158,17 +158,45 @@ function defaultYAxis(v: number): string {
         stop-color: var(--chart-series-1);
         stop-opacity: 0;
       }
+      /* Una sola vez al aparecer (md 103 §7): la línea de hoy se dibuja en 900 ms,
+         el relleno y el punto final aparecen con fundido. Al refrescar no se repite. */
+      .utc-area {
+        animation: utc-fade var(--dur-slow) var(--ease-standard) 450ms both;
+      }
+      @keyframes utc-draw {
+        from {
+          stroke-dashoffset: 1;
+        }
+        to {
+          stroke-dashoffset: 0;
+        }
+      }
+      @keyframes utc-fade {
+        from {
+          opacity: 0;
+        }
+      }
       .utc-current {
         fill: none;
         stroke: var(--chart-series-1);
         stroke-width: 3;
         stroke-linejoin: round;
         stroke-linecap: round;
+        stroke-dasharray: 1;
+        animation: utc-draw 900ms var(--ease-standard) both;
       }
       .utc-end {
+        animation: utc-fade var(--dur-base) var(--ease-standard) 850ms both;
         fill: var(--chart-series-1);
         stroke: var(--surface);
         stroke-width: 2;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .utc-current,
+        .utc-area,
+        .utc-end {
+          animation: none;
+        }
       }
       .utc-guide {
         stroke: var(--divider);
