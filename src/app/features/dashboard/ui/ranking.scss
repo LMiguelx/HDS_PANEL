@@ -1,0 +1,47 @@
+// Común a Mejores vendedores y Productos en movimiento (md 103 §6.6, §6.7).
+.rk-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--sp-2);
+}
+.rk-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.rk-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-top: var(--sp-4);
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+  font-size: var(--fs-meta);
+  color: var(--ink-muted);
+}
+.rk-foot b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.rk-link {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+.rk-link:hover {
+  text-decoration: underline;
+}
+.rk-link:focus-visible {
+  outline: var(--border-focus);
+  outline-offset: 2px;
+}
+.rk-link .material-icons {
+  font-size: var(--sp-4);
+}

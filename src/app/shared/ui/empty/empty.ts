@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, booleanAttribute, input, output } from '@angular/core';
 import { UiButton } from '../button/button';
 
 export type UiEmptyVariant = 'al-dia' | 'sin-resultados' | 'sin-permisos' | 'error';
@@ -11,8 +11,13 @@ export type UiEmptyVariant = 'al-dia' | 'sin-resultados' | 'sin-permisos' | 'err
   selector: 'ui-empty',
   imports: [UiButton],
   template: `
-    <div class="ui-empty">
-      <div class="ui-empty-eyebrow">{{ eyebrow() }}</div>
+    <div class="ui-empty" [class.ui-empty-compact]="compact()">
+      @if (icon()) {
+        <span class="ui-empty-icon material-icons" aria-hidden="true">{{ icon() }}</span>
+      }
+      @if (eyebrow()) {
+        <div class="ui-empty-eyebrow">{{ eyebrow() }}</div>
+      }
       <h3 class="ui-empty-title">{{ title() }}</h3>
       <p class="ui-empty-body">{{ body() }}</p>
       @if (actionLabel()) {
@@ -27,6 +32,33 @@ export type UiEmptyVariant = 'al-dia' | 'sin-resultados' | 'sin-permisos' | 'err
         padding: 48px 32px;
         text-align: left;
         max-width: 560px;
+      }
+      /* Compacto: dentro de una tarjeta (vacío de un bloque), centrado y sin borde. */
+      .ui-empty-compact {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        max-width: none;
+        min-height: 160px;
+        padding: 28px var(--sp-4);
+        border: 0;
+        text-align: center;
+        color: var(--ink-muted);
+      }
+      .ui-empty-icon {
+        font-size: 28px;
+        color: var(--divider);
+      }
+      .ui-empty-compact .ui-empty-title {
+        margin: 0;
+        font-size: var(--fs-body);
+        font-weight: 700;
+      }
+      .ui-empty-compact .ui-empty-body {
+        margin: 0;
+        font-size: var(--fs-meta);
       }
       .ui-empty-eyebrow {
         font-size: 11px;
@@ -54,6 +86,10 @@ export class UiEmpty {
   title = input.required<string>();
   body = input('');
   actionLabel = input('');
+  /** Ícono (ligadura de Material Icons) sobre el título. Opcional. */
+  icon = input('');
+  /** Versión chica y centrada para el vacío de un bloque dentro de una tarjeta. */
+  compact = input(false, { transform: booleanAttribute });
 
   action = output<void>();
 }

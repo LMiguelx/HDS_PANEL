@@ -2,6 +2,8 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, filter, map, of, switchMap, take } from 'rxjs';
 import { LookupService } from '../../promos/lookup';
+import { CatalogLookupService } from '../../catalog/catalog-lookup';
+import { BrandView } from '../../../shared/models/catalog.models';
 import { todayIso } from '../../../shared/utils/date';
 import { TopProductsLimit, TopSalespeopleLimit } from '../domain/dashboard.models';
 import { salesChannelOptions } from '../domain/dashboard.format';
@@ -20,6 +22,7 @@ import { blockResource } from './block-resource';
 export class DashboardStore {
   private api = inject(DashboardApi);
   private lookup = inject(LookupService);
+  private catalog = inject(CatalogLookupService);
   private readonly active = signal(false);
 
   readonly date = signal(todayIso());
@@ -70,6 +73,37 @@ export class DashboardStore {
     ),
     { initialValue: [] },
   );
+
+  /**
+   * Marcas para el buscador de Productos en movimiento, ordenadas por nombre.
+   * Se piden una sola vez, la primera vez que se abre el buscador.
+   */
+  readonly brands = signal<BrandView[]>([]);
+  readonly brandsLoading = signal(false);
+  private brandsRequested = false;
+
+  loadBrands(): void {
+    if (this.brandsRequested) return;
+    this.brandsRequested = true;
+    this.brandsLoading.set(true);
+    this.catalog.brands().subscribe({
+      next: (list) => {
+        this.brands.set([...list].sort((a, b) => a.name.localeCompare(b.name, 'es')));
+        this.brandsLoading.set(false);
+      },
+      error: () => {
+        // Sin marcas queda solo "Todas las marcas"; se reintenta al volver a abrir.
+        this.brandsRequested = false;
+        this.brandsLoading.set(false);
+      },
+    });
+  }
+
+  /** Nombre de la marca elegida, para el pie y el vacío de Productos en movimiento. */
+  readonly productsBrandName = computed(() => {
+    const id = this.productsBrandId();
+    return id === null ? null : (this.brands().find((b) => b.brandId === id)?.name ?? null);
+  });
 
   private readonly blocks = [
     this.pending,

@@ -3,7 +3,10 @@ import {
   DashboardPendingView,
   HourlySalesPoint,
   RequestCounts,
+  TopProductSalesView,
+  TopSalespersonView,
 } from './dashboard.models';
+import type { UiRankRow } from '../../../shared/ui/rank-list/rank-list';
 
 /**
  * Formato y armado de datos del Inicio (md 103). Funciones puras, sin
@@ -284,4 +287,64 @@ export const ORDER_STATUS_COLOR: Record<string, string> = {
 /** Porcentaje de una parte sobre el total; 0 si el total es 0. */
 export function share(part: number, total: number): number {
   return total > 0 ? (part / total) * 100 : 0;
+}
+
+// ---- Rankings (§6.6, §6.7) ----
+
+/** Ancho de cada barra relativo al mayor (el primero), de 0 a 1. */
+export function rankRatios(values: number[]): number[] {
+  const max = Math.max(0, ...values);
+  return values.map((v) => (max > 0 ? Math.max(0, v) / max : 0));
+}
+
+export interface SellerRanking {
+  rows: UiRankRow[];
+  /** Suma del top mostrado. */
+  sum: number;
+  /** Ese top sobre la venta neta del día, en %. */
+  dayShare: number;
+}
+
+/**
+ * Mejores vendedores (§6.6): monto y "{%} % del día" sobre la venta neta
+ * del día (`/sales`). Con "Todas", el chip del canal; con un canal, sobra.
+ */
+export function sellerRanking(
+  list: TopSalespersonView[],
+  dayNetAmount: number,
+  withChannelTag: boolean,
+  money: (n: number) => string,
+): SellerRanking {
+  const ratios = rankRatios(list.map((s) => s.netAmount));
+  const sum = list.reduce((acc, s) => acc + s.netAmount, 0);
+  return {
+    rows: list.map((s, i) => ({
+      title: s.fullName,
+      tag: withChannelTag ? s.salesChannelName : undefined,
+      value: money(s.netAmount),
+      subValue: `${formatPct(share(s.netAmount, dayNetAmount))} del día`,
+      ratio: ratios[i],
+    })),
+    sum,
+    dayShare: share(sum, dayNetAmount),
+  };
+}
+
+/**
+ * Productos en movimiento (§6.7): "{quantity} u." y debajo el monto. Con
+ * "Todas las marcas", el chip de la marca.
+ */
+export function productRanking(
+  list: TopProductSalesView[],
+  withBrandTag: boolean,
+  money: (n: number) => string,
+): UiRankRow[] {
+  const ratios = rankRatios(list.map((p) => p.quantity));
+  return list.map((p, i) => ({
+    title: p.productName,
+    tag: withBrandTag ? p.brandName : undefined,
+    value: `${formatQty(p.quantity)} u.`,
+    subValue: money(p.netAmount),
+    ratio: ratios[i],
+  }));
 }

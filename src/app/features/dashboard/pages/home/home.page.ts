@@ -102,6 +102,10 @@ export class HomePage {
   protected readonly canSeeOrders = computed(() =>
     this.auth.hasAny('order.view_all', 'order.create', 'order.manage'),
   );
+  /** Mismo permiso que la guarda de /reportes-ventas (enlace de Productos en movimiento). */
+  protected readonly canSeeSalesReports = computed(() =>
+    this.auth.hasAny('order.view_all', 'report.view', 'order.send_to_billing', 'report.sales'),
+  );
   /** "sábado 19/12/2026 · comparado con el sábado 12/12 hasta las 12:17" (md 103 §6.2). */
   protected readonly dateLine = computed(() => {
     const day = weekdayDateText(this.store.date());

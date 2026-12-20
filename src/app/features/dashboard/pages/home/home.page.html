@@ -68,9 +68,28 @@
         <div class="home-row">
           <app-top-salespeople
             [state]="store.topSalespeople.state()"
+            [dayNetAmount]="store.sales.state().data?.current?.netAmount ?? 0"
+            [channels]="store.salesChannels()"
+            [limit]="store.sellersLimit()"
+            [channelId]="store.sellersChannelId()"
+            (limitChange)="store.sellersLimit.set($event)"
+            (channelChange)="store.sellersChannelId.set($event)"
             (retry)="store.topSalespeople.reload()"
           />
-          <app-top-products [state]="store.topProducts.state()" (retry)="store.topProducts.reload()" />
+          <app-top-products
+            [state]="store.topProducts.state()"
+            [date]="store.date()"
+            [brands]="store.brands()"
+            [brandsLoading]="store.brandsLoading()"
+            [brandId]="store.productsBrandId()"
+            [brandName]="store.productsBrandName()"
+            [limit]="store.productsLimit()"
+            [canSeeReport]="canSeeSalesReports()"
+            (brandChange)="store.productsBrandId.set($event)"
+            (limitChange)="store.productsLimit.set($event)"
+            (brandsNeeded)="store.loadBrands()"
+            (retry)="store.topProducts.reload()"
+          />
         </div>
       </div>
     } @else if (showReparto()) {

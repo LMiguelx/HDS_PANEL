@@ -6,6 +6,9 @@ import {
   pendingItems,
   percentChange,
   pointsChange,
+  productRanking,
+  rankRatios,
+  sellerRanking,
   salesChannelOptions,
 } from './dashboard.format';
 
@@ -151,5 +154,53 @@ describe('salesChannelOptions', () => {
         { id: 3, code: 'MAY', name: 'Mayorista' },
       ]),
     ).toEqual([{ id: 3, name: 'Mayorista' }]);
+  });
+});
+
+describe('rankings', () => {
+  const soles = (n: number) => `S/ ${n}`;
+  const seller = (fullName: string, netAmount: number) => ({
+    userId: 1,
+    fullName,
+    branchName: null,
+    salesChannelName: 'Mayorista',
+    netAmount,
+  });
+
+  it('barras relativas al primero; sin ventas, sin barra', () => {
+    expect(rankRatios([200, 100, 50])).toEqual([1, 0.5, 0.25]);
+    expect(rankRatios([0, 0])).toEqual([0, 0]);
+    expect(rankRatios([])).toEqual([]);
+  });
+
+  it('vendedores: % del día, suma del top y chip solo con "Todas"', () => {
+    const r = sellerRanking([seller('Ana', 300), seller('Luis', 100)], 1000, true, soles);
+    expect(r.rows[0]).toEqual({
+      title: 'Ana',
+      tag: 'Mayorista',
+      value: 'S/ 300',
+      subValue: '30.0\u00a0% del día',
+      ratio: 1,
+    });
+    expect(r.sum).toBe(400);
+    expect(r.dayShare).toBe(40);
+    expect(sellerRanking([seller('Ana', 300)], 1000, false, soles).rows[0].tag).toBeUndefined();
+  });
+
+  it('vendedores sin venta del día: 0 % (nunca ∞)', () => {
+    expect(sellerRanking([seller('Ana', 0)], 0, true, soles).dayShare).toBe(0);
+  });
+
+  it('productos: unidades, monto y chip de marca', () => {
+    const rows = productRanking(
+      [
+        { productId: 1, productCode: 'A', productName: 'SAL 1KG', brandName: 'QUIMPAC', quantity: 1200, netAmount: 1430 },
+        { productId: 2, productCode: 'B', productName: 'AJI 500G', brandName: 'AJINOMOTO', quantity: 600, netAmount: 4720 },
+      ],
+      true,
+      soles,
+    );
+    expect(rows[0]).toEqual({ title: 'SAL 1KG', tag: 'QUIMPAC', value: '1,200 u.', subValue: 'S/ 1430', ratio: 1 });
+    expect(rows[1].ratio).toBe(0.5);
   });
 });
