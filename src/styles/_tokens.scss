@@ -60,6 +60,9 @@
   --sidebar-active-ink: var(--accent-ink);
   --sidebar-active-bar: var(--accent);
 
+  // ---- Login: panel de marca (md 102 §3.4) ---------------------------------
+  --bp-bg: light-dark(#efeef4, #17161c);
+
   // ---- 4.6 Marca (login, splash, instalador) ---------------------------------
   // Colores del logo. Nunca en controles ni estados.
   --brand-magenta: #e2207d;

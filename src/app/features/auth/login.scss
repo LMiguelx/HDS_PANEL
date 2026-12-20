@@ -1,0 +1,197 @@
+// Login v2 (md 102 §3.2, §3.3, §3.6). Responde al ancho de su contenedor
+// (@container login), no al de la ventana.
+:host {
+  display: block;
+  height: 100dvh;
+  font-family: var(--font-sans);
+  container: login / inline-size;
+}
+.login {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(400px, 1fr);
+}
+@container login (max-width: 1200px) {
+  .login {
+    grid-template-columns: minmax(0, 1fr) minmax(380px, 440px);
+  }
+}
+
+// ---- Panel de marca (Fase 3 agrega el mapa) ----
+.login-brand {
+  position: relative;
+  overflow: hidden;
+  background: var(--bp-bg);
+}
+
+// ---- Lado del formulario ----
+.login-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--surface);
+  border-left: var(--border-hair);
+  color: var(--ink);
+}
+.login-side-in {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  max-width: 400px;
+  margin: 0 auto;
+  padding: var(--sp-10) var(--sp-8); // 48/32 del prototipo → escala de 4 px
+}
+.login-title {
+  margin: 0 0 var(--sp-1);
+  font: var(--fw-h1) 24px / var(--lh-h1) var(--font-sans); // 24/700 (md 102 §3.3)
+  letter-spacing: var(--ls-display);
+}
+.login-sub {
+  margin: 0 0 var(--sp-6);
+  color: var(--ink-muted);
+}
+.login-alert {
+  margin-bottom: var(--sp-4);
+}
+form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+// Empresa fija
+.login-company {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-3) var(--sp-3) var(--sp-4);
+  background: var(--surface-sunk);
+  border: var(--border-hair);
+  border-radius: var(--radius-control);
+}
+.login-company-mark {
+  flex: none;
+  width: 36px; // md 102 §3.3
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  border: var(--border-hair);
+  border-radius: var(--radius-control);
+}
+.login-company-mark img {
+  width: var(--sp-6);
+  height: var(--sp-6);
+}
+.login-company-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.login-company-text strong {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.login-company-text span {
+  font-size: var(--fs-meta);
+  color: var(--ink-muted);
+}
+
+// RUC editable: "Usar Hispánica" a la derecha de la etiqueta
+.login-ruc {
+  position: relative;
+}
+.login-ruc-reset {
+  position: absolute;
+  top: calc(var(--sp-2) * -1);
+  right: 0;
+}
+
+// Ghost en índigo (DESIGN.md §11.2); uiButton se ajusta en otro md.
+button.login-ghost.ui-btn-ghost {
+  color: var(--accent-ink);
+  font-weight: 600;
+  min-height: var(--control-sm);
+  padding: 0 var(--sp-2);
+  border-radius: var(--radius-sm-control);
+}
+button.login-ghost.ui-btn-ghost:hover:not([disabled]) {
+  background: var(--accent-wash);
+}
+
+// Campos: 40 px, fondo --surface, foco índigo con halo (md 102 §3.3)
+:host ::ng-deep .login-side .ui-input {
+  min-height: var(--control-h);
+  font-size: var(--fs-body);
+  background: var(--surface);
+  border-radius: var(--radius-control);
+  transition:
+    border-color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+:host ::ng-deep .login-side .ui-input:focus-visible {
+  border-color: var(--accent);
+  box-shadow: var(--halo-focus);
+}
+:host ::ng-deep .login-side .ui-field-error .ui-input {
+  border-color: var(--tone-danger);
+}
+:host ::ng-deep .login-side .ui-field-error-text {
+  color: var(--tone-danger);
+}
+.login-eye-btn {
+  position: absolute;
+  right: var(--sp-1);
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--control-sm);
+  height: var(--control-sm);
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-sm-control);
+  background: transparent;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.login-eye-btn:hover {
+  background: var(--surface-sunk);
+  color: var(--ink);
+}
+.login-eye-btn .material-icons {
+  font-size: var(--fs-icon-sm);
+}
+.login-remember {
+  margin-top: calc(var(--sp-2) * -1);
+}
+button.login-submit {
+  width: 100%;
+  font-size: 15px; // md 102: botón 44 px, 15/600
+  font-weight: 600;
+}
+
+// ---- Pie con la versión ----
+.login-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-8) var(--sp-5);
+  border-top: var(--border-hair);
+  font-size: var(--fs-label);
+  color: var(--ink-muted);
+}
+.login-foot-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.login-foot-brand img {
+  width: var(--sp-4);
+  height: var(--sp-4);
+}

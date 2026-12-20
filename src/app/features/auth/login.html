@@ -1,0 +1,119 @@
+<div class="login">
+  <!-- Panel de marca (md 102 §3.4): en esta fase solo su fondo. Decorativo. -->
+  <div class="login-brand" aria-hidden="true"></div>
+
+  <section class="login-side">
+    <div class="login-side-in">
+      <h2 class="login-title">Inicia sesión</h2>
+      <p class="login-sub">Ingresa con tu usuario del panel.</p>
+
+      @if (error(); as message) {
+        <ui-alert class="login-alert" tone="danger" title="No pudimos iniciar sesión">{{
+          message
+        }}</ui-alert>
+      }
+
+      <form (submit)="submit($event)" novalidate>
+        @if (useHispanica()) {
+          <div class="login-company">
+            <span class="login-company-mark">
+              <img src="brand/hispanica-marca.svg" alt="" />
+            </span>
+            <div class="login-company-text">
+              <strong>Hispánica Distribuciones</strong>
+              <span class="tnum">RUC {{ hispanicaRuc }}</span>
+            </div>
+            <button
+              uiButton
+              variant="ghost"
+              size="sm"
+              type="button"
+              class="login-ghost"
+              (click)="changeCompany()"
+            >
+              Cambiar
+            </button>
+          </div>
+        } @else {
+          <div class="login-ruc">
+            <ui-field
+              #rucField
+              label="RUC de la empresa"
+              icon="apartment"
+              placeholder="11 dígitos"
+              inputmode="numeric"
+              [maxlength]="11"
+              [(value)]="ruc"
+              [error]="rucError()"
+            />
+            <button
+              uiButton
+              variant="ghost"
+              size="sm"
+              type="button"
+              class="login-ghost login-ruc-reset"
+              (click)="useHispanicaAgain()"
+            >
+              Usar Hispánica
+            </button>
+          </div>
+        }
+
+        <ui-field
+          #userField
+          label="Usuario"
+          icon="person"
+          placeholder="Ej. mrojas"
+          autocomplete="username"
+          [(value)]="username"
+          [error]="userError()"
+        />
+
+        <ui-field
+          #passField
+          label="Contraseña"
+          icon="lock"
+          autocomplete="current-password"
+          [hasSuffix]="true"
+          [type]="hidePass() ? 'password' : 'text'"
+          [value]="password()"
+          (valueChange)="onPasswordChange($event)"
+          [error]="passError()"
+          [invalid]="passwordRejected()"
+        >
+          <button
+            fieldSuffix
+            type="button"
+            class="login-eye-btn"
+            [attr.aria-label]="hidePass() ? 'Mostrar contraseña' : 'Ocultar contraseña'"
+            (click)="hidePass.set(!hidePass())"
+          >
+            <span class="material-icons" aria-hidden="true">{{
+              hidePass() ? 'visibility' : 'visibility_off'
+            }}</span>
+          </button>
+        </ui-field>
+
+        <ui-checkbox class="login-remember" label="Recordar usuario" [(checked)]="remember" />
+
+        <button
+          uiButton
+          variant="primary"
+          type="submit"
+          class="login-submit"
+          [loading]="loading()"
+        >
+          {{ loading() ? 'Ingresando…' : 'Iniciar sesión' }}
+        </button>
+      </form>
+    </div>
+
+    <footer class="login-foot">
+      <span class="login-foot-brand">
+        <img src="brand/hispanica-marca.svg" alt="" />
+        Hispánica Distribuciones
+      </span>
+      <span>Panel de Supervisión · v{{ version }}</span>
+    </footer>
+  </section>
+</div>

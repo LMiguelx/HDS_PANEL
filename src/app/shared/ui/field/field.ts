@@ -1,4 +1,4 @@
-import { Component, model, input, output } from '@angular/core';
+import { Component, ElementRef, model, input, output, viewChild } from '@angular/core';
 
 export type UiFieldType = 'text' | 'number' | 'date' | 'time' | 'password' | 'textarea' | 'select';
 
@@ -16,7 +16,7 @@ let nextId = 0;
 @Component({
   selector: 'ui-field',
   template: `
-    <div class="ui-field" [class.ui-field-error]="!!error()">
+    <div class="ui-field" [class.ui-field-error]="!!error() || invalid()">
       <label [for]="id">{{ label() }}</label>
 
       @switch (type()) {
@@ -64,6 +64,7 @@ let nextId = 0;
               <span class="ui-field-prefix" aria-hidden="true">{{ prefix() }}</span>
             }
             <input
+              #nativeInput
               [id]="id"
               class="ui-input"
               [class.ui-input-icon]="!!icon() || !!prefix()"
@@ -72,7 +73,10 @@ let nextId = 0;
               [placeholder]="placeholder()"
               [disabled]="disabled()"
               [readOnly]="readonly()"
-              [attr.aria-invalid]="!!error()"
+              [attr.autocomplete]="autocomplete() || null"
+              [attr.inputmode]="inputmode() || null"
+              [attr.maxlength]="maxlength()"
+              [attr.aria-invalid]="!!error() || invalid()"
               [attr.aria-describedby]="hint() || error() ? id + '-hint' : null"
               [value]="value()"
               (input)="onInput($event)"
@@ -208,10 +212,25 @@ export class UiField {
   /** Reserva espacio a la derecha para contenido proyectado con `fieldSuffix` (p. ej. el botón de mostrar/ocultar contraseña). */
   hasSuffix = input(false);
 
+  /** `autocomplete` del input (p. ej. "username", "current-password"). Opcional. */
+  autocomplete = input('');
+  /** `inputmode` del input (p. ej. "numeric"). Opcional. */
+  inputmode = input('');
+  /** Largo máximo del input. Opcional. */
+  maxlength = input<number | null>(null);
+  /** Marca el campo en rojo sin mensaje propio (el motivo se muestra en otro lado, p. ej. un `ui-alert`). */
+  invalid = input(false);
+
   value = model<string>('');
   blur = output<void>();
 
   protected id = `ui-field-${nextId++}`;
+  private nativeInput = viewChild<ElementRef<HTMLInputElement>>('nativeInput');
+
+  /** Pone el foco en el input (solo tipos de una línea). */
+  focus(): void {
+    this.nativeInput()?.nativeElement.focus();
+  }
 
   protected onInput(ev: Event) {
     const target = ev.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
