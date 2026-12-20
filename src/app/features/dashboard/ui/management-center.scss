@@ -1,0 +1,148 @@
+// Centro de gestión (md 103 §6.1)
+.mc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--sp-3);
+}
+
+// Tarjeta de pendiente: lavado del tono al 9 %, borde al 28 %
+.mc-act {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: 14px var(--sp-4);
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
+  background: color-mix(in srgb, var(--tone) 9%, var(--surface));
+  color: var(--ink);
+  text-decoration: none;
+}
+.mc-link {
+  transition:
+    transform var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-fast) var(--ease-standard);
+}
+.mc-link:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--elev-menu);
+}
+.mc-link:focus-visible {
+  outline: var(--border-focus);
+  outline-offset: 2px;
+}
+.mc-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--tone) 16%, var(--surface));
+  color: var(--tone);
+  font-size: var(--fs-icon);
+}
+.mc-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mc-value {
+  font-size: 24px; // 24/700 (md 103 §6.1)
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--tone);
+}
+.mc-title {
+  font-weight: 600;
+  line-height: 1.3;
+}
+.mc-detail {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-meta);
+  color: var(--ink-muted);
+}
+.mc-go {
+  margin-left: auto;
+  align-self: center;
+  color: var(--ink-muted);
+}
+
+// Todo al día
+.mc-calm {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 14px var(--sp-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunk);
+}
+.mc-calm-icon {
+  color: var(--tone-ok);
+}
+
+// Líneas "Al día" y "En jornada"
+.mc-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2) 10px;
+  padding-top: 14px;
+  margin-top: 14px;
+  border-top: var(--border-hair);
+}
+.mc-label {
+  min-width: 96px;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.mc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-pill);
+  border: var(--border-hair);
+  background: var(--surface-sunk);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.mc-chip b {
+  font-variant-numeric: tabular-nums;
+}
+.mc-chip-ok {
+  font-size: var(--sp-4);
+  color: var(--tone-ok);
+}
+.mc-dot {
+  width: var(--sp-2);
+  height: var(--sp-2);
+  border-radius: 50%;
+}
+.mc-line .mc-detail {
+  margin: 0;
+}
+.mc-more {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--fs-meta);
+  font-weight: 600;
+  color: var(--accent-ink);
+  text-decoration: none;
+}
+.mc-more .material-icons {
+  font-size: var(--sp-4);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-link:hover {
+    transform: none;
+  }
+}

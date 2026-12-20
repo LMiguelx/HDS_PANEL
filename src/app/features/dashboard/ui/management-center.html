@@ -1,0 +1,84 @@
+<app-dashboard-block
+  title="Centro de gestión"
+  subtitle="Lo que requiere acción, a hoy"
+  [status]="state().status"
+  [hasData]="!!state().data"
+  (retry)="retry.emit()"
+>
+  <div blockSkeleton class="mc-grid">
+    @for (i of four; track i) {
+      <ui-skeleton [height]="76" />
+    }
+  </div>
+
+  <!-- a) Requieren acción -->
+  @if (actions().length) {
+    <div class="mc-grid">
+      @for (a of actions(); track a.key) {
+        <ng-template #body>
+          <span class="mc-icon material-icons" aria-hidden="true">{{ a.icon }}</span>
+          <span class="mc-text">
+            <span class="mc-value">{{ formatInt(a.value) }}</span>
+            <span class="mc-title">{{ a.title }}</span>
+            <span class="mc-detail">{{ a.detail }}</span>
+          </span>
+        </ng-template>
+        @if (a.canOpen) {
+          <a
+            class="mc-act mc-link"
+            [style.--tone]="a.toneVar"
+            [routerLink]="a.route"
+            [queryParams]="a.queryParams ?? null"
+          >
+            <ng-container [ngTemplateOutlet]="body" />
+            <span class="mc-go material-icons" aria-hidden="true">chevron_right</span>
+          </a>
+        } @else {
+          <div class="mc-act" [style.--tone]="a.toneVar">
+            <ng-container [ngTemplateOutlet]="body" />
+          </div>
+        }
+      }
+    </div>
+  } @else {
+    <div class="mc-calm">
+      <span class="mc-calm-icon material-icons" aria-hidden="true">task_alt</span>
+      <span>
+        <strong>Todo al día</strong>
+        <span class="mc-detail">No hay nada pendiente por resolver.</span>
+      </span>
+    </div>
+  }
+
+  <!-- b) Al día -->
+  @if (upToDate().length) {
+    <div class="mc-line">
+      <span class="mc-label">Al día</span>
+      @for (o of upToDate(); track o.key) {
+        <span class="mc-chip">
+          <span class="mc-chip-ok material-icons" aria-hidden="true">check_circle</span>
+          {{ o.title }}
+        </span>
+      }
+    </div>
+  }
+
+  <!-- c) En jornada -->
+  <div class="mc-line">
+    <span class="mc-label">En jornada</span>
+    @for (r of roles(); track r.roleCode) {
+      <span class="mc-chip">
+        <i class="mc-dot" [style.background]="r.color"></i>
+        {{ r.roleName }} <b>{{ formatInt(r.activeCount) }}</b>
+      </span>
+    } @empty {
+      <span class="mc-detail">Nadie abrió jornada todavía</span>
+    }
+    @if (canSeeUsers()) {
+      <a class="mc-more" routerLink="/usuarios" [queryParams]="{ onRouteToday: 'true' }">
+        Ver usuarios
+        <span class="material-icons" aria-hidden="true">chevron_right</span>
+      </a>
+    }
+  </div>
+</app-dashboard-block>
