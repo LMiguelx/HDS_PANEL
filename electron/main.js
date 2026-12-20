@@ -1,4 +1,4 @@
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, Menu, shell } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { autoUpdater } = require('electron-updater');
@@ -8,6 +8,8 @@ const APP_DIR = path.join(__dirname, '../dist/hdsapp-frontend/browser');
 // Fondo de la ventana mientras carga: el grafito de la barra (--topbar-bg),
 // así no hay destello blanco al abrir.
 const WINDOW_BG = '#17161c';
+
+const WINDOW_TITLE = 'Panel de Supervisión · Hispánica';
 
 // Ícono de Hispánica para la ventana y la barra de tareas (también en
 // `npm run electron`; el .exe empaquetado usa build/icon.ico, que es el mismo).
@@ -45,12 +47,22 @@ function setZoom(webContents, zoomFactor) {
   saveZoom(next);
 }
 
-function handleZoomKeys(win) {
+// Sin barra de menú no hay atajos del menú: zoom siempre, y recargar /
+// herramientas de desarrollo solo fuera del .exe empaquetado (md 102 §3.5).
+function handleKeys(win) {
   win.webContents.on('before-input-event', (event, input) => {
-    if (input.type !== 'keyDown' || !(input.control || input.meta)) return;
+    if (input.type !== 'keyDown') return;
     const wc = win.webContents;
     const key = input.key;
-    if (key === '+' || key === '=' || input.code === 'NumpadAdd') {
+    if (!app.isPackaged && key === 'F12') {
+      wc.toggleDevTools();
+      event.preventDefault();
+      return;
+    }
+    if (!(input.control || input.meta)) return;
+    if (!app.isPackaged && key.toLowerCase() === 'r') {
+      wc.reload();
+    } else if (key === '+' || key === '=' || input.code === 'NumpadAdd') {
       setZoom(wc, wc.getZoomFactor() + ZOOM_STEP);
     } else if (key === '-' || input.code === 'NumpadSubtract') {
       setZoom(wc, wc.getZoomFactor() - ZOOM_STEP);
@@ -88,12 +100,16 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 640,
     show: false,
+    title: WINDOW_TITLE,
     backgroundColor: WINDOW_BG,
     icon: WINDOW_ICON,
     webPreferences: { contextIsolation: true },
   });
 
-  handleZoomKeys(win);
+  // El título es fijo: el <title> de index.html ya dice lo mismo.
+  win.on('page-title-updated', (event) => event.preventDefault());
+
+  handleKeys(win);
   handleExternalLinks(win);
 
   win.webContents.on('did-finish-load', () => {
@@ -112,6 +128,8 @@ function createWindow() {
 app.setAppUserModelId('pe.hispanica.panel');
 
 app.whenReady().then(() => {
+  // Sin barra File/Edit/View (md 102 §3.5).
+  Menu.setApplicationMenu(null);
   createWindow();
   if (app.isPackaged) {
     autoUpdater.checkForUpdatesAndNotify().catch(() => {});
