@@ -12,11 +12,39 @@
 .gap-3 { gap: var(--sp-3); }
 .gap-4 { gap: var(--sp-4); }
 
-// Contenedor de página
+// Contenedor de página v2 (DESIGN.md §3 y §7, md 101 §3.6): raíz de una
+// pantalla migrada. Padding según el ancho del contenido, no de la ventana.
 .page {
-  padding: var(--sp-4);
-  max-width: 1200px;
+  padding: var(--sp-8);
+  max-width: var(--content-max);
   margin-inline: auto;
+}
+@container content (max-width: 1100px) {
+  .page { padding: var(--sp-6); }
+}
+@container content (max-width: 720px) {
+  .page { padding: var(--sp-4); }
+}
+
+// Layout responsive base (md 101 §3.6)
+.grid-auto {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--sp-4);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+.row-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+// Hijos de grid/flex del contenido: pueden encogerse, así las elipsis funcionan.
+.content :is(.page, .grid-auto, .stack, .row-wrap) > * {
+  min-width: 0;
 }
 
 // Botón/target táctil para pantallas de calle (archivo 10.8)

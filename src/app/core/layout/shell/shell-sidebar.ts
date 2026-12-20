@@ -57,7 +57,17 @@ export class ShellSidebar {
     { initialValue: false },
   );
 
-  readonly collapsed = signal(this.readCollapsedPref());
+  /** Ventana < 1280 px: el menú se contrae solo (DESIGN.md §3, md 101 §3.5). */
+  private readonly isNarrow = toSignal(
+    this.breakpoints.observe('(max-width: 1279.98px)').pipe(map((r) => r.matches)),
+    { initialValue: false },
+  );
+
+  /** Elección manual guardada; `null` = automático por ancho de ventana. */
+  private readonly collapsedPref = signal<boolean | null>(this.readCollapsedPref());
+
+  /** La elección manual manda sobre lo automático mientras exista. */
+  readonly collapsed = computed(() => this.collapsedPref() ?? this.isNarrow());
   readonly openGroup = signal<string | null>(null);
   readonly hoveredGroup = signal<string | null>(null);
   readonly searchQuery = signal('');
@@ -164,22 +174,36 @@ export class ShellSidebar {
     });
   }
 
-  private readCollapsedPref(): boolean {
+  /** Grupo que contiene la ruta activa: se marca como activo (sobre todo con el menú contraído). */
+  readonly activeGroup = computed(() => {
+    const url = this.currentUrl().split('?')[0];
+    return (
+      this.groups().find((g) =>
+        g.items.some((i) => url === i.route || url.startsWith(i.route + '/')),
+      )?.name ?? null
+    );
+  });
+
+  private readCollapsedPref(): boolean | null {
     try {
-      return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1';
+      const v = localStorage.getItem(SIDEBAR_COLLAPSED_KEY);
+      return v === '1' ? true : v === '0' ? false : null;
     } catch {
-      return false;
+      return null;
+    }
+  }
+
+  private setCollapsedPref(value: boolean): void {
+    this.collapsedPref.set(value);
+    try {
+      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, value ? '1' : '0');
+    } catch {
+      /* localStorage no disponible: vale para esta sesión, la próxima vuelve a lo automático. */
     }
   }
 
   protected toggleCollapsed() {
-    const next = !this.collapsed();
-    this.collapsed.set(next);
-    try {
-      localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? '1' : '0');
-    } catch {
-      /* localStorage no disponible: el panel arranca expandido la próxima vez. */
-    }
+    this.setCollapsedPref(!this.collapsed());
   }
 
   protected toggleGroup(name: string) {
@@ -237,14 +261,7 @@ export class ShellSidebar {
   protected onKeydown(ev: KeyboardEvent) {
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
       ev.preventDefault();
-      if (this.collapsed() && !this.isHandset()) {
-        this.collapsed.set(false);
-        try {
-          localStorage.setItem(SIDEBAR_COLLAPSED_KEY, '0');
-        } catch {
-          /* localStorage no disponible: no persiste, pero igual se expande ahora. */
-        }
-      }
+      if (this.collapsed() && !this.isHandset()) this.setCollapsedPref(false);
       if (this.isHandset()) this.drawer.open.set(true);
       setTimeout(() => this.searchInput()?.nativeElement.focus());
     }

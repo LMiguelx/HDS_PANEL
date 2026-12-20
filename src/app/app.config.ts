@@ -4,6 +4,7 @@ import {
   provideRouter,
   withComponentInputBinding,
   withHashLocation,
+  withViewTransitions,
 } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { routes } from './app.routes';
@@ -14,7 +15,7 @@ import { ListRouteReuseStrategy } from './core/routing/list-route-reuse-strategy
 export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
-    provideRouter(routes, withComponentInputBinding(), withHashLocation()),
+    provideRouter(routes, withComponentInputBinding(), withHashLocation(), withViewTransitions()),
     provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
     { provide: RouteReuseStrategy, useExisting: ListRouteReuseStrategy },
   ],

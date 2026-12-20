@@ -6,21 +6,22 @@
   color: var(--ink);
 }
 
-// El shell ocupa exactamente la ventana y nunca hace scroll él mismo: solo
-// .content (abajo) tiene overflow-y, para que la barra superior y el lateral
+// Grid de tres filas (barra, franja, cuerpo) y dos columnas (menú, contenido).
+// El shell nunca hace scroll: solo .content, para que la barra y el menú
 // queden fijos mientras se navega una pantalla larga.
 .shell {
-  height: 100vh; // respaldo para navegadores sin dvh
   height: 100dvh;
-  background: var(--bg);
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
+  background: var(--bg);
+  display: grid;
+  grid-template-rows: var(--topbar-h) 3px minmax(0, 1fr); // 3 px: franja de marca
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 // ---- Bloqueo de pantalla completa (503 de mantenimiento, doc 38 10.4) ----
 .maintenance-block {
-  flex: 1;
+  grid-row: 1 / -1;
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -50,31 +51,24 @@
 
 // ---- Franja de marca (DESIGN.md §1.2): fila propia bajo la barra ----
 .brand-stripe {
-  flex: none;
-  height: 3px; // alto fijo del sistema (md 101 §3.4)
+  grid-column: 1 / -1;
   background: var(--brand-stripe);
 }
 
-// ---- Cuerpo: lateral + contenido ----
-.body {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  flex: 1;
-  min-height: 0;
-}
-
+// ---- Contenido: único scroll vertical; las páginas responden a su propio
+// ancho con @container content (DESIGN.md §17), nunca con @media ----
 .content {
   min-width: 0;
   min-height: 0;
-  overflow-y: auto;
-  height: 100%;
-  background: var(--bg);
+  overflow: auto;
+  container-type: inline-size;
+  container-name: content;
 }
 
 // ---- Móvil: el lateral se vuelve cajón ----
 @media (max-width: 767px) {
-  .body {
-    grid-template-columns: 1fr;
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
   }
   .scrim {
     position: fixed;

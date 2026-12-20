@@ -56,6 +56,13 @@ body {
   box-shadow: var(--halo-focus);
 }
 
+// Transición de cambio de ruta (withViewTransitions): fundido corto.
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 150ms; // md 101 §3.7
+  animation-timing-function: var(--ease-standard);
+}
+
 // Respeta a quien pide menos movimiento
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -64,5 +71,10 @@ body {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

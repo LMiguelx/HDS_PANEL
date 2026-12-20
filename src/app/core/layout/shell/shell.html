@@ -12,16 +12,14 @@
     <app-shell-topbar />
     <div class="brand-stripe" aria-hidden="true"></div>
 
-    <div class="body">
-      <app-shell-sidebar />
+    <app-shell-sidebar />
 
-      @if (isHandset() && drawer.open()) {
-        <div class="scrim" (click)="drawer.close()"></div>
-      }
+    @if (isHandset() && drawer.open()) {
+      <div class="scrim" (click)="drawer.close()"></div>
+    }
 
-      <main class="content">
-        <router-outlet />
-      </main>
-    </div>
+    <main class="content">
+      <router-outlet />
+    </main>
   }
 </div>
