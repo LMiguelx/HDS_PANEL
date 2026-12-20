@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Reporte de ventas con las paletas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.app *{box-sizing:border-box}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.btn{font:600 14px Inter,sans-serif;height:40px;padding:0 16px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background-color 120ms,border-color 120ms}
+.card{background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:20px 24px;display:flex;flex-direction:column;gap:16px;min-width:0}
+.num{font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:999px;background:var(--sunk);overflow:hidden}
+.bar > div{height:100%;border-radius:999px;transition:width 320ms cubic-bezier(.2,0,0,1)}
+</style>
+</helmet>
+<div class="app" style="{{vars}}font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:1180px;display:flex;flex-direction:column">
+  <div style="display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:12px 24px;background:#ECEBF0;border-bottom:1px solid #D2D0DA;font-size:13px;color:#1B1A21">
+    <strong style="font-weight:700">Prueba:</strong>
+    <div style="display:flex;gap:6px;flex-wrap:wrap" role="group" aria-label="Paleta">
+      <sc-for list="{{opts}}" as="op" hint-placeholder-count="6">
+        <button class="btn" style="{{op.style}}height:32px" onClick="{{op.pick}}">{{op.name}}</button>
+      </sc-for>
+    </div>
+    <div style="display:flex;gap:6px" role="group" aria-label="Tema">
+      <button class="btn" style="{{bLight}}height:32px" onClick="{{toLight}}">Claro</button>
+      <button class="btn" style="{{bDark}}height:32px" onClick="{{toDark}}">Oscuro</button>
+    </div>
+  </div>
+
+  <header style="height:56px;display:flex;align-items:center;gap:16px;padding:0 20px;background:var(--top);border-bottom:1px solid var(--topline);color:var(--topink)">
+    <sc-if value="{{whiteLogo}}" hint-placeholder-val="{{ false }}"><img src="/_blob/56eaf0031d16e20eeb16386fe72ffb84" alt="Hispánica Distribuciones" style="height:28px"></sc-if>
+    <sc-if value="{{colorLogo}}" hint-placeholder-val="{{ true }}"><img src="/_blob/3679fef10f2d785bec070bd1ab6adbac" alt="Hispánica Distribuciones" style="height:28px"></sc-if>
+    <span style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.7">Panel de control</span>
+    <span style="margin-left:auto;width:32px;height:32px;border-radius:999px;background:var(--act);color:var(--onact);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">HS</span>
+  </header>
+
+  <main style="padding:32px;display:flex;flex-direction:column;gap:24px;max-width:1440px;width:100%;margin:0 auto">
+    <div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <span class="lbl">Reportes de ventas</span>
+        <h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-0.01em">Resumen del día</h1>
+        <span style="font-size:14px;color:var(--muted)">Sábado 19/12/2026 · sin contar anulados · actualizado 18:40</span>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn" style="background:var(--surface);color:var(--ink);border:1px solid var(--div)">Exportar</button>
+        <button class="btn" style="background:var(--act);color:var(--onact);border:0">Ver pedidos del día</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px">
+      <div class="card" style="gap:6px"><span class="lbl">Venta neta</span><span class="num" style="font-size:28px;font-weight:700">S/ 108,921.14</span><span style="font-size:13px;color:var(--ok);font-weight:600">+8.4 % vs. sábado anterior</span></div>
+      <div class="card" style="gap:6px"><span class="lbl">Pedidos</span><span class="num" style="font-size:28px;font-weight:700">501</span><span style="font-size:13px;color:var(--muted)">4 anulados aparte</span></div>
+      <div class="card" style="gap:6px"><span class="lbl">Ticket promedio</span><span class="num" style="font-size:28px;font-weight:700">S/ 217.41</span><span style="font-size:13px;color:var(--muted)">por pedido</span></div>
+      <div class="card" style="gap:6px"><span class="lbl">Bonificaciones</span><span class="num" style="font-size:28px;font-weight:700">307 <span style="font-size:16px;color:var(--muted);font-weight:500">líneas</span></span><span style="font-size:13px;color:var(--warn);font-weight:600">6 sin stock (18 u.)</span></div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:24px">
+      <div class="card" style="flex:3 1 520px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap"><h2 style="margin:0;font-size:16px;font-weight:700">Venta de la semana</h2>
+          <div style="display:flex;gap:16px;font-size:13px;color:var(--muted)"><span style="display:inline-flex;align-items:center;gap:6px"><span style="width:12px;height:3px;border-radius:2px;background:var(--c1)"></span>Esta semana</span><span style="display:inline-flex;align-items:center;gap:6px"><span style="width:12px;height:3px;border-radius:2px;background:var(--div)"></span>Semana anterior</span></div></div>
+        <svg viewBox="0 0 640 220" role="img" aria-label="Venta diaria de esta semana frente a la anterior" style="width:100%;height:auto;display:block">
+          <line x1="40" y1="20" x2="630" y2="20" stroke="var(--hair)"></line><line x1="40" y1="80" x2="630" y2="80" stroke="var(--hair)"></line><line x1="40" y1="140" x2="630" y2="140" stroke="var(--hair)"></line><line x1="40" y1="200" x2="630" y2="200" stroke="var(--div)"></line>
+          <text x="0" y="24" font-size="11" fill="var(--muted)">120k</text><text x="6" y="84" font-size="11" fill="var(--muted)">80k</text><text x="6" y="144" font-size="11" fill="var(--muted)">40k</text>
+          <polyline points="{{prevPts}}" fill="none" stroke="var(--div)" stroke-width="2.5" stroke-linejoin="round"></polyline>
+          <polygon points="{{areaPts}}" fill="var(--c1)" opacity=".10"></polygon>
+          <polyline points="{{curPts}}" fill="none" stroke="var(--c1)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"></polyline>
+          <text x="70" y="216" font-size="11" fill="var(--muted)">Lun</text><text x="164" y="216" font-size="11" fill="var(--muted)">Mar</text><text x="258" y="216" font-size="11" fill="var(--muted)">Mié</text><text x="352" y="216" font-size="11" fill="var(--muted)">Jue</text><text x="446" y="216" font-size="11" fill="var(--muted)">Vie</text><text x="540" y="216" font-size="11" fill="var(--muted)">Sáb</text>
+        </svg>
+      </div>
+      <div class="card" style="flex:2 1 340px">
+        <h2 style="margin:0;font-size:16px;font-weight:700">Venta neta por marca</h2>
+        <sc-for list="{{brands}}" as="b" hint-placeholder-count="6">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;justify-content:space-between;font-size:14px;gap:12px"><span style="display:inline-flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:3px;background:{{b.color}}"></span>{{b.name}}</span><span class="num" style="font-weight:600">{{b.amount}}</span></div>
+            <div class="bar"><div style="width:{{b.pct}};background:{{b.color}}"></div></div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:24px">
+      <div class="card" style="flex:3 1 520px">
+        <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:16px;font-weight:700">Liquidación de vendedores</h2><span style="font-size:13px;color:var(--muted)">Top 6 · venta neta</span></div>
+        <sc-for list="{{sellers}}" as="v" hint-placeholder-count="6">
+          <div style="display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr) 110px;gap:16px;align-items:center;font-size:14px">
+            <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{v.name}}</span>
+            <div class="bar" style="height:14px"><div style="width:{{v.pct}};background:var(--act)"></div></div>
+            <span class="num" style="text-align:right;font-weight:600">{{v.amount}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div class="card" style="flex:2 1 340px">
+        <h2 style="margin:0;font-size:16px;font-weight:700">Pedidos por estado</h2>
+        <div style="display:flex;height:14px;border-radius:999px;overflow:hidden;gap:2px">
+          <div style="width:62%;background:var(--stBill)"></div><div style="width:31%;background:var(--stOpen)"></div><div style="width:5%;background:var(--stCounter)"></div><div style="width:2%;background:var(--stCancel)"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:14px">
+          <div style="display:flex;justify-content:space-between"><span style="display:inline-flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:3px;background:var(--stBill)"></span>Enviado a facturación</span><span class="num">311 · S/ 67,530.90</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="display:inline-flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:3px;background:var(--stOpen)"></span>Abierto</span><span class="num">155 · S/ 33,765.45</span></div>
+          <div style="display:flex;justify-content:space-between"><span style="display:inline-flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:3px;background:var(--stCounter)"></span>Entregado en mostrador</span><span class="num">25 · S/ 5,446.06</span></div>
+          <div style="display:flex;justify-content:space-between;color:var(--muted)"><span style="display:inline-flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:3px;background:var(--stCancel)"></span>Anulado</span><span class="num">4</span></div>
+        </div>
+        <div style="margin-top:auto;padding-top:12px;border-top:1px solid var(--hair);display:flex;justify-content:space-between;font-size:13px;color:var(--muted)"><span>Facturados por el ERP</span><span class="num" style="color:var(--ink);font-weight:600">298 de 311</span></div>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { opt: 'G', dark: false }; }
+  renderVals() {
+    const PAL = {
+      G: { name:'G · Índigo + Magenta + Grafito',
+        l:{act:'#4338A8',onact:'#FFFFFF',aink:'#3F35A0',wash:'#EEEDFB',sec:'#B8236F',ch:['#4338A8','#B8236F','#EB6F2B','#2F9E5B','#0E8C9B','#8E8A9C']},
+        d:{act:'#5B52D6',onact:'#FFFFFF',aink:'#A9A4F7',wash:'#25233B',sec:'#F07AB3',ch:['#8E88F2','#F07AB3','#F59E5B','#5ED98A','#4FD1DC','#B6B2C4']} },
+      H: { name:'H · Naranja rojizo + Rojo + Grafito',
+        l:{act:'#C4470F',onact:'#FFFFFF',aink:'#A8360D',wash:'#FDEFE7',sec:'#C8283F',ch:['#C4470F','#3B3170','#E9A23B','#2F9E5B','#0E8C9B','#8E8A9C']},
+        d:{act:'#C4470F',onact:'#FFFFFF',aink:'#FF9A6B',wash:'#2E1D16',sec:'#FF7A85',ch:['#FF9A6B','#A9A4F7','#F2C35E','#5ED98A','#4FD1DC','#B6B2C4']} },
+      A: { name:'A · Índigo + Magenta',
+        l:{act:'#4338A8',onact:'#FFFFFF',aink:'#3F35A0',wash:'#EEEDFB',sec:'#B8236F',ch:['#4338A8','#E2207D','#EB6F2B','#2F9E5B','#0E8C9B','#C9921C']},
+        d:{act:'#5B52D6',onact:'#FFFFFF',aink:'#A9A4F7',wash:'#25233B',sec:'#F07AB3',ch:['#8E88F2','#F07AB3','#F59E5B','#5ED98A','#4FD1DC','#F2C35E']} },
+      B: { name:'B · Petróleo + Naranja',
+        l:{act:'#0F6670',onact:'#FFFFFF',aink:'#0E5F68',wash:'#E6F3F4',sec:'#C2540F',ch:['#0F6670','#EB6F2B','#4338A8','#E2207D','#2F9E5B','#C9921C']},
+        d:{act:'#167C87',onact:'#FFFFFF',aink:'#5FCAD4',wash:'#13282B',sec:'#F59E5B',ch:['#4FC3CE','#F59E5B','#A9A4F7','#F07AB3','#5ED98A','#F2C35E']} },
+      C: { name:'C · Marino + Naranja',
+        l:{act:'#1F3A8A',onact:'#FFFFFF',aink:'#1E3A8A',wash:'#EAF0FB',sec:'#C2540F',ch:['#1F3A8A','#EB6F2B','#0E8C9B','#E2207D','#2F9E5B','#7A5AE0']},
+        d:{act:'#3D63D0',onact:'#FFFFFF',aink:'#9DB6F5',wash:'#18223A',sec:'#F59E5B',ch:['#7FA2F0','#F59E5B','#4FD1DC','#F07AB3','#5ED98A','#B39CF5']} },
+      D: { name:'D · Grafito + Magenta',
+        l:{act:'#1F1D24',onact:'#FFFFFF',aink:'#B8236F',wash:'#ECEBF0',sec:'#B8236F',ch:['#3B3170','#E2207D','#EB6F2B','#2F9E5B','#0E8C9B','#8E8A9C']},
+        d:{act:'#E9E7EE',onact:'#17161C',aink:'#F07AB3',wash:'#26242D',sec:'#F07AB3',ch:['#A9A4F7','#F07AB3','#F59E5B','#5ED98A','#4FD1DC','#B6B2C4']} },
+      E: { name:'E · Rojo HDS + Grafito',
+        l:{act:'#C93217',onact:'#FFFFFF',aink:'#9E2711',wash:'#FDF0EC',sec:'#1F3A8A',ch:['#C93217','#1F3A8A','#E39B2B','#2F9E5B','#7A5AE0','#0E8C9B']},
+        d:{act:'#D6401F',onact:'#FFFFFF',aink:'#FF9783',wash:'#2E1C18',sec:'#9DB6F5',ch:['#FF8A70','#7FA2F0','#F2C35E','#5ED98A','#B39CF5','#4FD1DC']} },
+      F: { name:'F · Naranja + Índigo',
+        l:{act:'#B4500F',onact:'#FFFFFF',aink:'#9A440C',wash:'#FDF1E8',sec:'#4338A8',ch:['#B4500F','#4338A8','#E2207D','#2F9E5B','#0E8C9B','#C9921C']},
+        d:{act:'#C2540F',onact:'#FFFFFF',aink:'#F59E5B',wash:'#2D2119',sec:'#A9A4F7',ch:['#F59E5B','#A9A4F7','#F07AB3','#5ED98A','#4FD1DC','#F2C35E']} }
+    };
+    const NEU = {
+      l:{bg:'#F6F6F8',surface:'#FFFFFF',sunk:'#F2F2F5',ink:'#1B1A21',muted:'#615D73',hair:'#E5E4EB',div:'#D2D0DA',ok:'#17603B',warn:'#8A4B00',danger:'#B42318',info:'#1F4F8A',neutral:'#4B4750',okSolid:'#6FCF97',
+         stOpen:'#1F4F8A',stBill:'#17603B',stCancel:'#8E8A9C',stCounter:'#6B4FC8'},
+      d:{bg:'#111015',surface:'#19181F',sunk:'#211F28',ink:'#EDECF2',muted:'#A6A2B8',hair:'#2B2933',div:'#3A3744',ok:'#6FCF97',warn:'#F5B455',danger:'#F97066',info:'#8DB4E8',neutral:'#C9C5CD',okSolid:'#2E9E5E',
+         stOpen:'#8DB4E8',stBill:'#6FCF97',stCancel:'#77738A',stCounter:'#B39CF5'}
+    };
+    const KEYS = ['G','H','A','B','C','D','E','F'];
+    function themeVars(o, dark) {
+      const p = PAL[o][dark ? 'd' : 'l'], n = NEU[dark ? 'd' : 'l'];
+      const darkTop = dark || o === 'D' || o === 'G' || o === 'H';
+      const top = darkTop ? { top: dark ? '#19181F' : '#17161C', topink:'#EDECF2', topline:'#2B2933', topwarn:'#F5B455' } : { top:'#FFFFFF', topink:'#1B1A21', topline:'#E5E4EB', topwarn:'#8A4B00' };
+      const t = Object.assign({}, n, { act:p.act, onact:p.onact, aink:p.aink, wash:p.wash, sec:p.sec }, top);
+      p.ch.forEach((c, i) => { t['c' + (i + 1)] = c; });
+      return { vars: Object.keys(t).map((k) => '--' + k + ':' + t[k] + ';').join(''), darkTop };
+    }
+
+    const o = this.state.opt, d = this.state.dark;
+    const tv = themeVars(o, d);
+    const on = 'background:#1B1A21;color:#FFFFFF;border:1px solid #1B1A21;';
+    const off = 'background:#FFFFFF;color:#1B1A21;border:1px solid #D2D0DA;';
+    const xs = [80, 174, 268, 362, 456, 550];
+    const y = (v) => (200 - v * 1.5).toFixed(1);
+    const cur = [62, 71, 58, 84, 92, 109], prev = [55, 60, 63, 70, 81, 100];
+    const curPts = xs.map((x, i) => x + ',' + y(cur[i])).join(' ');
+    const prevPts = xs.map((x, i) => x + ',' + y(prev[i])).join(' ');
+    const areaPts = '80,200 ' + curPts + ' 550,200';
+    const bnames = [['QUIMPAC S.A.', 62504], ['ALICORP', 18320], ['AJINOMOTO', 11870], ['SAN FERNANDO', 7640], ['RINTI', 5210], ['Otras', 3377]];
+    const fmt = (n) => 'S/ ' + n.toLocaleString('en-US') + '.00';
+    const brands = bnames.map((b, i) => ({ name: b[0], amount: fmt(b[1]), pct: (b[1] / 62504 * 100).toFixed(1) + '%',
+      color: i === 5 ? 'var(--neutral)' : 'var(--c' + (i + 1) + ')' }));
+    const sv = [['316 · CERVANTES MAQUITO RENATO', 34085], ['317 · MEZA CONZA GRACIELA', 18200], ['319 · CASA MAMANI JUAN', 5507], ['307 · ZEVALLOS ZORRILA RUBEN', 3659], ['301 · DAVILA MENDOZA EDWARD', 3518], ['303 · PACO CCALLO RODOLFO', 3515]];
+    const sellers = sv.map((s) => ({ name: s[0], amount: fmt(s[1]), pct: (s[1] / 34085 * 100).toFixed(1) + '%' }));
+    return {
+      vars: tv.vars, whiteLogo: tv.darkTop, colorLogo: !tv.darkTop,
+      opts: KEYS.map((k) => ({ name: PAL[k].name, style: k === o ? on : off, pick: () => this.setState({ opt: k }) })),
+      bLight: d ? off : on, bDark: d ? on : off,
+      toLight: () => this.setState({ dark: false }), toDark: () => this.setState({ dark: true }),
+      curPts, prevPts, areaPts, brands, sellers
+    };
+  }
+}
+</script>
+</body>
+</html>
