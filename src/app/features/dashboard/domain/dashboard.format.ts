@@ -168,7 +168,7 @@ const PCT = new Intl.NumberFormat('es-PE', { minimumFractionDigits: 1, maximumFr
 
 /** `42.3` → `42.3 %`. */
 export function formatPct(value: number): string {
-  return `${PCT.format(value)} %`;
+  return `${PCT.format(value)}\u00a0%`;
 }
 
 /** `"12:17:45"` → `"12:17"`. */
@@ -253,4 +253,35 @@ export function hourlyPhrase(
     strong: money(current),
     after: `, ${money(Math.abs(diff))} ${diff >= 0 ? 'arriba' : 'abajo'} del ${comparisonLabel} a la misma hora.`,
   };
+}
+
+// ---- Canales de venta (segmentados) ----
+
+export interface SalesChannelOption {
+  id: number;
+  name: string;
+}
+
+/** Canales del lookup, sin "Ninguno" ni el código 0 (md 103 §6.5). */
+export function salesChannelOptions(
+  items: { id?: number; code?: string; name?: string }[],
+): SalesChannelOption[] {
+  return items
+    .filter((c) => c.id != null && c.name && c.code !== '0' && c.name.trim().toLowerCase() !== 'ninguno')
+    .map((c) => ({ id: c.id!, name: c.name! }));
+}
+
+// ---- Pedidos por estado (§6.4) ----
+
+/** Tono de cada estado (DESIGN.md §5.3). */
+export const ORDER_STATUS_COLOR: Record<string, string> = {
+  OPEN: 'var(--tone-info)',
+  SENT_TO_BILLING: 'var(--tone-ok)',
+  COUNTER_DELIVERED: 'var(--tone-progress)',
+  CANCELLED: 'var(--tone-neutral)',
+};
+
+/** Porcentaje de una parte sobre el total; 0 si el total es 0. */
+export function share(part: number, total: number): number {
+  return total > 0 ? (part / total) * 100 : 0;
 }

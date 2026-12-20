@@ -6,6 +6,7 @@ import {
   pendingItems,
   percentChange,
   pointsChange,
+  salesChannelOptions,
 } from './dashboard.format';
 
 const zero: DashboardPendingView = {
@@ -138,5 +139,17 @@ describe('hourlyPhrase', () => {
     const p = hourlyPhrase(view(cur, cmp, null), '18:00', 'sábado 12/12', soles);
     expect(p.icon).toBe('trending_down');
     expect(p.before + p.strong + p.after).toBe('El día cerró en S/ 100000, S/ 12410 abajo del sábado 12/12.');
+  });
+});
+
+describe('salesChannelOptions', () => {
+  it('quita "Ninguno" y el código 0', () => {
+    expect(
+      salesChannelOptions([
+        { id: 1, code: '0', name: 'Sin canal' },
+        { id: 2, code: 'N', name: 'Ninguno' },
+        { id: 3, code: 'MAY', name: 'Mayorista' },
+      ]),
+    ).toEqual([{ id: 3, name: 'Mayorista' }]);
   });
 });

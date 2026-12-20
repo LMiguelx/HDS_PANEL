@@ -58,7 +58,13 @@
           <app-hourly-sales [state]="store.salesByHour.state()" (retry)="store.salesByHour.reload()" />
           <app-order-status [state]="store.sales.state()" (retry)="store.sales.reload()" />
         </div>
-        <app-customers-day [state]="store.customers.state()" (retry)="store.customers.reload()" />
+        <app-customers-day
+          [state]="store.customers.state()"
+          [channels]="store.salesChannels()"
+          [channelId]="store.customersChannelId()"
+          (channelChange)="store.customersChannelId.set($event)"
+          (retry)="store.customers.reload()"
+        />
         <div class="home-row">
           <app-top-salespeople
             [state]="store.topSalespeople.state()"

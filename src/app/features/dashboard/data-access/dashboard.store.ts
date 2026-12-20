@@ -1,6 +1,10 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { catchError, filter, map, of, switchMap, take } from 'rxjs';
+import { LookupService } from '../../promos/lookup';
 import { todayIso } from '../../../shared/utils/date';
 import { TopProductsLimit, TopSalespeopleLimit } from '../domain/dashboard.models';
+import { salesChannelOptions } from '../domain/dashboard.format';
 import { DashboardApi } from './dashboard.api';
 import { blockResource } from './block-resource';
 
@@ -15,6 +19,7 @@ import { blockResource } from './block-resource';
 @Injectable()
 export class DashboardStore {
   private api = inject(DashboardApi);
+  private lookup = inject(LookupService);
   private readonly active = signal(false);
 
   readonly date = signal(todayIso());
@@ -53,6 +58,17 @@ export class DashboardStore {
       brand: this.productsBrandId(),
     })),
     (p) => this.api.topProducts(p.date, p.limit, p.brand),
+  );
+
+  /** Canales de venta para los segmentados; se piden una vez, al activar. Si fallan, solo queda "Todos". */
+  readonly salesChannels = toSignal(
+    toObservable(this.active).pipe(
+      filter(Boolean),
+      take(1),
+      switchMap(() => this.lookup.salesChannels().pipe(catchError(() => of([])))),
+      map(salesChannelOptions),
+    ),
+    { initialValue: [] },
   );
 
   private readonly blocks = [

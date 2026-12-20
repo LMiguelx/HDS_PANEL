@@ -1,0 +1,60 @@
+// Clientes del día (md 103 §6.5)
+.cd-grid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+}
+@container content (max-width: 720px) {
+  .cd-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.cd-big {
+  font-size: 36px; // 36/700 (md 103 §6.5)
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.cd-sub {
+  display: block;
+  margin-top: 6px;
+  color: var(--ink-muted);
+}
+.cd-sub b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.cd-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: var(--sp-2) var(--sp-4);
+  margin-top: var(--sp-3);
+}
+.cd-legend div {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-meta);
+  color: var(--ink-muted);
+}
+.cd-legend i {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.cd-legend .cd-hollow {
+  border: 1px solid var(--divider);
+}
+.cd-legend b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.cd-empty {
+  margin: 0;
+  padding: var(--sp-6) var(--sp-4);
+  text-align: center;
+  color: var(--ink-muted);
+}

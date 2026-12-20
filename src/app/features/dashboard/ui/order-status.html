@@ -1,0 +1,56 @@
+<app-dashboard-block
+  title="Pedidos por estado"
+  [subtitle]="subtitle()"
+  [status]="state().status"
+  [hasData]="!!state().data"
+  (retry)="retry.emit()"
+>
+  <ui-skeleton blockSkeleton [height]="14" />
+  <ui-skeleton blockSkeleton [height]="120" />
+
+  @if (state().data; as d) {
+    <ui-stacked-bar [segments]="segments()" [height]="14" />
+
+    <div class="os-legend">
+      @for (s of legend(); track s.statusCode) {
+        <div class="os-row">
+          <i [style.background]="s.color"></i>
+          <span>{{ s.statusName }}</span>
+          <span class="os-count">{{ formatInt(s.count) }}</span>
+          <span class="os-amount">{{ s.amount }}</span>
+        </div>
+      }
+    </div>
+
+    <div class="os-erp">
+      <div class="os-erp-top">
+        <span>Facturados por el ERP</span>
+        @if (sent() > 0) {
+          <b>{{ formatInt(d.erpUploadedCount) }} de {{ formatInt(sent()) }} enviados</b>
+        } @else {
+          <b>Sin pedidos enviados</b>
+        }
+      </div>
+      <ui-stacked-bar [segments]="erpSegments()" [total]="sent()" [height]="8" />
+    </div>
+
+    <div class="os-kv">
+      <span>Origen:</span>
+      @for (o of d.byOrigin; track o.originCode; let last = $last) {
+        <span>{{ o.originName }}&nbsp;<b>{{ formatInt(o.count) }}</b></span>
+        @if (!last) {
+          <span aria-hidden="true">·</span>
+        }
+      }
+    </div>
+    <div class="os-kv">
+      <span>Marca más vendida:</span>
+      @if (d.topBrandName) {
+        <b>{{ d.topBrandName }}</b>
+        <span>{{ formatSoles(d.topBrandNetAmount) }}</span>
+      } @else {
+        <b>—</b>
+      }
+    </div>
+  }
+</app-dashboard-block>

@@ -1,0 +1,48 @@
+<app-dashboard-block
+  title="Clientes del día"
+  subtitle="Programados en la ruta de hoy, por canal del vendedor"
+  [status]="state().status"
+  [hasData]="!!state().data"
+  (retry)="retry.emit()"
+>
+  <div blockSkeleton class="cd-grid">
+    <ui-skeleton [height]="64" width="120px" />
+    <ui-skeleton [height]="28" />
+  </div>
+  <ui-segmented
+    blockActions
+    ariaLabel="Canal del vendedor"
+    [options]="channelOptions()"
+    [value]="channelId()"
+    (valueChange)="channelChange.emit($event)"
+  />
+
+  @if (state().data; as d) {
+    @if (d.scheduled === 0) {
+      <p class="cd-empty">No hay clientes programados para esta fecha</p>
+    } @else {
+      <div class="cd-grid">
+        <div>
+          <div class="cd-big">{{ formatInt(d.scheduled) }}</div>
+          <small class="cd-sub">programados · <b>{{ formatPct(d.visitPercentage) }}</b> visitados</small>
+        </div>
+        <div>
+          <ui-stacked-bar
+            [segments]="segments()"
+            [total]="d.scheduled"
+            [height]="28"
+            [showLabels]="true"
+          />
+          <div class="cd-legend">
+            @for (p of legend(); track p.key) {
+              <div>
+                <i [style.background]="p.color" [class.cd-hollow]="p.key === 'pending'"></i>
+                <span>{{ p.label }} <b>{{ formatInt(p.value) }}</b>&nbsp;· {{ formatPct(p.pct) }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
+  }
+</app-dashboard-block>

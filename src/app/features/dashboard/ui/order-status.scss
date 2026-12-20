@@ -1,0 +1,59 @@
+// Pedidos por estado (md 103 §6.4)
+.os-legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-half);
+  margin-top: 14px;
+}
+.os-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+.os-row i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.os-count {
+  min-width: 40px;
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.os-amount {
+  min-width: 96px;
+  text-align: right;
+  font-size: var(--fs-meta);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.os-erp {
+  margin-top: var(--sp-4);
+  padding-top: var(--sp-4);
+  border-top: var(--border-hair);
+}
+.os-erp-top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+  font-size: var(--fs-meta);
+}
+.os-erp-top b {
+  font-variant-numeric: tabular-nums;
+}
+.os-kv {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px var(--sp-4);
+  margin-top: 14px;
+  font-size: var(--fs-meta);
+  color: var(--ink-muted);
+}
+.os-kv b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}

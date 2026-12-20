@@ -1,50 +1,54 @@
-import { Component, input, output } from '@angular/core';
-import { NgTemplateOutlet } from '@angular/common';
+import { Component, computed, input, output } from '@angular/core';
+import { UiSegmented, UiSegmentedOption } from '../../../shared/ui/segmented/segmented';
 import { UiSkeleton } from '../../../shared/ui/skeleton/skeleton';
+import { UiStackedBar, UiStackedSegment } from '../../../shared/ui/stacked-bar/stacked-bar';
 import { BlockState } from '../data-access/block-resource';
 import { DashboardCustomersView } from '../domain/dashboard.models';
+import { SalesChannelOption, formatInt, formatPct, share } from '../domain/dashboard.format';
 import { DashboardBlock } from './dashboard-block';
 
 /**
- * Clientes del día — md 103 §6.5 (Fase 4). Por ahora solo su marco y su esqueleto: el
- * contenido llega en su fase.
+ * Clientes del día — md 103 §6.5: programados en la ruta, cuántos se
+ * visitaron y cómo terminaron, filtrable por canal del vendedor (pide solo
+ * `/customers`).
  */
 @Component({
   selector: 'app-customers-day',
-  imports: [DashboardBlock, UiSkeleton, NgTemplateOutlet],
-  template: `
-    <app-dashboard-block
-      title="Clientes del día"
-      subtitle="Programados en la ruta de hoy, por canal del vendedor"
-      [status]="state().status"
-      [hasData]="!!state().data"
-      (retry)="retry.emit()"
-    >
-      <ng-container blockSkeleton [ngTemplateOutlet]="shape" />
-      <ng-container [ngTemplateOutlet]="shape" />
-    </app-dashboard-block>
-    <ng-template #shape>
-      <div class="sk-cols"><ui-skeleton [height]="64" /><ui-skeleton [height]="28" /></div>
-    </ng-template>
-  `,
-  styles: [
-    `
-      .sk-cols {
-        display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-        gap: var(--sp-6);
-        align-items: center;
-      }
-      @container content (max-width: 720px) {
-        .sk-cols {
-          grid-template-columns: minmax(0, 1fr);
-        }
-      }
-    `,
-  ],
+  imports: [DashboardBlock, UiSegmented, UiSkeleton, UiStackedBar],
+  templateUrl: './customers-day.html',
+  styleUrl: './customers-day.scss',
   host: { style: 'display: block; min-width: 0' },
 })
 export class CustomersDay {
   readonly state = input.required<BlockState<DashboardCustomersView>>();
+  readonly channels = input<SalesChannelOption[]>([]);
+  readonly channelId = input<number | null>(null);
+  readonly channelChange = output<number | null>();
   readonly retry = output<void>();
+
+  protected readonly formatInt = formatInt;
+  protected readonly formatPct = formatPct;
+
+  protected readonly channelOptions = computed<UiSegmentedOption<number | null>[]>(() => [
+    { value: null, label: 'Todos' },
+    ...this.channels().map((c) => ({ value: c.id, label: c.name })),
+  ]);
+
+  private readonly parts = computed(() => {
+    const d = this.state().data;
+    if (!d) return [];
+    const rest = Math.max(0, d.scheduled - d.ordered - d.noOrder - d.closed);
+    return [
+      { key: 'ordered', label: 'Con pedido', value: d.ordered, color: 'var(--tone-ok)' },
+      { key: 'no-order', label: 'Sin compra', value: d.noOrder, color: 'var(--tone-warn)' },
+      { key: 'closed', label: 'Cerrados', value: d.closed, color: 'var(--tone-neutral)' },
+      { key: 'pending', label: 'Pendientes', value: rest, color: 'var(--faint)' },
+    ].map((p) => ({ ...p, pct: share(p.value, d.scheduled) }));
+  });
+
+  /** En la barra no va "Pendientes": es la pista vacía. */
+  protected readonly segments = computed<UiStackedSegment[]>(() =>
+    this.parts().filter((p) => p.key !== 'pending'),
+  );
+  protected readonly legend = this.parts;
 }
