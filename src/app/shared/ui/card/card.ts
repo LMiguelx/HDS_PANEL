@@ -1,6 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 
-export type UiCardVariant = 'container' | 'section' | 'work';
+export type UiCardVariant = 'container' | 'section' | 'work' | 'block';
 
 /**
  * Tarjeta del sistema de diseño (ver DESIGN.md): superficie elevada sobre
@@ -26,10 +26,13 @@ export type UiCardVariant = 'container' | 'section' | 'work';
     >
       @if (title()) {
         <div class="ui-card-head">
-          <h3 class="ui-card-title">{{ title() }}</h3>
-          @if (subtitle()) {
-            <p class="ui-card-subtitle">{{ subtitle() }}</p>
-          }
+          <div class="ui-card-head-text">
+            <h3 class="ui-card-title">{{ title() }}</h3>
+            @if (subtitle()) {
+              <p class="ui-card-subtitle">{{ subtitle() }}</p>
+            }
+          </div>
+          <ng-content select="[cardActions]"></ng-content>
         </div>
       }
       <ng-content></ng-content>
@@ -53,8 +56,23 @@ export type UiCardVariant = 'container' | 'section' | 'work';
         border: 2px solid var(--divider);
         padding: 18px;
       }
+      /* Bloque de dashboard (DESIGN.md §10.5): borde fino, padding 20/24. */
+      .ui-card-block {
+        border: var(--border-hair);
+        box-shadow: var(--shadow-card);
+        padding: var(--sp-5) var(--sp-6);
+        min-width: 0;
+      }
       .ui-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: var(--sp-3);
         margin-bottom: 14px;
+      }
+      .ui-card-block .ui-card-head {
+        margin-bottom: var(--sp-4);
       }
       .ui-card-title {
         margin: 0;

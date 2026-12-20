@@ -16,8 +16,12 @@ let nextId = 0;
 @Component({
   selector: 'ui-field',
   template: `
-    <div class="ui-field" [class.ui-field-error]="!!error() || invalid()">
-      <label [for]="id">{{ label() }}</label>
+    <div
+      class="ui-field"
+      [class.ui-field-error]="!!error() || invalid()"
+      [class.ui-field-compact]="compact()"
+    >
+      <label [for]="id" [class.ui-visually-hidden]="hideLabel()">{{ label() }}</label>
 
       @switch (type()) {
         @case ('textarea') {
@@ -76,6 +80,8 @@ let nextId = 0;
               [attr.autocomplete]="autocomplete() || null"
               [attr.inputmode]="inputmode() || null"
               [attr.maxlength]="maxlength()"
+              [attr.min]="min()"
+              [attr.max]="max()"
               [attr.aria-invalid]="!!error() || invalid()"
               [attr.aria-describedby]="hint() || error() ? id + '-hint' : null"
               [value]="value()"
@@ -139,6 +145,22 @@ let nextId = 0;
         padding: 0 12px;
         width: 100%;
         box-sizing: border-box;
+      }
+      /* Compacto: alto de control (40) y fondo de superficie, para barras de
+         cabecera junto a botones (DESIGN.md §11.1). */
+      .ui-field-compact .ui-input {
+        min-height: var(--control-h);
+        font-size: var(--fs-body);
+        background: var(--surface);
+        font-variant-numeric: tabular-nums;
+      }
+      .ui-visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
       .ui-input-icon {
         padding-left: 40px;
@@ -220,6 +242,13 @@ export class UiField {
   maxlength = input<number | null>(null);
   /** Marca el campo en rojo sin mensaje propio (el motivo se muestra en otro lado, p. ej. un `ui-alert`). */
   invalid = input(false);
+  /** Límites de un campo de fecha u hora (`yyyy-MM-dd` / `HH:mm`). Opcionales. */
+  min = input<string | null>(null);
+  max = input<string | null>(null);
+  /** La etiqueta solo la leen los lectores de pantalla (el contexto ya dice qué es). */
+  hideLabel = input(false);
+  /** Alto de control (40) y fondo de superficie, para cabeceras. */
+  compact = input(false);
 
   value = model<string>('');
   blur = output<void>();

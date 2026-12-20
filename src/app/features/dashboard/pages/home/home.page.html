@@ -1,0 +1,80 @@
+@if (isLogisticsHome()) {
+  <app-logistics-home />
+} @else {
+  <div class="page home">
+    @if (showHeader()) {
+      <header class="home-head">
+        <div>
+          <p class="home-eyebrow">Inicio</p>
+          <h1 class="home-title">Resumen del día</h1>
+          <p class="home-meta">{{ dateLine() }}</p>
+        </div>
+        <div class="home-actions">
+          @if (updatedText(); as time) {
+            <span class="home-updated">
+              <span class="home-live" [class.on]="store.isToday()" aria-hidden="true"></span>
+              Actualizado {{ time }}
+            </span>
+          }
+          <button
+            uiButton
+            variant="ghost"
+            type="button"
+            [loading]="store.refreshing()"
+            (click)="store.refreshAll()"
+          >
+            <span class="material-icons" aria-hidden="true">refresh</span>
+            Actualizar
+          </button>
+          <ui-field
+            class="home-date"
+            type="date"
+            label="Fecha"
+            [hideLabel]="true"
+            [compact]="true"
+            [max]="today"
+            [value]="store.date()"
+            (valueChange)="store.setDate($event)"
+          />
+          @if (canSeeOrders()) {
+            <button uiButton variant="secondary" type="button" routerLink="/pedidos" [queryParams]="dayParams()">
+              <span class="material-icons" aria-hidden="true">receipt_long</span>
+              Ver pedidos del día
+            </button>
+          }
+        </div>
+      </header>
+    }
+
+    @if (showTabs()) {
+      <ui-tabs class="home-tabs" [items]="tabs" [value]="tab()" (valueChange)="selectTab($event)" />
+    }
+
+    @if (showSupervision()) {
+      <div class="home-blocks">
+        <app-management-center [state]="store.pending.state()" (retry)="store.pending.reload()" />
+        <app-kpi-row [state]="store.sales.state()" (retry)="store.sales.reload()" />
+        <div class="home-row home-row-chart">
+          <app-hourly-sales [state]="store.salesByHour.state()" (retry)="store.salesByHour.reload()" />
+          <app-order-status [state]="store.sales.state()" (retry)="store.sales.reload()" />
+        </div>
+        <app-customers-day [state]="store.customers.state()" (retry)="store.customers.reload()" />
+        <div class="home-row">
+          <app-top-salespeople
+            [state]="store.topSalespeople.state()"
+            (retry)="store.topSalespeople.reload()"
+          />
+          <app-top-products [state]="store.topProducts.state()" (retry)="store.topProducts.reload()" />
+        </div>
+      </div>
+    } @else if (showReparto()) {
+      <app-delivery-home [embedded]="true" />
+    } @else if (noHome()) {
+      <ui-empty
+        variant="sin-permisos"
+        title="No tienes un Inicio asignado"
+        body="Usa el menú para ir a tus módulos."
+      />
+    }
+  </div>
+}

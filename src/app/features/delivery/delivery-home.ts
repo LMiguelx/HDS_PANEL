@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -45,6 +45,7 @@ function sortRank(b: BatchSummary): number {
  */
 @Component({
   selector: 'app-delivery-home',
+  host: { '[class.embedded]': 'embedded()' },
   imports: [UiButton, UiTable, UiStatus, UiEmpty, HasPermissionDirective, RepartoDayMap],
   template: `
     <section class="rh-page">
@@ -215,6 +216,10 @@ function sortRank(b: BatchSummary): number {
         box-sizing: border-box;
         padding: var(--sp-8);
       }
+      /* Dentro de la pestaña Reparto del Inicio (md 103): el padding lo pone la página. */
+      :host(.embedded) .rh-page {
+        padding: 0;
+      }
       .rh-head {
         display: flex;
         align-items: flex-end;
@@ -364,6 +369,8 @@ function sortRank(b: BatchSummary): number {
   ],
 })
 export class DeliveryHomePage {
+  /** Se muestra dentro de otra página (pestaña Reparto del Inicio). */
+  readonly embedded = input(false);
   private deliverySvc = inject(DeliveryAdminService);
   private dialog = inject(UiDialogService);
   private toast = inject(ToastService);

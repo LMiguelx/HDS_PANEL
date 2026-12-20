@@ -1664,6 +1664,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/dashboard/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Centro de gestión: pendientes a hoy (dashboard.sales) */
+        get: operations["dashboardPending"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dashboard/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** KPIs, pedidos por estado y comparación con el mismo día de la semana anterior (dashboard.sales) */
+        get: operations["dashboardSales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dashboard/sales-by-hour": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Venta neta por hora, acumulada, contra el mismo día de la semana anterior (dashboard.sales) */
+        get: operations["dashboardSalesByHour"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dashboard/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Clientes programados del día por canal del vendedor (dashboard.sales) */
+        get: operations["dashboardCustomers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dashboard/top-salespeople": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mejores vendedores del día; limit 3, 5 o 7 (dashboard.sales) */
+        get: operations["dashboardTopSalespeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dashboard/top-products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Productos con más unidades vendidas en el día; limit 5 o 10 (dashboard.sales) */
+        get: operations["dashboardTopProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2980,6 +3082,142 @@ export interface components {
             name?: string;
             extraInfo?: string;
             recent?: boolean;
+        };
+        RequestCounts: {
+            /** Format: int32 */
+            pending: number;
+            /** Format: int32 */
+            readyToApprove: number;
+        };
+        StockAdvanceCounts: {
+            /** Format: int32 */
+            open: number;
+            /** Format: int32 */
+            expiringToday: number;
+            /** Format: double */
+            pendingQuantity: number;
+        };
+        RoleActiveCount: {
+            roleCode: string;
+            roleName: string;
+            /** Format: int32 */
+            activeCount: number;
+        };
+        DashboardPendingView: {
+            creationRequests: components["schemas"]["RequestCounts"];
+            fieldChangeRequests: components["schemas"]["RequestCounts"];
+            closureRequests: components["schemas"]["RequestCounts"];
+            /** Format: int32 */
+            incompleteSchedules: number;
+            /** Format: int32 */
+            orphanCustomers: number;
+            /** Format: int32 */
+            pendingStockBonusOrders: number;
+            /** Format: int32 */
+            negativeStockProducts: number;
+            stockAdvances: components["schemas"]["StockAdvanceCounts"];
+            onRouteToday: components["schemas"]["RoleActiveCount"][];
+        };
+        SalesFigures: {
+            /** Format: int32 */
+            orders: number;
+            grossAmount: number;
+            netAmount: number;
+            averageTicket: number;
+            /** Format: int32 */
+            bonusOrders: number;
+            bonusOrdersPercentage: number;
+            /** Format: int32 */
+            bonusLines: number;
+            bonusUnits: number;
+        };
+        SalesComparison: {
+            /** Format: date */
+            date: string;
+            /** @description "HH:mm:ss" si la fecha es hoy; null = día completo */
+            comparedUntil: string | null;
+            figures: components["schemas"]["SalesFigures"];
+        };
+        OrderStatusCount: {
+            statusCode: string;
+            statusName: string;
+            /** Format: int32 */
+            count: number;
+            netAmount: number;
+        };
+        OrderOriginCount: {
+            originCode: string;
+            originName: string;
+            /** Format: int32 */
+            count: number;
+            netAmount: number;
+        };
+        DashboardSalesView: {
+            /** Format: date */
+            date: string;
+            current: components["schemas"]["SalesFigures"];
+            comparison: components["schemas"]["SalesComparison"];
+            byStatus: components["schemas"]["OrderStatusCount"][];
+            byOrigin: components["schemas"]["OrderOriginCount"][];
+            /** Format: int32 */
+            erpUploadedCount: number;
+            topBrandName: string | null;
+            topBrandNetAmount: number | null;
+            /** Format: int32 */
+            pendingStockBonusLines: number;
+            pendingStockBonusUnits: number;
+        };
+        HourlySalesPoint: {
+            /** Format: int32 */
+            hour: number;
+            currentNetAmount: number | null;
+            currentCumulativeNetAmount: number | null;
+            comparisonNetAmount: number;
+            comparisonCumulativeNetAmount: number;
+        };
+        DashboardHourlySalesView: {
+            /** Format: date */
+            date: string;
+            /** Format: date */
+            comparisonDate: string;
+            /** Format: int32 */
+            currentHour: number | null;
+            hours: components["schemas"]["HourlySalesPoint"][];
+        };
+        DashboardCustomersView: {
+            /** Format: date */
+            date: string;
+            /** Format: int32 */
+            scheduled: number;
+            /** Format: int32 */
+            visited: number;
+            /** Format: int32 */
+            ordered: number;
+            /** Format: int32 */
+            noOrder: number;
+            /** Format: int32 */
+            closed: number;
+            /** Format: int32 */
+            pending: number;
+            visitPercentage: number;
+            orderPercentage: number;
+        };
+        TopSalespersonView: {
+            /** Format: int32 */
+            userId: number;
+            fullName: string;
+            branchName: string | null;
+            salesChannelName: string;
+            netAmount: number;
+        };
+        TopProductSalesView: {
+            /** Format: int32 */
+            productId: number;
+            productCode: string;
+            productName: string;
+            brandName: string;
+            quantity: number;
+            netAmount: number;
         };
     };
     responses: never;
@@ -5421,6 +5659,146 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LookupItem"][];
+                };
+            };
+        };
+    };
+    dashboardPending: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DashboardPendingView"];
+                };
+            };
+        };
+    };
+    dashboardSales: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DashboardSalesView"];
+                };
+            };
+        };
+    };
+    dashboardSalesByHour: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DashboardHourlySalesView"];
+                };
+            };
+        };
+    };
+    dashboardCustomers: {
+        parameters: {
+            query?: {
+                date?: string;
+                /** Format: int32 */
+                salesChannelId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DashboardCustomersView"];
+                };
+            };
+        };
+    };
+    dashboardTopSalespeople: {
+        parameters: {
+            query?: {
+                date?: string;
+                /** Format: int32 */
+                limit?: number;
+                /** Format: int32 */
+                salesChannelId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TopSalespersonView"][];
+                };
+            };
+        };
+    };
+    dashboardTopProducts: {
+        parameters: {
+            query?: {
+                date?: string;
+                /** Format: int32 */
+                limit?: number;
+                /** Format: int32 */
+                brandId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TopProductSalesView"][];
                 };
             };
         };

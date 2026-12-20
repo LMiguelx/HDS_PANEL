@@ -3,6 +3,8 @@ import { Component, input, model } from '@angular/core';
 export interface UiTabItem {
   value: string;
   label: string;
+  /** Ícono (ligadura de Material Icons) antes del texto. Opcional. */
+  icon?: string;
 }
 
 /**
@@ -23,6 +25,9 @@ export interface UiTabItem {
           [attr.aria-selected]="value() === item.value"
           (click)="value.set(item.value)"
         >
+          @if (item.icon) {
+            <span class="material-icons ui-tab-icon" aria-hidden="true">{{ item.icon }}</span>
+          }
           {{ item.label }}
         </button>
       }
@@ -48,6 +53,14 @@ export interface UiTabItem {
         cursor: pointer;
         border-bottom: 2px solid transparent;
         margin-bottom: -1px;
+      }
+      .ui-tab {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--sp-2);
+      }
+      .ui-tab-icon {
+        font-size: var(--fs-icon-sm);
       }
       .ui-tab:hover {
         color: var(--ink);

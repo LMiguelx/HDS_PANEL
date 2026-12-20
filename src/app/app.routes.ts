@@ -23,7 +23,8 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
       {
         path: 'dashboard',
-        loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.DashboardPage),
+        loadComponent: () =>
+          import('./features/dashboard/pages/home/home.page').then((m) => m.HomePage),
       },
       // Mi perfil — autoservicio, cualquier autenticado (no cuelga de /usuarios,
       // que sí requiere user.manage).
