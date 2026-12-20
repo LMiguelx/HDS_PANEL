@@ -19,6 +19,7 @@ export interface UiDialogConfig<D = unknown> {
  */
 export class UiDialogRef<R = unknown> {
   private closed$ = new Subject<R | undefined>();
+  private closeGuard: (() => Observable<boolean> | boolean) | null = null;
 
   constructor(private overlayRef: import('@angular/cdk/overlay').OverlayRef) {}
 
@@ -31,6 +32,32 @@ export class UiDialogRef<R = unknown> {
     this.closed$.complete();
     this.overlayRef.dispose();
   }
+
+  /**
+   * El propio diálogo registra aquí una compuerta para cerrar con cambios
+   * sin guardar (p. ej. doc 100, sección 2.2): `null` quita la compuerta.
+   * Solo gobierna el backdrop/Esc — el cierre explícito del componente
+   * (botón Cancelar, X) decide por su cuenta si la llama o no.
+   */
+  setCloseGuard(fn: (() => Observable<boolean> | boolean) | null) {
+    this.closeGuard = fn;
+  }
+
+  /** Backdrop/Esc pasan por aquí en vez de `close()` directo, para respetar la compuerta. */
+  requestClose() {
+    if (!this.closeGuard) {
+      this.close();
+      return;
+    }
+    const result = this.closeGuard();
+    if (typeof result === 'boolean') {
+      if (result) this.close();
+      return;
+    }
+    result.subscribe((ok) => {
+      if (ok) this.close();
+    });
+  }
 }
 
 @Injectable({ providedIn: 'root' })
@@ -39,7 +66,10 @@ export class UiDialogService {
   private injector = inject(Injector);
 
   /** Abre un componente arbitrario dentro de la capa flotante del diálogo. */
-  open<T, D = unknown, R = unknown>(component: Type<T>, config: UiDialogConfig<D> = {}): UiDialogRef<R> {
+  open<T, D = unknown, R = unknown>(
+    component: Type<T>,
+    config: UiDialogConfig<D> = {},
+  ): UiDialogRef<R> {
     const overlayRef = this.overlay.create({
       hasBackdrop: true,
       backdropClass: 'ui-dialog-backdrop',
@@ -64,9 +94,9 @@ export class UiDialogService {
     overlayRef.attach(new ComponentPortal(component, null, dialogInjector));
 
     if (!config.disableClose) {
-      overlayRef.backdropClick().subscribe(() => dialogRef.close());
+      overlayRef.backdropClick().subscribe(() => dialogRef.requestClose());
       overlayRef.keydownEvents().subscribe((ev) => {
-        if (ev.key === 'Escape') dialogRef.close();
+        if (ev.key === 'Escape') dialogRef.requestClose();
       });
     }
 

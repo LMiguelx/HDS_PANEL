@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Componentes del panel · G y H</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ds *{box-sizing:border-box}.ds{font-family:Inter,system-ui,sans-serif;font-size:14px;line-height:1.45}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.sec{background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:20px;min-width:0}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}.col{display:flex;flex-direction:column;gap:8px}
+.b{font:600 14px Inter,sans-serif;height:40px;padding:0 16px;border-radius:10px;border:1px solid transparent;display:inline-flex;align-items:center;gap:8px;cursor:pointer;transition:background-color 120ms,border-color 120ms,box-shadow 120ms,transform 120ms}
+.b:active{transform:translateY(1px)}.b:focus-visible{outline:none;box-shadow:0 0 0 3px var(--soft)}
+.p{background:var(--act);color:var(--onact)}.p:hover,.p.h{background:var(--acthover)}.p.pr{background:var(--actpress)}
+.s{background:var(--surface);color:var(--ink);border-color:var(--div)}.s:hover,.s.h{background:var(--sunk)}
+.g{background:transparent;color:var(--aink)}.g:hover,.g.h{background:var(--wash)}
+.dn{background:var(--dangerSolid);color:#FFFFFF}.ds-off{opacity:.45;cursor:not-allowed}
+.sm{height:32px;padding:0 12px;font-size:13px;border-radius:8px}.ic{width:40px;padding:0;justify-content:center}
+.spin{width:14px;height:14px;border-radius:999px;border:2px solid currentColor;border-right-color:transparent;animation:sp 700ms linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}@keyframes sh{0%{background-position:-200px 0}100%{background-position:400px 0}}
+.f{height:40px;border:1px solid var(--div);background:var(--surface);border-radius:10px;padding:0 12px;font:400 14px Inter,sans-serif;color:var(--ink);width:100%}
+.f:focus,.f.fo{outline:none;border-color:var(--act);box-shadow:0 0 0 3px var(--soft)}.f.er{border-color:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 18%,transparent)}
+.chip{font:600 12px Inter,sans-serif;height:24px;padding:0 10px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.dot{width:6px;height:6px;border-radius:999px;background:currentColor}
+.sk{border-radius:8px;background:linear-gradient(90deg,var(--faint) 0,var(--sunk) 120px,var(--faint) 240px);background-size:600px 100%;animation:sh 1.4s linear infinite}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip}.t thead th{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 14px;border-bottom:1px solid var(--div)}
+.t td{padding:10px 14px;border-bottom:1px solid var(--hair)}.t tbody tr:last-child td{border-bottom:0}.t tbody tr:hover td{background:var(--sunk)}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion: reduce){.spin,.sk{animation:none}.b{transition:none}}
+</style>
+</helmet>
+<div class="ds" style="{{vars}}background:var(--bg);color:var(--ink);width:1440px;display:flex;flex-direction:column">
+
+  <header style="height:56px;display:flex;align-items:center;gap:16px;padding:0 24px;background:var(--top);border-bottom:1px solid var(--topline);color:var(--topink)">
+    <img src="/_blob/56eaf0031d16e20eeb16386fe72ffb84" alt="Hispánica Distribuciones" style="height:30px">
+    <span style="width:1px;height:24px;background:var(--topline)"></span>
+    <span style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--topmuted)">Panel de control</span>
+    <div style="margin-left:auto;display:flex;gap:10px;align-items:center">
+      <span class="chip" style="height:30px;color:#F5B455;background:rgba(245,180,85,.14)"><span class="dot"></span>Pedidos cerrados · hasta 05:00</span>
+      <button class="b sm" style="background:transparent;color:var(--topink);border-color:var(--topline)">Abrir jornada</button>
+      <button class="b sm ic" aria-label="Notificaciones" style="width:32px;background:transparent;color:var(--topink);position:relative"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span style="position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:999px;background:#F07AB3;border:2px solid var(--top)"></span></button>
+      <span style="display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--topink)"><span style="width:30px;height:30px;border-radius:999px;background:#5B52D6;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">MN</span>Marvin Noguera</span>
+    </div>
+  </header>
+
+  <div aria-hidden="true" style="height:3px;background:linear-gradient(90deg,#E2207D 0%,#EB6F2B 40%,#FBC57F 60%,#3B3170 80%,#4FA052 100%)"></div>
+  <div style="padding:40px;display:flex;flex-direction:column;gap:24px">
+    <div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end">
+      <div class="col" style="gap:6px">
+        <span class="lbl">Sistema de diseño v2 · Inter</span>
+        <h1 style="margin:0;font-size:30px;font-weight:700;letter-spacing:-0.02em">{{title}}</h1>
+        <span style="color:var(--muted);max-width:760px">{{sub}}</span>
+      </div>
+      <div class="row">
+      <div class="row" role="group" aria-label="Paleta">
+        <button class="b sm {{gCls}}" onClick="{{toG}}">G · Índigo</button>
+        <button class="b sm {{hCls}}" onClick="{{toH}}">H · Naranja rojizo</button>
+      </div>
+      <div class="row" role="group" aria-label="Tema">
+        <button class="b sm {{lightCls}}" onClick="{{toLight}}">Claro</button>
+        <button class="b sm {{darkCls}}" onClick="{{toDark}}">Oscuro</button>
+      </div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px">
+      <div class="col" style="gap:6px"><div style="height:56px;border-radius:10px;background:var(--act)"></div><span class="lbl">Acción</span><span class="num" style="font-size:12px;color:var(--muted)">{{hAct}}</span></div>
+      <div class="col" style="gap:6px"><div style="height:56px;border-radius:10px;background:var(--wash);border:1px solid var(--hair)"></div><span class="lbl">Selección</span><span class="num" style="font-size:12px;color:var(--muted)">{{hWash}}</span></div>
+      <div class="col" style="gap:6px"><div style="height:56px;border-radius:10px;background:var(--sec)"></div><span class="lbl">Destaque</span><span class="num" style="font-size:12px;color:var(--muted)">{{hSec}}</span></div>
+      <div class="col" style="gap:6px"><div style="height:56px;border-radius:10px;background:var(--top)"></div><span class="lbl">Grafito</span><span class="num" style="font-size:12px;color:var(--muted)">#17161C</span></div>
+      <div class="col" style="gap:6px"><div style="height:56px;border-radius:10px;background:var(--surface);border:1px solid var(--hair)"></div><span class="lbl">Superficie</span><span class="num" style="font-size:12px;color:var(--muted)">{{hSurface}}</span></div>
+      <div class="col" style="gap:6px"><div style="height:56px;border-radius:10px;background:var(--bg);border:1px solid var(--hair)"></div><span class="lbl">Lienzo</span><span class="num" style="font-size:12px;color:var(--muted)">{{hBg}}</span></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px">
+
+      <section class="sec">
+        <span class="lbl">Botones</span>
+        <div class="row"><button class="b p">Guardar cambios</button><button class="b s">Cancelar</button><button class="b g">Ver detalle</button><button class="b dn">Anular pedido</button></div>
+        <div class="row"><button class="b p h">Hover</button><button class="b p pr">Presionado</button><button class="b p ds-off" disabled>Deshabilitado</button><button class="b p"><span class="spin"></span>Guardando…</button></div>
+        <div class="row"><button class="b p sm">Pequeño</button><button class="b s sm">Exportar</button><button class="b s ic" aria-label="Actualizar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button><button class="b s ic" aria-label="Más acciones"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button></div>
+        <span style="font-size:13px;color:var(--muted)">Una sola primaria por pantalla. Destructiva siempre con confirmación. Deshabilitado con su motivo.</span>
+      </section>
+
+      <section class="sec">
+        <span class="lbl">Selección</span>
+        <div class="row">
+          <div style="display:flex;height:40px;border:1px solid var(--div);border-radius:10px;padding:3px;gap:3px;background:var(--sunk)" role="group" aria-label="Estado">
+            <sc-for list="{{segs}}" as="sg" hint-placeholder-count="3"><button class="b sm" style="{{sg.style}}" onClick="{{sg.pick}}">{{sg.label}}</button></sc-for>
+          </div>
+        </div>
+        <div class="row">
+          <sc-for list="{{chips}}" as="c" hint-placeholder-count="4"><button class="b sm" style="{{c.style}}border-radius:999px" onClick="{{c.toggle}}">{{c.label}}</button></sc-for>
+        </div>
+        <div style="display:flex;gap:4px;border-bottom:1px solid var(--hair)" role="tablist">
+          <sc-for list="{{tabs}}" as="tb" hint-placeholder-count="4"><button role="tab" class="b" style="{{tb.style}}background:transparent;border-radius:0;height:40px;padding:0 14px" onClick="{{tb.pick}}">{{tb.label}}</button></sc-for>
+        </div>
+        <div class="row" style="gap:24px">
+          <label class="row" style="gap:10px;cursor:pointer"><input type="checkbox" checked="{{chk}}" onChange="{{toggleChk}}" style="width:18px;height:18px;accent-color:var(--act);margin:0">Solo con pedido</label>
+          <label class="row" style="gap:10px;cursor:pointer"><input type="radio" name="r1" checked="{{rad1}}" onChange="{{pickR1}}" style="width:18px;height:18px;accent-color:var(--act);margin:0">Día</label>
+          <label class="row" style="gap:10px;cursor:pointer"><input type="radio" name="r1" checked="{{rad2}}" onChange="{{pickR2}}" style="width:18px;height:18px;accent-color:var(--act);margin:0">Vendedor</label>
+          <button class="row" role="switch" aria-checked="{{tog}}" onClick="{{toggleTog}}" style="gap:10px;background:none;border:0;padding:0;color:var(--ink);font:inherit;cursor:pointer">
+            <span style="{{togTrack}}width:40px;height:24px;border-radius:999px;position:relative;transition:background-color 200ms"><span style="{{togKnob}}position:absolute;top:3px;width:18px;height:18px;border-radius:999px;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left 200ms cubic-bezier(.2,0,0,1)"></span></span>Destacada en la app
+          </button>
+        </div>
+      </section>
+
+      <section class="sec">
+        <span class="lbl">Campos</span>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">
+          <label class="col"><span style="font-size:13px;font-weight:600">Buscar</span><input class="f" placeholder="Nombre, código o documento"></label>
+          <label class="col"><span style="font-size:13px;font-weight:600">Con foco</span><input class="f fo" value="Quimpac"></label>
+          <label class="col"><span style="font-size:13px;font-weight:600">Cantidad</span><input class="f er" value="0"><span style="font-size:12px;color:var(--danger)">Debe ser mayor a 0</span></label>
+          <label class="col"><span style="font-size:13px;font-weight:600">Almacén <span style="color:var(--muted);font-weight:400">(solo lectura)</span></span><input class="f" value="Almacén principal" disabled style="background:var(--sunk);color:var(--muted)"></label>
+          <label class="col"><span style="font-size:13px;font-weight:600">Estado</span><select class="f"><option>Todos los estados</option><option>Abierto</option><option>Enviado a facturación</option></select></label>
+          <label class="col"><span style="font-size:13px;font-weight:600">Fecha</span><input class="f" type="date" value="2026-12-20"></label>
+        </div>
+        <div class="col" style="position:relative">
+          <span style="font-size:13px;font-weight:600">Vendedor</span>
+          <input class="f fo" value="mez">
+          <div role="listbox" style="border:1px solid var(--hair);border-radius:10px;background:var(--raise);box-shadow:var(--shadow);padding:6px;display:flex;flex-direction:column;gap:2px">
+            <div role="option" style="padding:8px 10px;border-radius:8px;background:var(--wash);color:var(--aink);font-weight:600;display:flex;justify-content:space-between"><span>317 · MEZA CONZA GRACIELA</span><span style="font-weight:400;font-size:12px;color:var(--muted)">Minorista</span></div>
+            <div role="option" style="padding:8px 10px;border-radius:8px;display:flex;justify-content:space-between"><span>315 · BARRIOS MEZA MARILIA</span><span style="font-size:12px;color:var(--muted)">Mayorista</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec">
+        <span class="lbl">Estados, avisos y destaque</span>
+        <div class="row">
+          <span class="chip" style="color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)"><span class="dot"></span>Enviado a facturación</span>
+          <span class="chip" style="color:var(--info);background:color-mix(in srgb,var(--info) 14%,transparent)"><span class="dot"></span>Abierto</span>
+          <span class="chip" style="color:var(--aink);background:var(--wash)"><span class="dot"></span>En ruta</span>
+          <span class="chip" style="color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)"><span class="dot"></span>Pendiente</span>
+          <span class="chip" style="color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,transparent)"><span class="dot"></span>Rechazado</span>
+          <span class="chip" style="color:var(--neutral);background:color-mix(in srgb,var(--neutral) 12%,transparent)"><span class="dot"></span>Anulado</span>
+        </div>
+        <div class="row">
+          <span class="chip" style="color:var(--sec);background:var(--secwash)">★ Destacada</span>
+          <span class="chip" style="color:var(--sec);background:var(--secwash)">Nuevo</span>
+          <span class="chip num" style="background:var(--act);color:var(--onact);height:20px;padding:0 7px">38</span>
+          <span style="font-size:13px;color:var(--muted)">El magenta solo marca lo que merece mirarse primero.</span>
+        </div>
+        <div class="col" style="gap:10px">
+          <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--warn) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--warn) 30%,transparent)">
+            <span style="color:var(--warn);font-weight:700">!</span><div class="col" style="gap:4px;flex:1"><strong style="font-weight:600">Hay 3 borradores cuya fecha de inicio ya pasó</strong><span style="color:var(--muted)">Publícalos o ajusta su vigencia.</span></div><button class="b s sm">Revisar</button>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:10px;background:color-mix(in srgb,var(--danger) 10%,var(--surface));border:1px solid color-mix(in srgb,var(--danger) 30%,transparent)">
+            <span style="color:var(--danger);font-weight:700">×</span><span style="flex:1">No se pudo guardar: el stock actual no alcanza.</span><button class="b g sm" style="color:var(--danger)">Reintentar</button>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:10px;background:var(--wash);border:1px solid var(--soft)">
+            <span style="color:var(--aink);font-weight:700">i</span><span style="flex:1">Los adelantos vencen solos por la noche si el ERP no los cubre.</span>
+          </div>
+        </div>
+        <div class="row">
+          <div role="status" style="display:inline-flex;gap:12px;align-items:center;background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;box-shadow:var(--shadow)"><span style="width:8px;height:8px;border-radius:999px;background:#6FCF97"></span>Cliente actualizado<button class="b sm" style="height:26px;padding:0 8px;background:transparent;color:inherit;opacity:.8">Deshacer</button></div>
+          <span style="position:relative;display:inline-flex;flex-direction:column;align-items:center;gap:6px"><span style="background:var(--ink);color:var(--bg);font-size:12px;padding:6px 10px;border-radius:8px">Ya se aplicó en pedidos de este canal</span><span style="font-size:12px;color:var(--muted)">Tooltip</span></span>
+        </div>
+      </section>
+
+      <section class="sec">
+        <span class="lbl">Datos</span>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+          <div style="border:1px solid var(--hair);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px"><span class="lbl">Venta neta</span><span class="num" style="font-size:24px;font-weight:700">S/ 108,921</span><span style="font-size:12px;color:var(--ok);font-weight:600">▲ 8.4 % vs. sábado</span></div>
+          <div style="border:1px solid var(--hair);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:4px;box-shadow:inset 3px 0 0 var(--sec)"><span class="lbl">Sin vendedor</span><span class="num" style="font-size:24px;font-weight:700;color:var(--sec)">4</span><span style="font-size:12px;color:var(--muted)">clientes activos</span></div>
+          <div style="border:1px solid var(--hair);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px"><span class="lbl">Visitados</span><span class="num" style="font-size:24px;font-weight:700">62.4 %</span><div style="height:6px;border-radius:999px;background:var(--sunk);overflow:hidden"><div style="width:62.4%;height:100%;background:var(--act);border-radius:999px"></div></div></div>
+        </div>
+        <div style="border:1px solid var(--hair);border-radius:12px;overflow-x:auto">
+          <table class="t">
+            <thead><tr><th scope="col" style="width:46%">Cliente</th><th scope="col" style="width:24%">Estado</th><th scope="col" style="width:30%;text-align:right">Neto</th></tr></thead>
+            <tbody>
+              <tr><td><div class="col" style="gap:2px"><span style="font-weight:600">GUTIERREZ ROSAS OBDULIA</span><span class="num" style="font-size:12px;color:var(--muted)">0000006287 · 20/12 17:09</span></div></td><td><span class="chip" style="color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)">Enviado</span></td><td class="num" style="text-align:right">S/ 75.90</td></tr>
+              <tr><td><div class="col" style="gap:2px"><span style="font-weight:600">BENITO APAZA GUILLERMO</span><span class="num" style="font-size:12px;color:var(--muted)">0000020510 · 20/12 16:51</span></div></td><td><span class="chip" style="color:var(--info);background:color-mix(in srgb,var(--info) 14%,transparent)">Abierto</span></td><td class="num" style="text-align:right">S/ 1,042.21</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="row" style="justify-content:space-between"><span class="num" style="font-size:13px;color:var(--muted)">1–20 de 13,118</span><div class="row" style="gap:6px"><button class="b s sm">Anterior</button><button class="b sm" style="width:32px;padding:0;justify-content:center;background:var(--wash);color:var(--aink);border-color:var(--act)">1</button><button class="b s sm" style="width:32px;padding:0;justify-content:center">2</button><button class="b s sm">Siguiente</button></div></div>
+      </section>
+
+      <section class="sec">
+        <span class="lbl">Cargando, vacío y error</span>
+        <div class="col" style="gap:10px"><div class="sk" style="height:14px;width:40%"></div><div class="sk" style="height:36px"></div><div class="sk" style="height:36px"></div><div class="sk" style="height:36px;width:85%"></div></div>
+        <div style="border:1px dashed var(--div);border-radius:12px;padding:24px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.8" aria-hidden="true"><path d="M3 7h18M6 7v12a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7M9 7V4h6v3"/></svg>
+          <strong style="font-weight:600">No hay adelantos vigentes</strong><span style="color:var(--muted);font-size:13px">Los que creas hoy aparecerán aquí hasta que el ERP los cubra.</span><button class="b p sm">Nuevo adelanto</button>
+        </div>
+        <div class="row" style="justify-content:space-between;padding:12px 14px;border-radius:10px;background:var(--sunk)"><span>No pudimos cargar los pedidos.</span><button class="b s sm">Reintentar</button></div>
+      </section>
+
+      <section class="sec" style="grid-column:1 / -1">
+        <span class="lbl">Modal y menú</span>
+        <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;background:var(--scrim);border-radius:12px;padding:32px">
+          <div role="dialog" aria-label="Editar promoción" style="flex:1 1 460px;max-width:560px;background:var(--surface);border:1px solid var(--hair);border-radius:14px;box-shadow:var(--shadow);display:flex;flex-direction:column;max-height:420px">
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--hair)"><div class="col" style="gap:2px"><strong style="font-size:16px;font-weight:700">Editar promoción</strong><span style="font-size:13px;color:var(--muted)">PROMO-R59V · Lavavajilla x 1L (dic)</span></div><button class="b g ic sm" aria-label="Cerrar" style="width:32px">✕</button></div>
+            <div style="padding:20px;display:flex;flex-direction:column;gap:16px;overflow:auto">
+              <div style="padding:10px 12px;border-radius:10px;background:var(--wash);color:var(--ink);font-size:13px">Ya se aplicó en 3 pedidos: solo se pueden cambiar el nombre, la fecha de fin, la prioridad, si es destacada y agregar canales.</div>
+              <label class="col"><span style="font-size:13px;font-weight:600">Nombre</span><input class="f" value="Lavavajilla x 1L (dic)"></label>
+              <div class="col"><span style="font-size:13px;font-weight:600">Canales</span><div class="row" style="gap:8px"><span class="chip" style="height:32px;padding:0 12px;background:var(--wash);color:var(--aink);border:1px solid var(--act)">Minorista · bloqueado</span><span class="chip" style="height:32px;padding:0 12px;border:1px solid var(--div);color:var(--ink)">Mayorista</span><span class="chip" style="height:32px;padding:0 12px;border:1px solid var(--div);color:var(--ink)">Zona de Viaje</span></div></div>
+            </div>
+            <div style="display:flex;justify-content:flex-end;gap:10px;padding:14px 20px;border-top:1px solid var(--hair)"><button class="b s">Cancelar</button><button class="b p">Guardar cambios</button></div>
+          </div>
+          <div role="menu" style="flex:0 0 240px;background:var(--raise);border:1px solid var(--hair);border-radius:12px;box-shadow:var(--shadow);padding:6px;display:flex;flex-direction:column;gap:2px">
+            <button role="menuitem" class="b g sm" style="justify-content:flex-start;color:var(--ink)">Ver detalle</button>
+            <button role="menuitem" class="b g sm" style="justify-content:flex-start;color:var(--ink)">Duplicar</button>
+            <button role="menuitem" class="b g sm" style="justify-content:flex-start;color:var(--ink)">Exportar a Excel</button>
+            <span style="height:1px;background:var(--hair);margin:4px 0"></span>
+            <button role="menuitem" class="b g sm" style="justify-content:flex-start;color:var(--danger)">Desactivar</button>
+          </div>
+          <div class="col" style="flex:1 1 220px;color:#FFFFFF;gap:6px;font-size:13px">
+            <strong style="font-size:14px">Siempre igual</strong>
+            <span style="opacity:.85">Cabecera y pie fijos, el cuerpo hace scroll.</span>
+            <span style="opacity:.85">Alto máximo: la ventana menos 48 px.</span>
+            <span style="opacity:.85">Entra con fundido y 8 px de subida en 200 ms.</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" style="grid-column:1 / -1">
+        <span class="lbl">Menú lateral y marca</span>
+        <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+          <nav aria-label="Menú de ejemplo" style="flex:0 0 240px;background:var(--surface);border:1px solid var(--hair);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px">
+            <a href="#" style="display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;border-radius:10px;color:var(--muted);text-decoration:none">Inicio</a>
+            <a href="#" style="display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;border-radius:10px;background:var(--wash);color:var(--aink);font-weight:600;text-decoration:none;box-shadow:inset 3px 0 0 var(--act)">Clientes<span class="chip num" style="margin-left:auto;background:var(--act);color:var(--onact);height:20px;padding:0 7px">38</span></a>
+            <a href="#" style="display:flex;align-items:center;gap:10px;height:34px;padding:0 12px 0 34px;border-radius:10px;color:var(--aink);font-weight:600;font-size:13px;text-decoration:none">Listado</a>
+            <a href="#" style="display:flex;align-items:center;gap:10px;height:34px;padding:0 12px 0 34px;border-radius:10px;color:var(--muted);font-size:13px;text-decoration:none">Aprobaciones</a>
+            <a href="#" style="display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;border-radius:10px;color:var(--ink);background:var(--sunk);text-decoration:none">Ventas <span style="margin-left:auto;font-size:12px;color:var(--muted)">hover</span></a>
+            <a href="#" style="display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;border-radius:10px;color:var(--muted);text-decoration:none">Promociones</a>
+          </nav>
+          <div style="flex:0 0 72px;background:var(--surface);border:1px solid var(--hair);border-radius:12px;padding:12px 0;display:flex;flex-direction:column;align-items:center;gap:10px">
+            <img src="/_blob/155ad9cd1b33ed3cdc865f88fcfac1d4" alt="Hispánica" style="width:32px">
+            <span style="width:40px;height:40px;border-radius:10px;background:var(--wash);box-shadow:inset 3px 0 0 var(--act)"></span>
+            <span style="width:40px;height:40px;border-radius:10px;background:var(--sunk)"></span>
+            <span style="font-size:11px;color:var(--muted)">Contraído</span>
+          </div>
+          <div class="col" style="flex:1 1 300px;gap:12px">
+            <span style="color:var(--muted)">Barra grafito en los dos temas: el logo siempre se ve con sus colores. Menú claro con la selección del color de acción. Contraído (solo iconos y la marca) cuando el contenido mide menos de 1100 px.</span>
+            <div style="display:flex;border-radius:10px;overflow:hidden;height:28px"><sc-for list="{{chartStrip}}" as="cs" hint-placeholder-count="6"><div style="{{cs.st}}"></div></sc-for></div>
+            <span style="font-size:12px;color:var(--muted)">{{chartText}}</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2760}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { pal:'G', dark:false, seg:'Activos', chips:{ 'Minorista':true, 'Mayorista':false, 'Zona de Viaje':true, 'Televentas':false }, tab:'Resumen', chk:true, rad:1, tog:true }; }
+  renderVals() {
+
+    const d = this.state.dark;
+    const T = d ? {
+      bg:'#111015', surface:'#19181F', sunk:'#211F28', raise:'#24222B', ink:'#EDECF2', muted:'#A6A2B8', faint:'#2A2832', hair:'#2B2933', div:'#3A3744',
+      act:'#5B52D6', acthover:'#6C64E0', actpress:'#4A42C2', onact:'#FFFFFF', aink:'#A9A4F7', wash:'#25233B', soft:'#312E55',
+      sec:'#F07AB3', secwash:'#3A1F2E',
+      ok:'#6FCF97', warn:'#F5B455', danger:'#F97066', info:'#8DB4E8', neutral:'#C9C5CD', dangerSolid:'#D92D20',
+      scrim:'rgba(0,0,0,.6)', shadow:'0 12px 32px rgba(0,0,0,.5)'
+    } : {
+      bg:'#F6F6F8', surface:'#FFFFFF', sunk:'#F2F2F5', raise:'#FFFFFF', ink:'#1B1A21', muted:'#615D73', faint:'#EDECF1', hair:'#E5E4EB', div:'#D2D0DA',
+      act:'#4338A8', acthover:'#372D92', actpress:'#2E2680', onact:'#FFFFFF', aink:'#3F35A0', wash:'#EEEDFB', soft:'#DDDAF7',
+      sec:'#B8236F', secwash:'#FBEAF2',
+      ok:'#17603B', warn:'#8A4B00', danger:'#B42318', info:'#1F4F8A', neutral:'#4B4750', dangerSolid:'#B42318',
+      scrim:'rgba(23,22,28,.66)', shadow:'0 12px 32px rgba(27,26,33,.18)'
+    };
+    if (this.state.pal === 'H') Object.assign(T, d ? {
+      act:'#C4470F', acthover:'#D1531E', actpress:'#A83C0C', aink:'#FF9A6B', wash:'#2E1D16', soft:'#45281B', sec:'#FF7A85', secwash:'#3A1C22'
+    } : {
+      act:'#C4470F', acthover:'#A83C0C', actpress:'#8F330A', aink:'#A8360D', wash:'#FDEFE7', soft:'#F9D9C6', sec:'#C8283F', secwash:'#FBE7EA'
+    });
+    T.top = '#17161C'; T.topink = '#EDECF2'; T.topmuted = '#A6A2B8'; T.topline = '#2B2933';
+    const vars = Object.keys(T).map((k) => '--' + k + ':' + T[k] + ';').join('');
+
+    const s = this.state;
+    const segs = ['Activos','Inactivos','Todos'].map((l) => ({ label:l, pick:() => this.setState({ seg:l }),
+      style: l === s.seg ? 'background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12);' : 'background:transparent;color:var(--muted);' }));
+    const chips = Object.keys(s.chips).map((l) => ({ label:(s.chips[l] ? '✓ ' : '') + l,
+      toggle:() => this.setState({ chips: Object.assign({}, s.chips, { [l]: !s.chips[l] }) }),
+      style: s.chips[l] ? 'background:var(--wash);color:var(--aink);border-color:var(--act);' : 'background:var(--surface);color:var(--ink);border-color:var(--div);' }));
+    const tabs = ['Resumen','Liquidación','Marcas','Sugerido de compra'].map((l) => ({ label:l, pick:() => this.setState({ tab:l }),
+      style: l === s.tab ? 'color:var(--ink);box-shadow:inset 0 -2px 0 var(--act);' : 'color:var(--muted);' }));
+    return {
+      vars, segs, chips, tabs,
+      lightCls: d ? 's' : 'p', darkCls: d ? 'p' : 's',
+      gCls: s.pal === 'G' ? 'p' : 's', hCls: s.pal === 'H' ? 'p' : 's',
+      toG: () => this.setState({ pal:'G' }), toH: () => this.setState({ pal:'H' }),
+      title: s.pal === 'G' ? 'Índigo + Magenta + Grafito' : 'Naranja rojizo + Rojo + Grafito',
+      sub: s.pal === 'G' ? 'Índigo para actuar y seleccionar, magenta solo para destacar, grafito en la barra para que el logo luzca con sus colores.'
+                         : 'Naranja rojizo del logo para actuar y seleccionar, rojo para destacar, grafito en la barra. Más cálido y cercano al logo.',
+      chartStrip: s.pal === 'G' ? ['#4338A8','#B8236F','#EB6F2B','#2F9E5B','#0E8C9B','#8E8A9C'].map((c) => ({ st: 'flex:1;background:' + c + ';' }))
+                                : ['#C4470F','#3B3170','#E9A23B','#2F9E5B','#0E8C9B','#8E8A9C'].map((c) => ({ st: 'flex:1;background:' + c + ';' })),
+      chartText: s.pal === 'G' ? 'Series: índigo, magenta, naranja, verde, petróleo y gris para "Otros".' : 'Series: naranja rojizo, índigo del logo, ámbar, verde, petróleo y gris para "Otros".',
+      toLight: () => this.setState({ dark:false }), toDark: () => this.setState({ dark:true }),
+      chk: s.chk, toggleChk: () => this.setState({ chk: !s.chk }),
+      rad1: s.rad === 1, rad2: s.rad === 2, pickR1: () => this.setState({ rad:1 }), pickR2: () => this.setState({ rad:2 }),
+      tog: s.tog, toggleTog: () => this.setState({ tog: !s.tog }),
+      togTrack: s.tog ? 'background:var(--act);' : 'background:var(--div);',
+      togKnob: s.tog ? 'left:19px;' : 'left:3px;',
+      hAct: T.act, hWash: T.wash, hSec: T.sec, hSurface: T.surface, hBg: T.bg
+    };
+  }
+}
+</script>
+</body>
+</html>

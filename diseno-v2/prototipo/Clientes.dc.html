@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Clientes con las tres paletas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.app *{box-sizing:border-box}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.btn{font:600 14px Inter,sans-serif;height:40px;padding:0 16px;border-radius:10px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background-color 120ms,border-color 120ms,transform 120ms}
+.btn:active{transform:translateY(1px)}
+.nav a{display:flex;align-items:center;gap:12px;height:40px;padding:0 12px;border-radius:10px;color:var(--muted);text-decoration:none;font-size:14px;font-weight:500}
+.nav a:hover{background:var(--sunk);color:var(--ink)}
+.chip{font:600 12px Inter,sans-serif;height:24px;padding:0 10px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;font-size:14px}
+.t thead th{font-size:12px;white-space:nowrap;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);text-align:left;padding:12px 16px;border-bottom:1px solid var(--div);background:var(--surface);position:sticky;top:0}
+.t td,.t tbody th{padding:12px 16px;border-bottom:1px solid var(--hair);vertical-align:middle;color:var(--ink)}
+.t tbody tr:hover td,.t tbody tr:hover th{background:var(--sunk)}
+.t tbody th{font-size:14px;color:var(--ink);background:var(--surface)}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.num{font-variant-numeric:tabular-nums}
+.input{height:40px;border:1px solid var(--div);background:var(--surface);border-radius:10px;padding:0 12px;font:400 14px Inter,sans-serif;color:var(--ink);width:100%}
+.input:focus{outline:none;border-color:var(--act);box-shadow:0 0 0 3px color-mix(in srgb,var(--act) 22%,transparent)}
+</style>
+</helmet>
+<div class="app" style="{{vars}}font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);min-height:1180px;display:flex;flex-direction:column">
+
+  <div style="display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;padding:12px 24px;background:#ECEBF0;border-bottom:1px solid #D2D0DA;font-size:13px;color:#1B1A21">
+    <strong style="font-weight:700">Prueba:</strong>
+    <div style="display:flex;gap:6px;flex-wrap:wrap" role="group" aria-label="Paleta">
+      <sc-for list="{{opts}}" as="op" hint-placeholder-count="6">
+        <button class="btn" style="{{op.style}}height:32px" onClick="{{op.pick}}">{{op.name}}</button>
+      </sc-for>
+    </div>
+    <div style="display:flex;gap:6px" role="group" aria-label="Tema">
+      <button class="btn" style="{{bLight}}height:32px" onClick="{{toLight}}">Claro</button>
+      <button class="btn" style="{{bDark}}height:32px" onClick="{{toDark}}">Oscuro</button>
+    </div>
+    <span style="color:#615D73">Achica la ventana para ver cómo se acomoda. El tablero Reporte usa las mismas paletas.</span>
+  </div>
+
+  <header style="height:56px;display:flex;align-items:center;gap:16px;padding:0 20px;background:var(--top);border-bottom:1px solid var(--topline);color:var(--topink)">
+    <sc-if value="{{whiteLogo}}" hint-placeholder-val="{{ false }}">
+      <img src="/_blob/56eaf0031d16e20eeb16386fe72ffb84" alt="Hispánica Distribuciones" style="height:28px">
+    </sc-if>
+    <sc-if value="{{colorLogo}}" hint-placeholder-val="{{ true }}">
+      <img src="/_blob/3679fef10f2d785bec070bd1ab6adbac" alt="Hispánica Distribuciones" style="height:28px">
+    </sc-if>
+    <span style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.7">Panel de control</span>
+    <div style="margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <span class="chip" style="color:var(--topwarn);background:color-mix(in srgb,var(--topwarn) 16%,transparent);height:30px">Pedidos cerrados · hasta 05:00</span>
+      <button class="btn" style="height:34px;background:transparent;color:var(--topink);border:1px solid var(--topline)">Abrir jornada</button>
+      <button class="btn" aria-label="Notificaciones" style="height:34px;width:34px;padding:0;justify-content:center;background:transparent;color:var(--topink);border:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></button>
+      <span style="width:32px;height:32px;border-radius:999px;background:var(--act);color:var(--onact);display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700">HS</span>
+    </div>
+  </header>
+
+  <div style="display:flex;flex-wrap:wrap;flex:1">
+    <nav class="nav" aria-label="Menú" style="flex:1 1 220px;max-width:240px;background:var(--surface);border-right:1px solid var(--hair);padding:16px 12px;display:flex;flex-direction:column;gap:2px">
+      <a href="#">Inicio</a>
+      <a href="#" style="background:var(--wash);color:var(--aink);font-weight:600;box-shadow:inset 3px 0 0 var(--act)">Clientes <span class="chip" style="margin-left:auto;background:var(--act);color:var(--onact);height:20px">38</span></a>
+      <a href="#" style="padding-left:36px;font-size:13px;color:var(--aink);font-weight:600">Listado</a>
+      <a href="#" style="padding-left:36px;font-size:13px">Aprobaciones</a>
+      <a href="#" style="padding-left:36px;font-size:13px">Asignaciones</a>
+      <a href="#">Ventas</a>
+      <a href="#">Promociones</a>
+      <a href="#">Reparto y facturación</a>
+      <a href="#">Administración</a>
+    </nav>
+
+    <main style="flex:999 1 560px;min-width:0;padding:32px;display:flex;flex-direction:column;gap:24px">
+      <div style="display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-end">
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <span class="lbl">Clientes</span>
+          <h1 style="margin:0;font-size:28px;font-weight:700;letter-spacing:-0.01em">Clientes</h1>
+          <span style="font-size:14px;color:var(--muted)">11,383 clientes · Pedidos de diciembre 2026: 30/11/2026 – 03/01/2027</span>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn" style="background:var(--surface);color:var(--ink);border:1px solid var(--div)">Exportar</button>
+          <button class="btn" style="background:var(--act);color:var(--onact);border:0">Nuevo cliente</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px">
+        <div style="background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:6px"><span class="lbl">Activos</span><span class="num" style="font-size:28px;font-weight:700">11,383</span><span style="font-size:13px;color:var(--muted)">en cartera</span></div>
+        <div style="background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:6px"><span class="lbl">Con pedido este mes</span><span class="num" style="font-size:28px;font-weight:700">4,812</span><span style="font-size:13px;color:var(--ok);font-weight:600">42.3 % atendidos</span></div>
+        <div style="background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:6px"><span class="lbl">Sin pedido</span><span class="num" style="font-size:28px;font-weight:700">6,571</span><span style="font-size:13px;color:var(--muted)">faltan 2 semanas</span></div>
+        <div style="background:var(--surface);border:1px solid var(--hair);border-radius:14px;padding:18px 20px;display:flex;flex-direction:column;gap:6px;box-shadow:inset 3px 0 0 var(--warn)"><span class="lbl">Sin vendedor</span><span class="num" style="font-size:28px;font-weight:700;color:var(--warn)">4</span><span style="font-size:13px;color:var(--muted)">asignar</span></div>
+      </div>
+
+      <div style="background:var(--surface);border:1px solid var(--hair);border-radius:14px;display:flex;flex-direction:column">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:16px">
+          <label style="flex:2 1 260px;display:flex;flex-direction:column;gap:6px"><span class="lbl">Buscar</span><input class="input" placeholder="Nombre, código o documento"></label>
+          <div style="flex:0 1 auto;display:flex;flex-direction:column;gap:6px"><span class="lbl">Estado</span>
+            <div style="display:flex;height:40px;border:1px solid var(--div);border-radius:10px;padding:3px;gap:3px;background:var(--sunk)" role="group" aria-label="Estado">
+              <button class="btn" style="height:32px;padding:0 12px;background:var(--surface);color:var(--ink);border:0;box-shadow:0 1px 2px color-mix(in srgb,var(--ink) 12%,transparent)">Activos</button>
+              <button class="btn" style="height:32px;padding:0 12px;background:transparent;color:var(--muted);border:0">Inactivos</button>
+              <button class="btn" style="height:32px;padding:0 12px;background:transparent;color:var(--muted);border:0">Todos</button>
+            </div>
+          </div>
+          <label style="flex:1 1 170px;display:flex;flex-direction:column;gap:6px"><span class="lbl">Este mes</span><select class="input"><option>Todos</option><option>Con pedido</option><option>Sin pedido</option></select></label>
+          <label style="flex:1 1 200px;display:flex;flex-direction:column;gap:6px"><span class="lbl">Vendedor</span><input class="input" placeholder="Escribe el nombre"></label>
+          <button class="btn" style="background:transparent;color:var(--aink);border:0;padding:0 8px">Limpiar</button>
+        </div>
+        <div style="overflow-x:auto;border-top:1px solid var(--hair)">
+          <table class="t" style="min-width:880px">
+            <thead><tr>
+              <th scope="col" style="width:26%">Cliente</th>
+              <th scope="col" style="width:13%">Documento</th>
+              <th scope="col" style="width:22%">Vendedor</th>
+              <th scope="col" style="width:12%">Este mes</th>
+              <th scope="col" style="width:11%;text-align:right">Último pedido</th>
+              <th scope="col" style="width:16%">Visita hoy</th>
+            </tr></thead>
+            <tbody>
+              <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid var(--hair);font-weight:600"><div style="display:flex;flex-direction:column;gap:2px"><span>PAUCAR DE COAQUIRA FABIANA</span><span class="num" style="font-size:12px;font-weight:400;color:var(--muted)">0000006287 · Calle Tacna 116, Miraflores</span></div></th><td class="num">10293938348</td><td>327 · CUBA UCHUQUICANA MABEL</td><td><span class="chip" style="color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)">Con pedido</span></td><td class="num" style="text-align:right">14/12/2026</td><td><span class="chip" style="color:var(--info);background:color-mix(in srgb,var(--info) 14%,transparent)">Pendiente de visitar</span></td></tr>
+              <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid var(--hair);font-weight:600"><div style="display:flex;flex-direction:column;gap:2px"><span>VILCA RITA</span><span class="num" style="font-size:12px;font-weight:400;color:var(--muted)">0000020510 · Asoc. Villa Chachani C2-10</span></div></th><td class="num">29658393</td><td>310 · CARRILLO CRUZ AMALIA</td><td><span class="chip" style="color:var(--neutral);background:color-mix(in srgb,var(--neutral) 12%,transparent)">Sin pedido</span></td><td class="num" style="text-align:right">28/10/2026</td><td><span class="chip" style="color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)">Atendido</span></td></tr>
+              <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid var(--hair);font-weight:600"><div style="display:flex;flex-direction:column;gap:2px"><span>105 EMERGENCIAS Y SOLUCIONES</span><span class="num" style="font-size:12px;font-weight:400;color:var(--muted)">0000015035 · Calle Camaná 105</span></div></th><td class="num">20601455375</td><td>316 · CERVANTES MAQUITO RENATO</td><td><span class="chip" style="color:var(--neutral);background:color-mix(in srgb,var(--neutral) 12%,transparent)">Sin pedido</span></td><td style="text-align:right;color:var(--muted)">—</td><td><span class="chip" style="color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)">No compró</span></td></tr>
+              <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid var(--hair);font-weight:600"><div style="display:flex;flex-direction:column;gap:2px"><span>13 MONJAS S.A.C.</span><span class="num" style="font-size:12px;font-weight:400;color:var(--muted)">0000018266 · Cal. Santa Catalina 300</span></div></th><td class="num">20605278745</td><td>328 · GUTIERREZ ANGELICA</td><td><span class="chip" style="color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)">Con pedido</span></td><td class="num" style="text-align:right">19/12/2026</td><td><span class="chip" style="color:var(--info);background:color-mix(in srgb,var(--info) 14%,transparent)">Pendiente de visitar</span></td></tr>
+              <tr><th scope="row" style="text-align:left;padding:12px 16px;border-bottom:1px solid var(--hair);font-weight:600"><div style="display:flex;flex-direction:column;gap:2px"><span>3 G IMPORTACIONES E.I.R.L.</span><span class="num" style="font-size:12px;font-weight:400;color:var(--muted)">0000017337 · Cal. Piérola 433</span></div></th><td class="num">20610316647</td><td>325 · PADILLA DIAZ YANETH</td><td><span class="chip" style="color:var(--neutral);background:color-mix(in srgb,var(--neutral) 12%,transparent)">Sin pedido</span></td><td class="num" style="text-align:right">27/11/2026</td><td><span class="chip" style="color:var(--neutral);background:color-mix(in srgb,var(--neutral) 12%,transparent)">Cerrado</span></td></tr>
+              <tr><th scope="row" style="text-align:left;padding:12px 16px;font-weight:600"><div style="display:flex;flex-direction:column;gap:2px"><span>ABADO MAMANI BLANCA ROSA</span><span class="num" style="font-size:12px;font-weight:400;color:var(--muted)">0000020497 · Feria del Altiplano, puesto 41</span></div></th><td class="num">10403012985</td><td>317 · MEZA CONZA GRACIELA</td><td><span class="chip" style="color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)">Con pedido</span></td><td class="num" style="text-align:right">30/11/2026</td><td><span class="chip" style="color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)">Atendido</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:12px 16px;border-top:1px solid var(--hair);font-size:13px;color:var(--muted)">
+          <span class="num">1–50 de 11,383</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn" style="height:32px;background:var(--surface);color:var(--muted);border:1px solid var(--div)">Anterior</button>
+            <button class="btn" style="height:32px;width:32px;padding:0;justify-content:center;background:var(--wash);color:var(--aink);border:1px solid var(--act)">1</button>
+            <button class="btn" style="height:32px;width:32px;padding:0;justify-content:center;background:var(--surface);color:var(--ink);border:1px solid var(--div)">2</button>
+            <button class="btn" style="height:32px;background:var(--surface);color:var(--ink);border:1px solid var(--div)">Siguiente</button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div role="status" style="position:fixed;right:24px;bottom:24px;display:flex;gap:12px;align-items:center;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;font-size:14px;box-shadow:0 12px 32px rgba(0,0,0,.25)">
+    <span style="width:8px;height:8px;border-radius:999px;background:var(--okSolid)"></span>Cliente actualizado
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1180}}'>
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { opt: 'G', dark: false }; }
+  renderVals() {
+    const PAL = {
+      G: { name:'G · Índigo + Magenta + Grafito',
+        l:{act:'#4338A8',onact:'#FFFFFF',aink:'#3F35A0',wash:'#EEEDFB',sec:'#B8236F',ch:['#4338A8','#B8236F','#EB6F2B','#2F9E5B','#0E8C9B','#8E8A9C']},
+        d:{act:'#5B52D6',onact:'#FFFFFF',aink:'#A9A4F7',wash:'#25233B',sec:'#F07AB3',ch:['#8E88F2','#F07AB3','#F59E5B','#5ED98A','#4FD1DC','#B6B2C4']} },
+      H: { name:'H · Naranja rojizo + Rojo + Grafito',
+        l:{act:'#C4470F',onact:'#FFFFFF',aink:'#A8360D',wash:'#FDEFE7',sec:'#C8283F',ch:['#C4470F','#3B3170','#E9A23B','#2F9E5B','#0E8C9B','#8E8A9C']},
+        d:{act:'#C4470F',onact:'#FFFFFF',aink:'#FF9A6B',wash:'#2E1D16',sec:'#FF7A85',ch:['#FF9A6B','#A9A4F7','#F2C35E','#5ED98A','#4FD1DC','#B6B2C4']} },
+      A: { name:'A · Índigo + Magenta',
+        l:{act:'#4338A8',onact:'#FFFFFF',aink:'#3F35A0',wash:'#EEEDFB',sec:'#B8236F',ch:['#4338A8','#E2207D','#EB6F2B','#2F9E5B','#0E8C9B','#C9921C']},
+        d:{act:'#5B52D6',onact:'#FFFFFF',aink:'#A9A4F7',wash:'#25233B',sec:'#F07AB3',ch:['#8E88F2','#F07AB3','#F59E5B','#5ED98A','#4FD1DC','#F2C35E']} },
+      B: { name:'B · Petróleo + Naranja',
+        l:{act:'#0F6670',onact:'#FFFFFF',aink:'#0E5F68',wash:'#E6F3F4',sec:'#C2540F',ch:['#0F6670','#EB6F2B','#4338A8','#E2207D','#2F9E5B','#C9921C']},
+        d:{act:'#167C87',onact:'#FFFFFF',aink:'#5FCAD4',wash:'#13282B',sec:'#F59E5B',ch:['#4FC3CE','#F59E5B','#A9A4F7','#F07AB3','#5ED98A','#F2C35E']} },
+      C: { name:'C · Marino + Naranja',
+        l:{act:'#1F3A8A',onact:'#FFFFFF',aink:'#1E3A8A',wash:'#EAF0FB',sec:'#C2540F',ch:['#1F3A8A','#EB6F2B','#0E8C9B','#E2207D','#2F9E5B','#7A5AE0']},
+        d:{act:'#3D63D0',onact:'#FFFFFF',aink:'#9DB6F5',wash:'#18223A',sec:'#F59E5B',ch:['#7FA2F0','#F59E5B','#4FD1DC','#F07AB3','#5ED98A','#B39CF5']} },
+      D: { name:'D · Grafito + Magenta',
+        l:{act:'#1F1D24',onact:'#FFFFFF',aink:'#B8236F',wash:'#ECEBF0',sec:'#B8236F',ch:['#3B3170','#E2207D','#EB6F2B','#2F9E5B','#0E8C9B','#8E8A9C']},
+        d:{act:'#E9E7EE',onact:'#17161C',aink:'#F07AB3',wash:'#26242D',sec:'#F07AB3',ch:['#A9A4F7','#F07AB3','#F59E5B','#5ED98A','#4FD1DC','#B6B2C4']} },
+      E: { name:'E · Rojo HDS + Grafito',
+        l:{act:'#C93217',onact:'#FFFFFF',aink:'#9E2711',wash:'#FDF0EC',sec:'#1F3A8A',ch:['#C93217','#1F3A8A','#E39B2B','#2F9E5B','#7A5AE0','#0E8C9B']},
+        d:{act:'#D6401F',onact:'#FFFFFF',aink:'#FF9783',wash:'#2E1C18',sec:'#9DB6F5',ch:['#FF8A70','#7FA2F0','#F2C35E','#5ED98A','#B39CF5','#4FD1DC']} },
+      F: { name:'F · Naranja + Índigo',
+        l:{act:'#B4500F',onact:'#FFFFFF',aink:'#9A440C',wash:'#FDF1E8',sec:'#4338A8',ch:['#B4500F','#4338A8','#E2207D','#2F9E5B','#0E8C9B','#C9921C']},
+        d:{act:'#C2540F',onact:'#FFFFFF',aink:'#F59E5B',wash:'#2D2119',sec:'#A9A4F7',ch:['#F59E5B','#A9A4F7','#F07AB3','#5ED98A','#4FD1DC','#F2C35E']} }
+    };
+    const NEU = {
+      l:{bg:'#F6F6F8',surface:'#FFFFFF',sunk:'#F2F2F5',ink:'#1B1A21',muted:'#615D73',hair:'#E5E4EB',div:'#D2D0DA',ok:'#17603B',warn:'#8A4B00',danger:'#B42318',info:'#1F4F8A',neutral:'#4B4750',okSolid:'#6FCF97',
+         stOpen:'#1F4F8A',stBill:'#17603B',stCancel:'#8E8A9C',stCounter:'#6B4FC8'},
+      d:{bg:'#111015',surface:'#19181F',sunk:'#211F28',ink:'#EDECF2',muted:'#A6A2B8',hair:'#2B2933',div:'#3A3744',ok:'#6FCF97',warn:'#F5B455',danger:'#F97066',info:'#8DB4E8',neutral:'#C9C5CD',okSolid:'#2E9E5E',
+         stOpen:'#8DB4E8',stBill:'#6FCF97',stCancel:'#77738A',stCounter:'#B39CF5'}
+    };
+    const KEYS = ['G','H','A','B','C','D','E','F'];
+    function themeVars(o, dark) {
+      const p = PAL[o][dark ? 'd' : 'l'], n = NEU[dark ? 'd' : 'l'];
+      const darkTop = dark || o === 'D' || o === 'G' || o === 'H';
+      const top = darkTop ? { top: dark ? '#19181F' : '#17161C', topink:'#EDECF2', topline:'#2B2933', topwarn:'#F5B455' } : { top:'#FFFFFF', topink:'#1B1A21', topline:'#E5E4EB', topwarn:'#8A4B00' };
+      const t = Object.assign({}, n, { act:p.act, onact:p.onact, aink:p.aink, wash:p.wash, sec:p.sec }, top);
+      p.ch.forEach((c, i) => { t['c' + (i + 1)] = c; });
+      return { vars: Object.keys(t).map((k) => '--' + k + ':' + t[k] + ';').join(''), darkTop };
+    }
+
+    const o = this.state.opt, d = this.state.dark;
+    const tv = themeVars(o, d);
+    const on = 'background:#1B1A21;color:#FFFFFF;border:1px solid #1B1A21;';
+    const off = 'background:#FFFFFF;color:#1B1A21;border:1px solid #D2D0DA;';
+    return {
+      vars: tv.vars, whiteLogo: tv.darkTop, colorLogo: !tv.darkTop,
+      opts: KEYS.map((k) => ({ name: PAL[k].name, style: k === o ? on : off, pick: () => this.setState({ opt: k }) })),
+      bLight: d ? off : on, bDark: d ? on : off,
+      toLight: () => this.setState({ dark: false }), toDark: () => this.setState({ dark: true })
+    };
+  }
+}
+</script>
+</body>
+</html>
