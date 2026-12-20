@@ -1,4 +1,9 @@
-import { DashboardPendingView, RequestCounts } from './dashboard.models';
+import {
+  DashboardHourlySalesView,
+  DashboardPendingView,
+  HourlySalesPoint,
+  RequestCounts,
+} from './dashboard.models';
 
 /**
  * Formato y armado de datos del Inicio (md 103). Funciones puras, sin
@@ -141,4 +146,111 @@ export function pendingItems(p: DashboardPendingView): PendingItem[] {
       queryParams: { tab: 'closure' },
     },
   ];
+}
+
+// ---- KPIs (§6.2) ----
+
+/** Variación en % sobre el anterior; `null` si el anterior es 0 (nunca "∞ %"). */
+export function percentChange(current: number, previous: number): number | null {
+  return previous === 0 ? null : ((current - previous) / previous) * 100;
+}
+
+/** Diferencia en puntos entre dos porcentajes; `null` si no hubo pedidos antes. */
+export function pointsChange(
+  currentPct: number,
+  previousPct: number,
+  previousOrders: number,
+): number | null {
+  return previousOrders === 0 ? null : currentPct - previousPct;
+}
+
+const PCT = new Intl.NumberFormat('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+/** `42.3` → `42.3 %`. */
+export function formatPct(value: number): string {
+  return `${PCT.format(value)} %`;
+}
+
+/** `"12:17:45"` → `"12:17"`. */
+export function hhmm(time: string): string {
+  return time.slice(0, 5);
+}
+
+// ---- Ventas por hora (§6.3) ----
+
+const DEFAULT_FROM = 7;
+const DEFAULT_TO = 20;
+
+/**
+ * Horas a dibujar: de 7:00 a 20:00, ampliado si hubo ventas antes o
+ * después (hoy o en la comparación).
+ */
+export function hourRange(hours: HourlySalesPoint[]): HourlySalesPoint[] {
+  let from = DEFAULT_FROM;
+  let to = DEFAULT_TO;
+  for (const h of hours) {
+    const sold = (h.currentNetAmount ?? 0) > 0 || h.comparisonNetAmount > 0;
+    if (!sold) continue;
+    from = Math.min(from, h.hour);
+    to = Math.max(to, h.hour);
+  }
+  return hours.filter((h) => h.hour >= from && h.hour <= to).sort((a, b) => a.hour - b.hour);
+}
+
+/** Frase bajo la curva: un texto con una parte en negrita. */
+export interface HourlyPhrase {
+  icon: 'trending_up' | 'trending_down' | 'schedule';
+  tone: 'info' | 'danger' | 'neutral';
+  before: string;
+  strong: string;
+  after: string;
+}
+
+/**
+ * Compara hoy contra el mismo día de la semana pasada a la misma hora
+ * (la última con dato de hoy), o el cierre del día si la fecha ya pasó.
+ * `updatedTime` es la hora "Actualizado HH:mm"; `comparisonLabel`,
+ * "sábado 12/12".
+ */
+export function hourlyPhrase(
+  view: DashboardHourlySalesView,
+  updatedTime: string,
+  comparisonLabel: string,
+  money: (v: number) => string,
+): HourlyPhrase {
+  const withData = view.hours.filter((h) => h.currentCumulativeNetAmount != null);
+  const last = withData.at(-1);
+  const current = last?.currentCumulativeNetAmount ?? 0;
+
+  if (view.currentHour == null) {
+    const prevTotal = view.hours.at(-1)?.comparisonCumulativeNetAmount ?? 0;
+    const diff = current - prevTotal;
+    return {
+      icon: diff >= 0 ? 'trending_up' : 'trending_down',
+      tone: diff >= 0 ? 'info' : 'danger',
+      before: 'El día cerró en ',
+      strong: money(current),
+      after: `, ${money(Math.abs(diff))} ${diff >= 0 ? 'arriba' : 'abajo'} del ${comparisonLabel}.`,
+    };
+  }
+
+  if (current <= 0) {
+    const at = view.hours.find((h) => h.hour === view.currentHour);
+    return {
+      icon: 'schedule',
+      tone: 'neutral',
+      before: `Aún no hay ventas hoy. El ${comparisonLabel} a esta hora iban `,
+      strong: money(at?.comparisonCumulativeNetAmount ?? 0),
+      after: '.',
+    };
+  }
+
+  const diff = current - (last?.comparisonCumulativeNetAmount ?? 0);
+  return {
+    icon: diff >= 0 ? 'trending_up' : 'trending_down',
+    tone: diff >= 0 ? 'info' : 'danger',
+    before: `A las ${updatedTime} van `,
+    strong: money(current),
+    after: `, ${money(Math.abs(diff))} ${diff >= 0 ? 'arriba' : 'abajo'} del ${comparisonLabel} a la misma hora.`,
+  };
 }

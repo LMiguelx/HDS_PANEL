@@ -5,7 +5,13 @@ import { UiButton } from '../../../../shared/ui/button/button';
 import { UiEmpty } from '../../../../shared/ui/empty/empty';
 import { UiField } from '../../../../shared/ui/field/field';
 import { UiTabItem, UiTabs } from '../../../../shared/ui/tabs/tabs';
-import { timeText, todayIso, weekdayDateText } from '../../../../shared/utils/date';
+import {
+  timeText,
+  todayIso,
+  weekdayDateText,
+  weekdayShortDateText,
+} from '../../../../shared/utils/date';
+import { hhmm } from '../../domain/dashboard.format';
 import { DeliveryHomePage } from '../../../delivery/delivery-home';
 import { LogisticsHomePage } from '../../../logistics';
 import { DashboardStore } from '../../data-access/dashboard.store';
@@ -96,7 +102,15 @@ export class HomePage {
   protected readonly canSeeOrders = computed(() =>
     this.auth.hasAny('order.view_all', 'order.create', 'order.manage'),
   );
-  protected readonly dateLine = computed(() => weekdayDateText(this.store.date()));
+  /** "sábado 19/12/2026 · comparado con el sábado 12/12 hasta las 12:17" (md 103 §6.2). */
+  protected readonly dateLine = computed(() => {
+    const day = weekdayDateText(this.store.date());
+    const sales = this.store.sales.state().data;
+    if (!sales || sales.date !== this.store.date()) return day;
+    const cmp = sales.comparison;
+    const until = cmp.comparedUntil ? ` hasta las ${hhmm(cmp.comparedUntil)}` : '';
+    return `${day} · comparado con el ${weekdayShortDateText(cmp.date)}${until}`;
+  });
   protected readonly updatedText = computed(() => {
     const at = this.store.updatedAt();
     return at ? timeText(at) : null;

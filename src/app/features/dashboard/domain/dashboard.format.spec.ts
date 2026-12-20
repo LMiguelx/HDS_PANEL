@@ -1,5 +1,12 @@
-import { DashboardPendingView } from './dashboard.models';
-import { formatInt, pendingItems } from './dashboard.format';
+import { DashboardHourlySalesView, DashboardPendingView } from './dashboard.models';
+import {
+  formatInt,
+  hourRange,
+  hourlyPhrase,
+  pendingItems,
+  percentChange,
+  pointsChange,
+} from './dashboard.format';
 
 const zero: DashboardPendingView = {
   creationRequests: { pending: 0, readyToApprove: 0 },
@@ -60,5 +67,76 @@ describe('pendingItems', () => {
 describe('formatInt', () => {
   it('separa miles con coma', () => {
     expect(formatInt(1234567)).toBe('1,234,567');
+  });
+});
+
+describe('variaciones de KPIs', () => {
+  it('porcentaje sobre el anterior, null si el anterior es 0', () => {
+    expect(percentChange(501, 463)).toBeCloseTo(8.207, 2);
+    expect(percentChange(5, 0)).toBeNull();
+  });
+  it('puntos entre porcentajes, null sin pedidos antes', () => {
+    expect(pointsChange(45.5, 42.3, 463)).toBeCloseTo(3.2, 5);
+    expect(pointsChange(45.5, 0, 0)).toBeNull();
+  });
+});
+
+function view(current: (number | null)[], comparison: number[], currentHour: number | null): DashboardHourlySalesView {
+  return {
+    date: '2026-12-19',
+    comparisonDate: '2026-12-12',
+    currentHour,
+    hours: Array.from({ length: 24 }, (_, hour) => ({
+      hour,
+      currentNetAmount: current[hour] ?? (currentHour != null && hour > currentHour ? null : 0),
+      currentCumulativeNetAmount: current[hour] === undefined ? (currentHour != null && hour > currentHour ? null : 0) : current[hour],
+      comparisonNetAmount: comparison[hour] ?? 0,
+      comparisonCumulativeNetAmount: comparison[hour] ?? 0,
+    })),
+  };
+}
+const soles = (v: number) => `S/ ${v}`;
+
+describe('hourRange', () => {
+  it('de 7 a 20 por defecto', () => {
+    const r = hourRange(view([], [], null).hours);
+    expect([r[0].hour, r.at(-1)!.hour]).toEqual([7, 20]);
+  });
+  it('se amplía si hubo ventas fuera del rango', () => {
+    const cmp: number[] = [];
+    cmp[6] = 100;
+    cmp[21] = 50;
+    const r = hourRange(view([], cmp, null).hours);
+    expect([r[0].hour, r.at(-1)!.hour]).toEqual([6, 21]);
+  });
+});
+
+describe('hourlyPhrase', () => {
+  it('hoy, arriba de la semana pasada a la misma hora', () => {
+    const cur: (number | null)[] = [];
+    cur[12] = 86400;
+    const cmp: number[] = [];
+    cmp[12] = 79900;
+    const p = hourlyPhrase(view(cur, cmp, 12), '12:17', 'sábado 12/12', soles);
+    expect(p.icon).toBe('trending_up');
+    expect(p.before + p.strong + p.after).toBe(
+      'A las 12:17 van S/ 86400, S/ 6500 arriba del sábado 12/12 a la misma hora.',
+    );
+  });
+  it('hoy sin ventas', () => {
+    const cmp: number[] = [];
+    cmp[7] = 1800;
+    const p = hourlyPhrase(view([], cmp, 7), '07:42', 'sábado 12/12', soles);
+    expect(p.icon).toBe('schedule');
+    expect(p.before + p.strong + p.after).toBe('Aún no hay ventas hoy. El sábado 12/12 a esta hora iban S/ 1800.');
+  });
+  it('día pasado: cierre contra el total de la comparación', () => {
+    const cur: (number | null)[] = [];
+    cur[23] = 100000;
+    const cmp: number[] = [];
+    cmp[23] = 112410;
+    const p = hourlyPhrase(view(cur, cmp, null), '18:00', 'sábado 12/12', soles);
+    expect(p.icon).toBe('trending_down');
+    expect(p.before + p.strong + p.after).toBe('El día cerró en S/ 100000, S/ 12410 abajo del sábado 12/12.');
   });
 });
