@@ -90,8 +90,8 @@ let nextId = 0;
         width: 22px;
         height: 22px;
         border-radius: 50%;
-        background: light-dark(#ffffff, #0f0e0d);
-        box-shadow: 0 1px 3px light-dark(rgba(32, 30, 29, 0.35), rgba(0, 0, 0, 0.5));
+        background: var(--surface);
+        box-shadow: 0 1px 3px var(--scrim);
         transition: transform var(--dur-fast) var(--ease-standard);
       }
       .ui-toggle-track.on .ui-toggle-knob {

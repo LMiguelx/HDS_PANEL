@@ -137,8 +137,8 @@ export type FetchFn<T = any> = (page: number, size: number) => Observable<PageRe
       .sk-cell {
         flex: 1 1 0;
         height: 14px;
-        border-radius: var(--radius-sm, 8px);
-        background: var(--mat-sys-surface-container-highest, rgba(0, 0, 0, 0.08));
+        border-radius: var(--radius-sm);
+        background: var(--faint);
         animation: sk-pulse 1.4s ease-in-out infinite;
       }
       .sk-cell.sk-narrow {

@@ -1,4 +1,4 @@
-﻿// Layout
+// Layout
 .flex            { display: flex; }
 .flex-col        { display: flex; flex-direction: column; }
 .items-center    { align-items: center; }
@@ -27,12 +27,15 @@
 
 // Card sencilla sobre superficie
 .card {
-  background: var(--mat-sys-surface-container);
-  color: var(--mat-sys-on-surface);
+  background: var(--surface);
+  color: var(--ink);
   border-radius: var(--radius-md);
   padding: var(--sp-4);
   box-shadow: var(--shadow-card);
 }
 
 // Texto secundario
-.muted { color: var(--mat-sys-on-surface-variant); }
+.muted { color: var(--ink-muted); }
+
+// Cifras alineadas (montos, cantidades, fechas) — DESIGN.md §6
+.tnum { font-variant-numeric: var(--tnum); }

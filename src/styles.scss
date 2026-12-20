@@ -1,7 +1,8 @@
 // ============================================================================
 //  hdsapp — Punto de entrada de estilos globales
-//  Orden: material (tokens del sistema) → tipografía → tokens propios →
-//         componentes → utilidades.
+//  Orden: material (apunta a los tokens v2) → tipografía → tokens propios →
+//         componentes → utilidades. Las fuentes (Inter, Material Icons) se
+//         cargan en angular.json → styles con @fontsource.
 //  NOTA: el CSS de Leaflet se carga desde angular.json (ver THEME-SETUP.md),
 //        no aquí, para no romper el orden de @import de CSS.
 // ============================================================================
@@ -28,16 +29,31 @@ body {
 
 body {
   margin: 0;
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
-  font: var(--mat-sys-body-large);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink);
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
+  // Cifras más legibles de Inter (1 con base, 0/O distintos)
+  font-feature-settings: 'cv11', 'ss01';
 }
 
-// Foco visible siempre (accesibilidad / teclado)
+// Scrollbars finos que siguen el tema
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--divider) transparent;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+// Foco visible siempre (accesibilidad / teclado), con el halo del sistema v2.
+// Los controles que resuelven su propio foco lo sobrescriben localmente.
 :focus-visible {
-  outline: 2px solid var(--mat-sys-primary);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: var(--halo-focus);
 }
 
 // Respeta a quien pide menos movimiento

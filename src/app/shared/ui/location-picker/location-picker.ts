@@ -293,7 +293,7 @@ function resolveCssVar(name: string, fallback: string): string {
         border-radius: 50% 50% 50% 0;
         background: var(--accent);
         border: 2px solid var(--bg);
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+        box-shadow: 0 1px 4px var(--scrim);
         transform: rotate(-45deg);
       }
       /** Marcador de referencia ("Ubicación actual") — doc 83, sección 1.2:
@@ -302,7 +302,7 @@ function resolveCssVar(name: string, fallback: string): string {
         border-radius: 50%;
         background: var(--ink-muted);
         border: 2px solid var(--bg);
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+        box-shadow: 0 1px 4px var(--scrim);
         transform: none;
       }
     `,

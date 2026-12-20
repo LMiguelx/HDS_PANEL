@@ -1,21 +1,79 @@
-﻿@use '@angular/material' as mat;
-@use './theme-colors' as brand;
+@use '@angular/material' as mat;
 
 html {
   // Modo automático: sigue la preferencia del sistema operativo.
   // light-dark() dentro de los tokens resuelve claro/oscuro solo.
   color-scheme: light dark;
 
+  // Base de Material (estructura, densidad y tipografía). Las paletas
+  // integradas solo cubren los tokens que no se sobrescriben abajo.
   @include mat.theme(
     (
       color: (
-        primary: brand.$primary-palette,
-        tertiary: brand.$tertiary-palette,
-        // Ámbar Acción (acentos M3)
+        primary: mat.$violet-palette,
+        tertiary: mat.$magenta-palette,
       ),
-      typography: 'DM Sans',
+      typography: 'Inter',
       density: 0,
       // cómodo/táctil por defecto (móvil)
+    )
+  );
+
+  // Sistema de diseño v2 (DESIGN.md §4-5): los tokens de sistema de Material
+  // (--mat-sys-*) apuntan a los tokens del panel, así diálogos, tabla,
+  // paginador, campos y toast cambian de tema igual que el resto.
+  @include mat.theme-overrides(
+    (
+      primary: var(--accent),
+      on-primary: var(--on-accent),
+      primary-container: var(--accent-wash),
+      on-primary-container: var(--accent-ink),
+      secondary-container: var(--accent-wash),
+      on-secondary-container: var(--accent-ink),
+      tertiary: var(--accent-ink),
+      background: var(--bg),
+      on-background: var(--ink),
+      surface: var(--surface),
+      on-surface: var(--ink),
+      on-surface-variant: var(--ink-muted),
+      surface-container-lowest: var(--surface),
+      surface-container-low: var(--surface),
+      surface-container: var(--surface-raise),
+      surface-container-high: var(--surface-raise),
+      surface-container-highest: var(--surface-sunk),
+      outline: var(--divider),
+      outline-variant: var(--hairline),
+      error: var(--tone-danger),
+      on-error: var(--on-accent),
+      error-container: var(--tone-danger-wash),
+      on-error-container: var(--tone-danger),
+      // Toast y tooltip en grafito (DESIGN.md §5.1)
+      inverse-surface: var(--topbar-bg),
+      inverse-on-surface: var(--topbar-ink),
+      inverse-primary: var(--accent-soft),
+      scrim: var(--scrim),
+      corner-extra-small: var(--radius-sm-control),
+      corner-small: var(--radius-sm-control),
+      corner-medium: var(--radius-control),
+      corner-large: var(--radius-card),
+      corner-extra-large: var(--radius-card),
+    )
+  );
+
+  @include mat.dialog-overrides(
+    (
+      container-color: var(--surface),
+      container-shape: var(--radius-card),
+      container-elevation-shadow: var(--elev-dialog),
+    )
+  );
+
+  @include mat.snack-bar-overrides(
+    (
+      container-color: var(--topbar-bg),
+      supporting-text-color: var(--topbar-ink),
+      button-color: var(--accent-soft),
+      container-shape: var(--radius-control),
     )
   );
 }
@@ -33,11 +91,3 @@ html.theme-dark {
 .density-compact {
   @include mat.all-component-densities(-3);
 }
-
-// ---- (Opcional) ajustes finos de tokens del sistema ----
-// Descomenta y edita si quieres desviarte del resultado de la paleta.
-// html {
-//   @include mat.theme-overrides((
-//     // primary-container: #d3e4ff,
-//   ));
-// }

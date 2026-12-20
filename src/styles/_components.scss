@@ -1,4 +1,4 @@
-﻿.status-chip {
+.status-chip {
   display: inline-flex;
   align-items: center;
   gap: var(--sp-1);
@@ -113,8 +113,8 @@
   }
 }
 
-// Glifo de Material Icons (index.html carga la fuente; falta esta clase
-// base porque el snippet de Google de por sí no la trae, solo la fuente).
+// Glifo de Material Icons. La fuente viene empaquetada con
+// @fontsource/material-icons (angular.json → styles); esta es la clase base.
 .material-icons {
   font-family: 'Material Icons';
   font-weight: normal;
@@ -132,9 +132,8 @@
 
 // Velo de UiDialogService (CDK Overlay la inserta fuera de cualquier
 // componente, en <body>, así que tiene que ser una clase global — DESIGN.md
-// V4: antes no existía ninguna regla y el fondo quedaba invisible. Negro fijo
-// a propósito (no light-dark()): el velo oscurece lo que tapa en los dos
-// temas, igual que el velo nativo de @angular/cdk.
+// V4: antes no existía ninguna regla y el fondo quedaba invisible. Usa el
+// token --scrim, que oscurece lo que tapa en los dos temas.
 .ui-dialog-backdrop {
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--scrim);
 }

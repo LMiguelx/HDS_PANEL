@@ -1,173 +1,146 @@
-﻿:root {
-  // ---- Estados de negocio (mapea STATUS_COLORS del archivo 10) ----
-  // Pedido
-  --st-open: light-dark(#1e6fd6, #7fb4ff); // Abierto
-  --st-sent-to-billing: light-dark(#1a8f4c, #5ed98a); // Enviado a facturación
-  --st-counter-delivered: light-dark(#7c3aed, #c4a2ff); // Entregado en mostrador
-  --st-cancelled: light-dark(#d13b3b, #ff8a80); // Cancelado
-  --st-telesales: light-dark(#0e7490, #67e8f9); // Origen Televentas (doc 42)
-  // Planilla
-  --st-in-route: light-dark(#e07d1a, #ffb865); // En ruta
-  --st-settled: light-dark(#1a8f4c, #5ed98a); // Liquidada
-  // Comprobante de planilla
-  --st-pending: light-dark(#6b7280, #b6bcc6); // Pendiente
-  --st-delivered: light-dark(#1a8f4c, #5ed98a); // Entregado
-  --st-partial: light-dark(#e07d1a, #ffb865); // Parcial
-  --st-rejected: light-dark(#d13b3b, #ff8a80); // Rechazado
-  // Conciliación de factura
-  --st-unmatched: light-dark(#6b7280, #b6bcc6); // Sin conciliar
-  --st-matched-auto: light-dark(#1a8f4c, #5ed98a); // Conciliada (auto)
-  --st-matched-manual: light-dark(#0f8f8f, #57d4d4); // Conciliada (manual)
-  --st-mismatch: light-dark(#d13b3b, #ff8a80); // Diferencia
-  // Visita
-  --st-attended: light-dark(#1a8f4c, #5ed98a); // Atendido
-  --st-closed: light-dark(#6b7280, #b6bcc6); // Cerrado
-  --st-no-purchase: light-dark(#e07d1a, #ffb865); // No compró
-  --st-pending-visit: light-dark(#6b7280, #b6bcc6); // Pendiente de visitar (doc 42)
+// =============================================================================
+// _tokens.scss — Sistema de diseño v2 del panel HDSAPP (Hispánica Distribuciones)
+// Paleta G: Índigo (acción) + Magenta (destaque) + Grafito (barra) · Inter
+// Fuente de verdad de DESIGN.md §4. Solo variables CSS; se incluye UNA vez
+// desde styles.scss. Los componentes usan var(--x); nunca @use este archivo.
+// Cada color: light-dark(claro, oscuro). El tema lo decide color-scheme
+// (sistema por defecto; ThemeService fuerza html.theme-light / html.theme-dark).
+//
+// Compatibilidad: se conservan TODOS los nombres que ya usan las pantallas
+// (--accent, --st-*, --status-*, --fs-*, --radius-*, --map-*, --chart-series-*…).
+// Cambian sus valores; las pantallas toman la paleta nueva sin tocarse.
+// =============================================================================
 
-  // Semáforo genérico (home) — mismos valores que --st-sent-to-billing /
-  // --st-in-route / --st-cancelled, con nombre neutro para uso fuera de un
-  // dominio de negocio puntual (estado del día, salud operativa).
-  --status-ok: light-dark(#1a8f4c, #5ed98a);
-  --status-warn: light-dark(#e07d1a, #ffb865);
-  --status-danger: light-dark(#d13b3b, #ff8a80);
-
-  // ---- Espaciado (escala 4px) ----
-  --sp-1: 4px;
-  --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-5: 20px;
-  --sp-6: 24px;
-  --sp-8: 32px;
-  --sp-10: 40px;
-
-  // ---- Objetivo táctil (calle, archivo 10.8: botones ≥ 44px) ----
-  --touch-min: 44px;
-
-  // ---- Radios ----
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-pill: 999px;
-
-  // ---- Anchos de tarjeta (.card en páginas) — 3 tamaños con nombre en vez de
-  // números sueltos por archivo (formularios simples / formularios con grillas / tablas anchas) ----
-  --card-w-sm: 640px;
-  --card-w-md: 820px;
-  --card-w-lg: 920px;
-
-  // ---- Sombras suaves (encima de las de Material) ----
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.06);
-
-  // ==========================================================================
-  // Módulo de Promociones — sistema nuevo (sin Material, radio 0)
-  // Ver "Traspaso Claude Code.dc.html" sección 1. No reemplaza nada de arriba.
-  // ==========================================================================
-
-  // De esto depende light-dark(). El ThemeService lo fuerza con
-  // html.theme-light / html.theme-dark (ver _material.scss).
+:root {
   color-scheme: light dark;
 
-  /* — Superficies y tinta (sistema de diseño 2026 — ver DESIGN.md) —
-     El claro trae la paleta nueva; el oscuro se mantiene igual que antes,
-     por eso cada light-dark() cambia solo su primer valor. */
-  --bg: light-dark(#f4f3f1, #1a1918); /* lienzo de página */
-  --surface: light-dark(#ffffff, #242221); /* fondo de tarjeta, por encima del lienzo */
-  --surface-sunk: light-dark(#f7f7f6, #201e1d); /* inputs, filas alternas */
-  --ink: light-dark(#16181d, #f3f2f2);
-  --ink-muted: light-dark(#5f6672, #a09b98);
-  --divider: light-dark(#cbced4, rgba(243, 242, 242, 0.26)); /* 2px, secciones */
-  --hairline: light-dark(#dde0e4, rgba(243, 242, 242, 0.14)); /* 1px, filas */
-  --faint: light-dark(rgba(22, 24, 29, 0.05), rgba(243, 242, 242, 0.06)); /* relleno sutil */
+  // ---- 4.1 Superficies y tinta ----------------------------------------------
+  --bg: light-dark(#f6f6f8, #111015); // lienzo de la página
+  --surface: light-dark(#ffffff, #19181f); // tarjeta, tabla, diálogo
+  --surface-sunk: light-dark(#f2f2f5, #211f28); // inputs, zonas hundidas, hover de fila
+  --surface-raise: light-dark(#ffffff, #24222b); // menús y desplegables sobre una tarjeta
+  --ink: light-dark(#1b1a21, #edecf2); // texto principal
+  --ink-muted: light-dark(#615d73, #a6a2b8); // secundario, ayuda, etiquetas (≥ 4.5:1 en los dos)
+  --divider: light-dark(#d2d0da, #3a3744); // bordes de controles y cabecera de tabla
+  --hairline: light-dark(#e5e4eb, #2b2933); // bordes de tarjeta y filas
+  --faint: light-dark(#edecf1, #2a2832); // esqueletos, rellenos sutiles
+  --scrim: light-dark(rgb(23 22 28 / 56%), rgb(0 0 0 / 60%)); // velo bajo un modal
 
-  /* — Acento (una sola familia; rojo institucional) — */
-  --accent: #c93217;
-  --accent-hover: light-dark(#b32912, #ff563c);
-  --accent-press: light-dark(#8f2310, #ff9783);
-  --accent-ink: light-dark(#8f2310, #ff9783); /* acento en texto tamaño párrafo */
-  --accent-wash: light-dark(#fff6f3, rgba(201, 50, 23, 0.16));
-  --accent-soft: light-dark(#fce9e4, rgba(201, 50, 23, 0.22)); /* selección (OptionCard, chips) */
-  --on-accent: light-dark(#f3f2f2, #1a1918);
+  // ---- 4.2 Acción: índigo --------------------------------------------------
+  // Botón principal, selección, foco, pestaña y menú activos, página actual.
+  --accent: light-dark(#4338a8, #5b52d6); // blanco encima: 8.9:1 / 5.8:1
+  --accent-hover: light-dark(#372d92, #6c64e0);
+  --accent-press: light-dark(#2e2680, #4a42c2);
+  --accent-ink: light-dark(#3f35a0, #a9a4f7); // acento como TEXTO (enlaces, valores)
+  --accent-wash: light-dark(#eeedfb, #25233b); // fondo de lo seleccionado
+  --accent-soft: light-dark(#dddaf7, #312e55); // selección marcada, halo de foco
+  --on-accent: #ffffff;
+  --halo-focus: 0 0 0 3px var(--accent-soft);
 
-  /* — Éxito (para el sistema de diseño nuevo: Badge, Stepper; no reemplaza
-     los --st-* de negocio de arriba, que siguen cada uno con su matiz) — */
-  --success: light-dark(#1e7a4a, #5ed98a);
+  // ---- 4.3 Destaque: magenta -------------------------------------------------
+  // SOLO para lo que debe mirarse primero: "Destacada", "Nuevo", el KPI que pide
+  // atención, el punto de la campana. Nunca botones ni selección.
+  --highlight: light-dark(#b8236f, #f07ab3);
+  --highlight-wash: light-dark(#fbeaf2, #3a1f2e);
 
-  /* — Barra superior — fija, no cambia con el tema (como --brand-*). — */
-  --topbar-bg: #14161a;
-  --topbar-ink: #ffffff;
-  --topbar-ink-muted: rgba(255, 255, 255, 0.64);
+  // ---- 4.4 Barra superior (grafito, igual en los dos temas) -----------------
+  --topbar-bg: #17161c;
+  --topbar-ink: #edecf2;
+  --topbar-ink-muted: #a6a2b8;
+  --topbar-line: #2b2933;
+  --topbar-warn: #f5b455; // chip "Pedidos cerrados" sobre grafito
+  // Franja de marca de 3 px bajo la barra: los colores del logo.
+  --brand-stripe: linear-gradient(90deg, #e2207d 0%, #eb6f2b 40%, #fbc57f 60%, #3b3170 80%, #4fa052 100%);
 
-  /* — Radios del sistema de diseño nuevo (inputs/botones 10px, tarjetas 14px).
-     No reemplaza --radius-sm/md/lg/pill (legado, border-radius:0 en el resto
-     del panel) — son del wizard de Pedido de mostrador en adelante. — */
-  --radius-control: 10px;
-  --radius-card: 14px;
+  // ---- 4.5 Menú lateral ------------------------------------------------------
+  --sidebar-bg: var(--surface);
+  --sidebar-ink: var(--ink-muted);
+  --sidebar-hover: var(--surface-sunk);
+  --sidebar-active-bg: var(--accent-wash);
+  --sidebar-active-ink: var(--accent-ink);
+  --sidebar-active-bar: var(--accent);
 
-  /* — Marca (pantallas de entrada: login y splash) — mismo rojo
-     institucional que --accent, con un tono oscuro de acompañamiento.
-     Fijo (no light-dark()): es un fondo decorativo, no lee datos, y se
-     mantiene igual sin importar el tema. Único lugar donde se definen
-     estos tonos — toda pantalla de marca reutiliza var(--brand-gradient). */
-  --brand-start: #f0511f;
-  --brand-mid: #ae1800;
-  --brand-end: #1a1918;
-  --brand-gradient: linear-gradient(
-    160deg,
-    var(--brand-start) 0%,
-    var(--brand-mid) 55%,
-    var(--brand-end) 100%
-  );
+  // ---- 4.6 Marca (login, splash, instalador) ---------------------------------
+  // Colores del logo. Nunca en controles ni estados.
+  --brand-magenta: #e2207d;
+  --brand-orange: #eb6f2b;
+  --brand-peach: #fbc57f;
+  --brand-indigo: #3b3170;
+  --brand-green: #4fa052;
+  --brand-start: #3b3170;
+  --brand-mid: #b8236f;
+  --brand-end: #17161c;
+  --brand-gradient: linear-gradient(160deg, var(--brand-start) 0%, var(--brand-mid) 55%, var(--brand-end) 100%);
 
-  /* — Estados de promoción (nuevos; mismo patrón que --st-*) — */
-  --st-vigente: light-dark(#0d6b3f, #54d19a);
-  --st-programada: light-dark(#1d4ed8, #92b6ff);
-  --st-vencida: light-dark(#6b6663, #a09b98);
-  --st-apagada: light-dark(#8a5a00, #e0b055);
-  --st-pendiente: light-dark(#b03a00, #ffab7a);
-  --st-sin-stock: light-dark(#6b6663, #7d7979);
+  // ---- 4.7 Tonos (familia única de estados) ----------------------------------
+  // Todo estado de negocio usa UNO de estos seis tonos, como texto o borde de
+  // color, o como lavado (--tone-*-wash). Nunca texto blanco sobre un tono.
+  --tone-neutral: light-dark(#4b4750, #c9c5cd);
+  --tone-info: light-dark(#1f4f8a, #8db4e8);
+  --tone-progress: light-dark(#5b3a99, #b9a2e8);
+  --tone-ok: light-dark(#17603b, #6fcf97);
+  --tone-warn: light-dark(#8a4b00, #f5b455);
+  --tone-danger: light-dark(#b42318, #f97066);
+  --tone-neutral-wash: color-mix(in srgb, var(--tone-neutral) 12%, var(--surface));
+  --tone-info-wash: color-mix(in srgb, var(--tone-info) 13%, var(--surface));
+  --tone-progress-wash: color-mix(in srgb, var(--tone-progress) 13%, var(--surface));
+  --tone-ok-wash: color-mix(in srgb, var(--tone-ok) 13%, var(--surface));
+  --tone-warn-wash: color-mix(in srgb, var(--tone-warn) 13%, var(--surface));
+  --tone-danger-wash: color-mix(in srgb, var(--tone-danger) 13%, var(--surface));
+  --danger-solid: light-dark(#b42318, #d92d20); // fondo del botón destructivo (texto blanco)
 
-  /* — Tipografía (DM Sans 400/500/600/700 — sistema de diseño 2026) — */
-  --font-sans: 'DM Sans', system-ui, sans-serif;
-  --fs-display: 30px;
-  --lh-display: 1.12;
-  --fw-display: 800;
-  --fs-h1: 24px;
-  --lh-h1: 1.15;
-  --fw-h1: 800;
-  --fs-h2: 18px;
-  --lh-h2: 1.25;
-  --fw-h2: 800;
-  --fs-body: 15px;
-  --lh-body: 1.55;
-  --fw-body: 400;
-  --fs-dense: 14px;
-  --lh-dense: 1.45; /* tablas y matrices */
-  --fs-meta: 12px;
-  --lh-meta: 1.4; /* dato secundario, códigos */
-  --fs-label: 11px;
-  --ls-label: 0.08em; /* mayúsculas de cabecera */
-  --fs-metric: 22px;
-  --fw-metric: 800; /* saldo disponible, KPI */
-  --tnum: tabular-nums; /* font-variant-numeric en cifras */
+  // Semáforo genérico (nombres que ya usa el panel)
+  --status-ok: var(--tone-ok);
+  --status-warn: var(--tone-warn);
+  --status-danger: var(--tone-danger);
+  --success: var(--tone-ok);
 
-  /* — Bordes y elevación — */
-  --border-hair: 1px solid var(--hairline);
-  --border-rule: 2px solid var(--divider);
-  --border-focus: 2px solid var(--accent);
-  --elev-menu: 0 3px 10px light-dark(rgba(45, 43, 43, 0.16), rgba(0, 0, 0, 0.5));
-  --elev-dialog: 0 12px 32px light-dark(rgba(45, 43, 43, 0.22), rgba(0, 0, 0, 0.6));
+  // ---- 4.8 Estados de negocio → tono (DESIGN.md §7.2) ------------------------
+  // Pedido
+  --st-open: var(--tone-info); // Abierto
+  --st-sent-to-billing: var(--tone-ok); // Enviado a facturación
+  --st-counter-delivered: var(--tone-progress); // Entregado en mostrador
+  --st-cancelled: var(--tone-neutral); // Anulado (no es un error)
+  --st-telesales: var(--tone-info); // Origen televentas
+  // Planilla
+  --st-in-route: var(--tone-progress); // En ruta
+  --st-settled: var(--tone-ok); // Liquidada
+  // Comprobante de planilla
+  --st-pending: var(--tone-neutral); // Pendiente
+  --st-delivered: var(--tone-ok); // Entregado
+  --st-partial: var(--tone-warn); // Parcial
+  --st-rejected: var(--tone-danger); // Rechazado
+  // Conciliación de factura
+  --st-unmatched: var(--tone-neutral); // Sin conciliar
+  --st-matched-auto: var(--tone-ok); // Conciliada (auto)
+  --st-matched-manual: var(--tone-info); // Conciliada (manual)
+  --st-mismatch: var(--tone-danger); // Diferencia
+  // Visita
+  --st-attended: var(--tone-ok); // Atendido
+  --st-closed: var(--tone-neutral); // Cerrado
+  --st-no-purchase: var(--tone-warn); // No compró
+  --st-pending-visit: var(--tone-info); // Pendiente de visitar
+  // Promoción
+  --st-vigente: var(--tone-ok);
+  --st-programada: var(--tone-info);
+  --st-vencida: var(--tone-neutral);
+  --st-apagada: var(--tone-neutral);
+  --st-pendiente: var(--tone-warn);
+  --st-sin-stock: var(--tone-warn);
 
-  /* — Motion (definidos ahora, se implementan al cierre) — */
-  --dur-fast: 120ms; /* hover, foco, cambio de estado de un control */
-  --dur-base: 200ms; /* entrada de filas, confirmaciones */
-  --dur-slow: 320ms; /* transición entre pasos del wizard */
-  --ease-standard: cubic-bezier(0.2, 0, 0.2, 1);
-  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  // ---- 4.9 Gráficos ----------------------------------------------------------
+  // Orden fijo; el color sigue a la entidad, no a la posición.
+  --chart-series-1: light-dark(#4338a8, #8e88f2); // índigo
+  --chart-series-2: light-dark(#b8236f, #f07ab3); // magenta
+  --chart-series-3: light-dark(#d9661f, #f59e5b); // naranja del logo
+  --chart-series-4: light-dark(#2f9e5b, #5ed98a); // verde
+  --chart-series-5: light-dark(#0e8c9b, #4fd1dc); // petróleo
+  --chart-series-6: light-dark(#b8860b, #f2c35e); // ámbar
+  --chart-other: light-dark(#8e8a9c, #77738a); // "Otros", "Semana anterior", referencias
+  --chart-grid: light-dark(#e5e4eb, #2b2933);
+  --chart-axis: light-dark(#615d73, #a6a2b8);
 
-  /* — Mapa de asignaciones (doc 40) — colores de datos sobre el lienzo del
-     mapa: fijos en los dos temas (no light-dark()), igual que --brand-*. — */
+  // ---- 4.10 Mapa de asignaciones (fijos, sin tema; doc 40) -------------------
   --map-vendor-01: #2563eb;
   --map-vendor-02: #ea580c;
   --map-vendor-03: #16a34a;
@@ -193,21 +166,112 @@
   --map-vendor-23: #d97706;
   --map-vendor-24: #475569;
   --map-vendor-25: #e11d48;
-  --map-vendor-none: #9ca3af; // mapColor = null
+  --map-vendor-none: #9ca3af;
   --map-status-pending: #94a3b8;
   --map-status-ordered: #15803d;
   --map-status-no-order: #ea580c;
   --map-status-closed: #475569;
-  --map-status-idle: #cbd5e1; // vista global: sin actividad hoy
-  --map-off-plan: #6d28d9; // contorno de "fuera de plan"
+  --map-status-idle: #cbd5e1;
+  --map-off-plan: #6d28d9;
 
-  /* — Series de gráficos (doc 93) — paleta categórica para shared/ui/line-chart.
-     A diferencia del mapa (fijo), cada serie trae su variante clara para
-     fondo oscuro: legible en los dos temas. */
-  --chart-series-1: light-dark(#2563eb, #7fb4ff); // azul
-  --chart-series-2: light-dark(#e07d1a, #ffb865); // naranja
-  --chart-series-3: light-dark(#16a34a, #5ed98a); // verde
-  --chart-series-4: light-dark(#be123c, #ff8a80); // rojo/rosado
-  --chart-series-5: light-dark(#7c3aed, #c4a2ff); // violeta
-  --chart-series-6: light-dark(#0e7490, #67e8f9); // cian
+  // ---- 4.11 Tipografía (Inter) -----------------------------------------------
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --tnum: tabular-nums;
+  --fs-display: 28px; // título de la página (h1), uno por página
+  --lh-display: 1.2;
+  --fw-display: 700;
+  --ls-display: -0.01em;
+  --fs-h1: 22px; // título de diálogo grande o sección mayor
+  --lh-h1: 1.25;
+  --fw-h1: 700;
+  --fs-h2: 16px; // título de tarjeta o sección
+  --lh-h2: 1.35;
+  --fw-h2: 700;
+  --fs-body: 14px; // texto y valores de ficha
+  --lh-body: 1.5;
+  --fw-body: 400;
+  --fs-dense: 14px; // tablas, listas, formularios
+  --lh-dense: 1.45;
+  --fs-meta: 13px; // dato secundario, ayuda, código
+  --lh-meta: 1.4;
+  --fs-label: 12px; // etiqueta en mayúsculas, cabecera de tabla (mínimo absoluto)
+  --ls-label: 0.04em;
+  --fs-metric: 28px; // KPI
+  --fw-metric: 700;
+  --fs-icon: 20px;
+  --fs-icon-sm: 18px;
+
+  // ---- 4.12 Espaciado (escala de 4 px) ---------------------------------------
+  --sp-half: 2px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+
+  // ---- 4.13 Controles --------------------------------------------------------
+  --control-h: 40px; // botón, input, select
+  --control-sm: 32px; // botón pequeño, segmentado, paginador
+  --touch-min: 44px; // zona táctil en tablet/PWA
+  --chip-h: 24px;
+
+  // ---- 4.14 Radios -----------------------------------------------------------
+  --radius-control: 10px; // botón, input, aviso
+  --radius-sm-control: 8px; // botón pequeño, opción de menú
+  --radius-card: 14px; // tarjeta, diálogo
+  --radius-pill: 999px; // chips, interruptor, contadores
+  --radius-sm: 8px; // legado
+  --radius-md: 12px; // legado
+  --radius-lg: 16px; // legado
+
+  // ---- 4.15 Layout -----------------------------------------------------------
+  --topbar-h: 56px;
+  --sidebar-w: 240px;
+  --sidebar-w-collapsed: 72px;
+  --content-max: 1600px;
+  --aside-w: 360px;
+  --card-w-sm: 640px;
+  --card-w-md: 820px;
+  --card-w-lg: 920px;
+  --modal-w-sm: 480px;
+  --modal-w-md: 640px;
+  --modal-w-lg: 880px;
+
+  // ---- 4.16 Bordes y elevación -----------------------------------------------
+  --border-hair: 1px solid var(--hairline);
+  --border-rule: 1px solid var(--divider);
+  --border-focus: 2px solid var(--accent);
+  --shadow-card: 0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent);
+  --elev-menu:
+    0 2px 4px color-mix(in srgb, var(--ink) 8%, transparent),
+    0 8px 24px color-mix(in srgb, var(--ink) 12%, transparent);
+  --elev-dialog:
+    0 4px 8px color-mix(in srgb, var(--ink) 10%, transparent),
+    0 24px 48px color-mix(in srgb, var(--ink) 18%, transparent);
+
+  // ---- 4.17 Movimiento -------------------------------------------------------
+  --dur-fast: 120ms; // hover, presión, foco
+  --dur-base: 200ms; // entrada de modal, menú, toast, interruptor
+  --dur-slow: 320ms; // barras de gráficos, cambio de paso
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.3, 0, 1, 1);
+}
+
+html.theme-light {
+  color-scheme: light;
+}
+
+html.theme-dark {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-slow: 0ms;
+  }
 }
