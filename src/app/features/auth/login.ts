@@ -1,5 +1,6 @@
 import {
   Component,
+  DestroyRef,
   afterNextRender,
   computed,
   inject,
@@ -15,6 +16,7 @@ import { UiCheckbox } from '../../shared/ui/checkbox/checkbox';
 import { UiField } from '../../shared/ui/field/field';
 import { AuthService } from '../../core/auth/auth';
 import { APP_VERSION } from '../../core/app-version';
+import { whenBootSplashHides } from '../../core/layout/boot-splash';
 import {
   HISPANICA_RUC,
   clearRememberedLogin,
@@ -45,6 +47,7 @@ const LOGIN_FAILED_FALLBACK = 'No se pudo iniciar sesión. Verifica tus datos.';
 export class LoginPage {
   private auth = inject(AuthService);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
   protected readonly hispanicaRuc = HISPANICA_RUC;
   protected readonly version = APP_VERSION;
@@ -69,6 +72,10 @@ export class LoginPage {
   private rucField = viewChild<UiField>('rucField');
   private userField = viewChild<UiField>('userField');
   private passField = viewChild<UiField>('passField');
+  private routeMap = viewChild(LoginRouteMap);
+
+  /** El splash de arranque ya se fue: entran el formulario y el panel de marca (§3.8). */
+  protected readonly ready = signal(false);
 
   private readonly tenantTaxId = computed(() =>
     this.useHispanica() ? HISPANICA_RUC : this.ruc().trim(),
@@ -91,6 +98,12 @@ export class LoginPage {
     afterNextRender(() => {
       if (this.remembered) this.passField()?.focus();
       else this.userField()?.focus();
+
+      const cancel = whenBootSplashHides(() => {
+        this.ready.set(true);
+        this.routeMap()?.restart(); // la ruta empieza su ciclo desde cero
+      });
+      this.destroyRef.onDestroy(cancel);
     });
   }
 

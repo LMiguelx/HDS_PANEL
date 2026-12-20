@@ -347,3 +347,76 @@ button.login-submit {
     flex-wrap: wrap;
   }
 }
+
+// ---- Entradas al irse el splash (md 102 §3.8) ----
+// Formulario: 0 → 1 y 10 px → 0 en 360 ms, escalonado 40 ms.
+// Panel de marca: logo y textos igual, con 120 ms de retraso (500 ms, prototipo).
+$enter: 360ms var(--ease-standard);
+.login-form-logo,
+.login-title,
+.login-sub,
+form > * {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.brand-top,
+.brand-copy {
+  opacity: 0;
+  transform: translateY(12px);
+}
+.ready {
+  .login-form-logo,
+  .login-title,
+  .login-sub,
+  form > * {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity $enter,
+      transform $enter;
+  }
+  .login-title {
+    transition-delay: 40ms;
+  }
+  .login-sub {
+    transition-delay: 80ms;
+  }
+  @for $i from 1 through 5 {
+    form > :nth-child(#{$i}) {
+      transition-delay: #{80 + $i * 40}ms;
+    }
+  }
+  .brand-top,
+  .brand-copy {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 500ms var(--ease-standard) 120ms,
+      transform 500ms var(--ease-standard) 120ms;
+  }
+}
+// El aviso de error baja 4 px al aparecer.
+.login-alert {
+  animation: login-alert-in var(--dur-base) var(--ease-standard);
+}
+@keyframes login-alert-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-form-logo,
+  .login-title,
+  .login-sub,
+  form > *,
+  .brand-top,
+  .brand-copy {
+    opacity: 1;
+    transform: none;
+    transition: none !important;
+  }
+  .login-alert {
+    animation: none;
+  }
+}

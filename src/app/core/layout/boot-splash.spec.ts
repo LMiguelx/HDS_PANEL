@@ -3,6 +3,7 @@ import {
   BOOT_SPLASH_ID,
   bootSplashDelay,
   hideBootSplash,
+  whenBootSplashHides,
 } from './boot-splash';
 
 describe('bootSplashDelay', () => {
@@ -59,5 +60,37 @@ describe('hideBootSplash', () => {
     hideBootSplash(document, 0);
     vi.advanceTimersByTime(200);
     expect(splash()?.classList.contains('hide')).toBe(true);
+  });
+});
+
+describe('whenBootSplashHides', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+  });
+
+  it('avisa en seguida si no hay splash', () => {
+    const fn = vi.fn();
+    whenBootSplashHides(fn);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('espera a que el splash empiece a irse', () => {
+    vi.useFakeTimers();
+    document.body.innerHTML = `<div id="${BOOT_SPLASH_ID}"></div>`;
+    const fn = vi.fn();
+    whenBootSplashHides(fn);
+    hideBootSplash(document, 0);
+    expect(fn).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1200);
+    expect(fn).toHaveBeenCalledTimes(1);
+  });
+
+  it('se puede cancelar', () => {
+    document.body.innerHTML = `<div id="${BOOT_SPLASH_ID}"></div>`;
+    const fn = vi.fn();
+    whenBootSplashHides(fn)();
+    document.dispatchEvent(new Event('hds:boot-splash-hide'));
+    expect(fn).not.toHaveBeenCalled();
   });
 });
