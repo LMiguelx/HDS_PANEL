@@ -59,8 +59,8 @@
     "msgpackr-extract": true
   },
   "build": {
-    "appId": "com.tuempresa.panel",
-    "productName": "Panel de Supervision",
+    "appId": "pe.hispanica.panel",
+    "productName": "Panel de Supervisión · Hispánica",
     "directories": {
       "output": "C:/build-panel/release"
     },
@@ -69,7 +69,8 @@
       "electron/**/*"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.ico"
     }
   }
 }

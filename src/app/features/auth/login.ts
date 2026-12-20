@@ -7,10 +7,9 @@ import { AuthService } from '../../core/auth/auth';
 const RUC_KEY = 'hds.ruc';
 
 /**
- * Login — pantalla partida: panel izquierdo con el degradado de marca
- * (`--brand-gradient`, definido junto al resto de tokens en _tokens.scss)
- * y el logo; panel derecho oscuro (fijo, no depende del tema claro/oscuro
- * del resto del panel — es una pantalla de marca) con el formulario.
+ * Login — sistema v2 (DESIGN.md §1.2, md 101 §3.8): fondo con el degradado
+ * de marca, logo blanco centrado y la tarjeta del formulario en --surface
+ * (sigue el tema claro/oscuro como el resto del panel).
  * La imagen usa ruta relativa a propósito: esta app también se empaqueta
  * como .exe con Electron y se carga con `file://`, donde una ruta que
  * empieza con "/" no resuelve.
@@ -20,65 +19,65 @@ const RUC_KEY = 'hds.ruc';
   imports: [UiButton, UiField],
   template: `
     <div class="login-wrap">
-      <div class="login-split">
-        <div class="login-brand-panel">
-          <div class="login-logo-frame">
-            <img class="login-logo" src="hispanica.png" alt="Hispánica Distribuciones" />
-          </div>
+      <div class="login-stack">
+        <header class="login-brand">
+          <img
+            class="login-logo"
+            src="brand/hispanica-logo-blanco.svg"
+            alt="Hispánica Distribuciones"
+          />
           <h1 class="login-tagline">Panel de control</h1>
           <p class="login-tagline-sub">Pedidos, clientes y reparto en un solo lugar.</p>
-        </div>
+        </header>
 
-        <div class="login-form-panel">
-          <div class="login-form-inner">
-            <h2 class="login-form-title">Inicia sesión</h2>
+        <div class="login-card">
+          <h2 class="login-form-title">Inicia sesión</h2>
 
-            <form (submit)="submit($event)">
-              <ui-field
-                label="RUC de la empresa"
-                icon="apartment"
-                placeholder="11 dígitos"
-                [(value)]="ruc"
-                [error]="rucError()"
-              />
-              <ui-field label="Usuario" icon="person" [(value)]="username" [error]="userError()" />
+          <form (submit)="submit($event)">
+            <ui-field
+              label="RUC de la empresa"
+              icon="apartment"
+              placeholder="11 dígitos"
+              [(value)]="ruc"
+              [error]="rucError()"
+            />
+            <ui-field label="Usuario" icon="person" [(value)]="username" [error]="userError()" />
 
-              <ui-field
-                label="Contraseña"
-                icon="lock"
-                [hasSuffix]="true"
-                [type]="hidePass() ? 'password' : 'text'"
-                [(value)]="password"
-                [error]="passError()"
-              >
-                <button
-                  fieldSuffix
-                  type="button"
-                  class="login-eye-btn"
-                  [attr.aria-label]="hidePass() ? 'Mostrar contraseña' : 'Ocultar contraseña'"
-                  (click)="hidePass.set(!hidePass())"
-                >
-                  <span class="material-icons" aria-hidden="true">{{
-                    hidePass() ? 'visibility' : 'visibility_off'
-                  }}</span>
-                </button>
-              </ui-field>
-
-              @if (error()) {
-                <p class="login-error">{{ error() }}</p>
-              }
-
+            <ui-field
+              label="Contraseña"
+              icon="lock"
+              [hasSuffix]="true"
+              [type]="hidePass() ? 'password' : 'text'"
+              [(value)]="password"
+              [error]="passError()"
+            >
               <button
-                uiButton
-                variant="primary"
-                type="submit"
-                class="login-submit"
-                [loading]="loading()"
+                fieldSuffix
+                type="button"
+                class="login-eye-btn"
+                [attr.aria-label]="hidePass() ? 'Mostrar contraseña' : 'Ocultar contraseña'"
+                (click)="hidePass.set(!hidePass())"
               >
-                Iniciar sesión
+                <span class="material-icons" aria-hidden="true">{{
+                  hidePass() ? 'visibility' : 'visibility_off'
+                }}</span>
               </button>
-            </form>
-          </div>
+            </ui-field>
+
+            @if (error()) {
+              <p class="login-error" role="alert">{{ error() }}</p>
+            }
+
+            <button
+              uiButton
+              variant="primary"
+              type="submit"
+              class="login-submit"
+              [loading]="loading()"
+            >
+              Iniciar sesión
+            </button>
+          </form>
         </div>
       </div>
     </div>
@@ -89,121 +88,82 @@ const RUC_KEY = 'hds.ruc';
         font-family: var(--font-sans);
       }
       .login-wrap {
-        min-height: 100vh;
+        height: 100dvh;
+        overflow-y: auto;
         display: grid;
         place-items: center;
         padding: var(--sp-6);
         background: var(--brand-gradient);
-        box-sizing: border-box;
       }
-      .login-split {
+      .login-stack {
         width: 100%;
-        max-width: 960px;
-        min-height: 560px;
-        box-sizing: border-box;
-        display: grid;
-        grid-template-columns: 1fr 1.1fr;
-        border-radius: 20px;
-        overflow: hidden;
-        box-shadow: var(--shadow-card);
-        animation: login-split-in 0.42s var(--ease-standard);
+        max-width: var(--modal-w-sm);
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-6);
+        animation: login-in var(--dur-slow) var(--ease-standard);
       }
-      @keyframes login-split-in {
+      @keyframes login-in {
         from {
           opacity: 0;
-          transform: translateY(10px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .login-split {
-          animation: none;
+          transform: translateY(var(--sp-2));
         }
       }
 
-      /* — Panel izquierdo: degradado de marca — */
-      .login-brand-panel {
-        background: var(--brand-gradient);
+      /* — Marca sobre el degradado — */
+      .login-brand {
         display: flex;
         flex-direction: column;
         align-items: center;
-        justify-content: center;
-        gap: 22px;
-        padding: var(--sp-8);
+        gap: var(--sp-2);
         text-align: center;
-      }
-      .login-logo-frame {
-        background: #fff;
-        border-radius: 20px;
-        padding: 20px 26px;
-        box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
       }
       .login-logo {
         display: block;
-        width: 140px;
-        height: auto;
+        height: var(--sp-10); /* 40 px: md 101 §3.8; ancho automático */
+        width: auto;
+        margin-bottom: var(--sp-2);
       }
       .login-tagline {
         margin: 0;
-        font-size: 22px;
-        font-weight: 800;
-        color: #fff;
+        font: var(--fw-h1) var(--fs-h1) / var(--lh-h1) var(--font-sans);
+        color: var(--topbar-ink);
       }
       .login-tagline-sub {
         margin: 0;
-        max-width: 260px;
-        font-size: 14px;
-        color: rgba(255, 255, 255, 0.82);
+        font-size: var(--fs-body);
+        color: var(--topbar-ink-muted);
       }
 
-      /* — Panel derecho: fijo oscuro (pantalla de marca, independiente del
-         tema claro/oscuro del resto del panel) — redefine los tokens de
-         superficie/tinta localmente; se heredan en ui-field y ui-button
-         aunque vivan en otro componente. — */
-      .login-form-panel {
-        --bg: #1a1918;
-        --surface-sunk: #201e1d;
-        --ink: #f3f2f2;
-        --ink-muted: #a09b98;
-        --divider: rgba(243, 242, 242, 0.26);
-        --hairline: rgba(243, 242, 242, 0.14);
-        --faint: rgba(243, 242, 242, 0.06);
-        --accent-wash: rgba(236, 48, 19, 0.16);
-        --accent-ink: #ff9783;
-        --on-accent: #ffffff;
-        background: var(--bg);
-        display: flex;
-        align-items: center;
-        justify-content: center;
+      /* — Tarjeta del formulario — */
+      .login-card {
+        background: var(--surface);
+        color: var(--ink);
+        border: var(--border-hair);
+        border-radius: var(--radius-card);
+        box-shadow: var(--elev-dialog);
         padding: var(--sp-8);
-      }
-      .login-form-inner {
-        width: 100%;
-        max-width: 360px;
       }
       .login-form-title {
         margin: 0 0 var(--sp-6);
-        font-size: 24px;
-        font-weight: 800;
+        font: var(--fw-h1) var(--fs-h1) / var(--lh-h1) var(--font-sans);
         color: var(--ink);
       }
       form {
         display: grid;
-        gap: 18px;
+        gap: var(--sp-4);
       }
       .login-eye-btn {
         position: absolute;
-        right: 4px;
+        right: var(--sp-1);
         top: 50%;
         transform: translateY(-50%);
-        width: 36px;
-        height: 36px;
+        width: var(--control-sm);
+        height: var(--control-sm);
         display: grid;
         place-items: center;
         border: 0;
+        border-radius: var(--radius-sm-control);
         background: transparent;
         color: var(--ink-muted);
         cursor: pointer;
@@ -212,65 +172,58 @@ const RUC_KEY = 'hds.ruc';
         color: var(--ink);
       }
       .login-eye-btn .material-icons {
-        font-size: 20px;
+        font-size: var(--fs-icon);
       }
       .login-error {
         margin: 0;
-        padding: 10px 14px;
-        background: var(--accent-wash);
-        color: var(--accent-ink);
-        border-radius: 10px;
-        font-size: 13px;
-        line-height: 1.45;
+        padding: var(--sp-3) var(--sp-4);
+        background: var(--tone-danger-wash);
+        color: var(--tone-danger);
+        border-radius: var(--radius-control);
+        font-size: var(--fs-meta);
+        line-height: var(--lh-meta);
       }
       .login-submit {
         width: 100%;
-        margin-top: 4px;
-        min-height: 48px;
-        border-radius: 10px;
-        color: var(--on-accent);
+        margin-top: var(--sp-2);
       }
 
-      /* ui-field es compartido por todo el panel (radio 0, foco de 1px a
-         propósito ahí); esta pantalla de marca pide inputs de 48px, radio
-         10px y un foco con glow suave — se aplica solo dentro de esta
-         tarjeta, sin tocar el componente para el resto del sistema. */
-      .login-form-panel {
-        --touch-min: 48px;
+      /* ui-field se rediseña en el md 102; aquí solo se le da el radio y el
+         foco del sistema v2 dentro de esta tarjeta. */
+      :host ::ng-deep .login-card .ui-input {
+        border-radius: var(--radius-control);
       }
-      :host ::ng-deep .login-form-panel .ui-input {
-        border-radius: 10px;
-        border-color: var(--divider);
-      }
-      :host ::ng-deep .login-form-panel .ui-input:focus-visible {
+      :host ::ng-deep .login-card .ui-input:focus-visible {
         border-color: var(--accent);
-        box-shadow: 0 0 0 4px var(--accent-wash);
+        box-shadow: var(--halo-focus);
       }
 
-      @media (max-width: 820px) {
-        .login-split {
-          grid-template-columns: 1fr;
-          min-height: 0;
+      /* Laptop 1366×768 al 125 %: la ventana útil mide ~580 px de alto. */
+      @media (max-height: 720px) {
+        .login-wrap {
+          padding: var(--sp-4);
         }
-        .login-brand-panel {
-          padding: var(--sp-6) var(--sp-6) var(--sp-5);
-          gap: 14px;
+        .login-stack {
+          gap: var(--sp-4);
         }
-        .login-logo-frame {
-          padding: 14px 18px;
+        .login-brand {
+          gap: var(--sp-1);
         }
-        .login-logo {
-          width: 110px;
+        .login-card {
+          padding: var(--sp-6);
         }
-        .login-tagline {
-          font-size: 18px;
+        .login-form-title {
+          margin-bottom: var(--sp-4);
+        }
+        form {
+          gap: var(--sp-3);
         }
       }
       @media (max-width: 480px) {
         .login-wrap {
           padding: var(--sp-4);
         }
-        .login-form-panel {
+        .login-card {
           padding: var(--sp-6) var(--sp-5);
         }
       }
