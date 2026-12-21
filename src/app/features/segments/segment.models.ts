@@ -3,15 +3,10 @@
 // quedó desactualizado para este controller: se declaran acá las formas
 // reales, a mano, como en sales-report.models.ts.
 
-/**
- * POST /api/segments — crear vacío o a mano. El backend genera el código
- * (md 108 §4.1). `code` queda opcional solo mientras los diálogos viejos
- * sigan en uso (se reemplazan en la Fase 3).
- */
+/** POST /api/segments — crear vacío o a mano. El backend genera el código (md 108 §4.1). */
 export interface CreateSegmentCommand {
   name: string; // obligatorio, máx. 100
   customerIds?: number[];
-  code?: string;
 }
 
 export interface SegmentView {
@@ -58,9 +53,6 @@ export interface ImportResult {
   paddedCodes: number; // códigos que venían sin ceros y se completaron
   fileName: string | null;
 }
-
-/** Nombre anterior, lo usa el diálogo de importación de hoy. */
-export type ImportMembersResult = ImportResult;
 
 export interface CreateFromFileResult {
   segment: SegmentView;

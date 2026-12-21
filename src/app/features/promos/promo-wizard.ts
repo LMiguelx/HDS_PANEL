@@ -74,10 +74,7 @@ import {
 import { ToastService } from '../../core/ui/toast';
 import { formatSoles } from '../../shared/pipes/money';
 import { quantityText } from '../sales-reports/sales-report-format';
-import {
-  ImportMembersDialog,
-  ImportMembersDialogResult,
-} from '../segments/ui/import-members-dialog';
+import { openSegmentUpload } from '../segments/ui/segment-upload-dialog';
 
 // ─── Borrador local (vive solo en el navegador hasta guardar) ──────────────
 
@@ -3088,25 +3085,21 @@ export class PromoWizardPage {
     this.audience.update((list) => [...list]);
   }
 
+  /** md 108 flujo 5: crea el segmento desde un archivo y lo agrega como Incluir. */
   protected openCreateSegmentFromFile() {
-    this.dialog
-      .open<ImportMembersDialog, unknown, ImportMembersDialogResult>(ImportMembersDialog, {
-        width: '560px',
-      })
-      .afterClosed()
-      .subscribe((res) => {
-        if (res?.segment) {
-          this.audience.update((list) => [
-            ...list,
-            {
-              kind: 'segment' as const,
-              id: res.segment!.segmentId,
-              name: res.segment!.name,
-              mode: 'INCLUDE' as const,
-            },
-          ]);
-        }
-      });
+    openSegmentUpload(this.dialog, { mode: 'wizard' }).subscribe((res) => {
+      const segment = res?.segment;
+      if (!segment) return;
+      this.audience.update((list) => [
+        ...list,
+        {
+          kind: 'segment' as const,
+          id: segment.segmentId,
+          name: segment.name,
+          mode: 'INCLUDE' as const,
+        },
+      ]);
+    });
   }
 
   protected get tierThresholdModel() {

@@ -5,7 +5,7 @@ import { UiDialogService } from '../../shared/ui/dialog/dialog';
 import { downloadBlob, fileNameFromDisposition } from '../../shared/utils/export/download';
 import { SegmentAdminService } from './segment-admin';
 import { SegmentView } from './segment.models';
-import { ImportMembersDialog, ImportMembersDialogResult } from './ui/import-members-dialog';
+import { SegmentUploadDialogResult, openSegmentUpload } from './ui/segment-upload-dialog';
 import { RenameSegmentDialog, RenameSegmentDialogData } from './ui/rename-segment-dialog';
 
 /**
@@ -32,15 +32,19 @@ export class SegmentActions {
       );
   }
 
-  /** Hasta la Fase 3 abre el diálogo de importación de hoy. */
-  addClients(s: SegmentView): Observable<ImportMembersDialogResult> {
-    return this.dialog
-      .open<ImportMembersDialog, { segmentId: number }, ImportMembersDialogResult>(
-        ImportMembersDialog,
-        { width: '560px', data: { segmentId: s.segmentId } },
-      )
-      .afterClosed()
-      .pipe(filter((v): v is ImportMembersDialogResult => !!v));
+  /** Modal de carga en modo `existing` (flujos 3 y 4); emite al guardar. */
+  addClients(s: SegmentView): Observable<SegmentUploadDialogResult> {
+    return openSegmentUpload(this.dialog, { mode: 'existing', segment: s }).pipe(
+      filter((v): v is SegmentUploadDialogResult => !!v),
+    );
+  }
+
+  /** Modal de carga en modo `new` (flujos 1 y 2); emite el segmento creado. */
+  create(): Observable<SegmentView> {
+    return openSegmentUpload(this.dialog, { mode: 'new' }).pipe(
+      map((v) => v?.segment ?? null),
+      filter((v): v is SegmentView => !!v),
+    );
   }
 
   /** Descarga el CSV (§6.6). Completa al terminar, con o sin error. */

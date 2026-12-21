@@ -19,7 +19,6 @@ import { ToastService } from '../../core/ui/toast';
 import { formatInt } from '../../shared/utils/number-format';
 import { SegmentAdminService } from './segment-admin';
 import { SegmentView } from './segment.models';
-import { NewSegmentDialog } from './ui/new-segment-dialog';
 import { SegmentActions } from './segment-actions';
 import {
   DEFAULT_SEGMENT_FILTERS,
@@ -559,12 +558,10 @@ export class SegmentListPage {
   }
 
   protected openNew() {
-    this.dialog
-      .open<NewSegmentDialog, unknown, SegmentView>(NewSegmentDialog, { width: '420px' })
-      .afterClosed()
-      .subscribe((segment) => {
-        if (segment) this.router.navigate(['/segmentos', segment.segmentId]);
-      });
+    this.actions.create().subscribe((segment) => {
+      this.load();
+      this.router.navigate(['/segmentos', segment.segmentId]);
+    });
   }
 
   protected rename(s: SegmentView) {

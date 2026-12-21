@@ -16,6 +16,7 @@ import { CdkTrapFocus } from '@angular/cdk/a11y';
     <div
       class="ui-modal"
       [class.ui-modal-wide]="wide()"
+      [style.max-width]="maxWidth() || null"
       cdkTrapFocus
       cdkTrapFocusAutoCapture="true"
     >
@@ -134,5 +135,7 @@ export class UiModal {
   subtitle = input('');
   /** Variante ancha (~960px) para pantallas densas con tabla — doc 78. */
   wide = input(false);
+  /** Ancho máximo a medida (p. ej. `720px`, md 108 §3.3). Gana sobre `wide`. */
+  maxWidth = input('');
   close = output<void>();
 }
