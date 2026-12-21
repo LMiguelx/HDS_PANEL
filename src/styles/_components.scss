@@ -113,6 +113,47 @@
   }
 }
 
+// Tabla v2 (DESIGN.md §12), opt-in con `.ui-table-v2` sobre `.ui-table-grid`
+// mientras las demás pantallas siguen en v1. Va dentro de `.ui-table-scroll`
+// (scroll horizontal propio, cabecera fija, primera columna fija).
+.ui-table-scroll {
+  overflow-x: auto;
+}
+.ui-table-grid.ui-table-v2 {
+  th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 10px var(--sp-3);
+    font-weight: 600;
+    white-space: nowrap;
+    background: var(--surface);
+    border-bottom: 1px solid var(--divider);
+  }
+  td {
+    padding: var(--sp-3);
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+  th:first-child,
+  td:first-child {
+    position: sticky;
+    left: 0;
+    background: var(--surface);
+  }
+  th:first-child {
+    z-index: 2;
+  }
+  tbody tr:hover,
+  tbody tr:hover td:first-child {
+    background: var(--surface-sunk);
+  }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
 // Glifo de Material Icons. La fuente viene empaquetada con
 // @fontsource/material-icons (angular.json → styles); esta es la clase base.
 .material-icons {

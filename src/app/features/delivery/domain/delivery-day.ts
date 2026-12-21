@@ -178,3 +178,40 @@ export function attentionItems(
   }
   return items;
 }
+
+// ---- Planillas de hoy (§6.6) ----
+
+export type BatchTableFilter = 'all' | 'no-team' | 'open' | 'in-route' | 'settled';
+
+export const BATCH_TABLE_FILTERS: { value: BatchTableFilter; label: string }[] = [
+  { value: 'all', label: 'Todas' },
+  { value: 'no-team', label: 'Sin equipo' },
+  { value: 'open', label: 'Abiertas' },
+  { value: 'in-route', label: 'En ruta' },
+  { value: 'settled', label: 'Liquidadas' },
+];
+
+function passes(b: BatchSummary, filter: BatchTableFilter): boolean {
+  switch (filter) {
+    case 'no-team':
+      return !hasTeam(b);
+    case 'open':
+      return b.statusCode === 'OPEN' && hasTeam(b);
+    case 'in-route':
+      return b.statusCode === 'IN_ROUTE';
+    case 'settled':
+      return b.statusCode === 'SETTLED';
+    default:
+      return true;
+  }
+}
+
+const TABLE_ORDER: Record<string, number> = { OPEN: 1, IN_ROUTE: 2, SETTLED: 3 };
+
+/** Filas de la tabla: sin equipo, abiertas, en ruta y liquidadas; dentro, por número. */
+export function tableBatches(batches: BatchSummary[], filter: BatchTableFilter): BatchSummary[] {
+  const rank = (b: BatchSummary) => (hasTeam(b) ? (TABLE_ORDER[b.statusCode] ?? 4) : 0);
+  return batches
+    .filter((b) => passes(b, filter))
+    .sort((a, b) => rank(a) - rank(b) || a.number - b.number);
+}

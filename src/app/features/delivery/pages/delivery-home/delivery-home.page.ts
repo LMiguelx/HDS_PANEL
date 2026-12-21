@@ -1,7 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ToastService } from '../../../../core/ui/toast';
-import { BatchSummary } from '../../../../shared/models/delivery.models';
 import { formatSoles } from '../../../../shared/pipes/money';
 import { UiButton } from '../../../../shared/ui/button/button';
 import { UiDialogService } from '../../../../shared/ui/dialog/dialog';
@@ -10,30 +9,22 @@ import { UiField } from '../../../../shared/ui/field/field';
 import { UiMetric } from '../../../../shared/ui/metric/metric';
 import { UiPageHead } from '../../../../shared/ui/page-head/page-head';
 import { UiSkeleton } from '../../../../shared/ui/skeleton/skeleton';
-import { UiStatus } from '../../../../shared/ui/status/status';
-import { UiTable } from '../../../../shared/ui/table/table';
 import { UiUpdatedStamp } from '../../../../shared/ui/updated-stamp/updated-stamp';
 import { timeText, todayIso, weekdayDateText } from '../../../../shared/utils/date';
 import { formatInt, formatPct } from '../../../../shared/utils/number-format';
 import { DeliveryHomeStore } from '../../data-access/delivery-home.store';
-import { batchStatusName } from '../../delivery-format';
-import { attendedItems, batchLabel, hasTeam, loadedBatchesText } from '../../domain/delivery-day';
+import { loadedBatchesText } from '../../domain/delivery-day';
 import { AssignTeamDialog } from '../../ui/assign-team-dialog';
 import { DeliveryAttention } from '../../ui/delivery-attention';
+import { DeliveryBatchesTable } from '../../ui/delivery-batches-table';
 import { DeliveryLanes } from '../../ui/delivery-lanes';
 import { DeliveryVouchers } from '../../ui/delivery-vouchers';
-
-/** Orden de la tabla (md 104 §6.6): sin equipo, abiertas, en ruta y liquidadas; luego por número. */
-const STATUS_RANK: Record<string, number> = { OPEN: 1, IN_ROUTE: 2, SETTLED: 3 };
-function sortRank(b: BatchSummary): number {
-  return hasTeam(b) ? (STATUS_RANK[b.statusCode] ?? 3) : 0;
-}
 
 /**
  * Inicio de reparto v2, "Planillas en camino" (md 104). Se ve en
  * `/inicio-reparto` y dentro de la pestaña Reparto del Inicio
- * (`embedded`). Fases 1–3: datos, cabecera, KPIs, carriles, atención y comprobantes.
- * Debajo sigue, de forma provisional, la tabla anterior hasta la Fase 4. El mapa del día ya no se muestra aquí
+ * (`embedded`): cabecera, KPIs, carriles, atención, comprobantes y la
+ * tabla de planillas. El mapa del día ya no se muestra aquí
  * (`RepartoDayMap` queda en el código para otro md).
  */
 @Component({
@@ -42,6 +33,7 @@ function sortRank(b: BatchSummary): number {
   imports: [
     RouterLink,
     DeliveryAttention,
+    DeliveryBatchesTable,
     DeliveryLanes,
     DeliveryVouchers,
     UiButton,
@@ -50,8 +42,6 @@ function sortRank(b: BatchSummary): number {
     UiMetric,
     UiPageHead,
     UiSkeleton,
-    UiStatus,
-    UiTable,
     UiUpdatedStamp,
   ],
   templateUrl: './delivery-home.page.html',
@@ -70,10 +60,6 @@ export class DeliveryHomePage {
   protected readonly today = todayIso();
   protected readonly formatSoles = formatSoles;
   protected readonly formatInt = formatInt;
-  protected readonly statusName = batchStatusName;
-  protected readonly batchLabel = batchLabel;
-  protected readonly attended = attendedItems;
-  protected readonly hasTeam = hasTeam;
   protected readonly skeletonKpis = [1, 2, 3, 4, 5, 6];
 
   protected readonly state = this.store.batches.state;
@@ -98,9 +84,7 @@ export class DeliveryHomePage {
       : '';
   });
 
-  protected readonly sortedBatches = computed(() =>
-    [...(this.state().data ?? [])].sort((a, b) => sortRank(a) - sortRank(b) || a.number - b.number),
-  );
+  protected readonly batches = computed(() => this.state().data ?? []);
 
   protected goToBatch(batchId: number): void {
     this.router.navigate(['/reparto', batchId]);

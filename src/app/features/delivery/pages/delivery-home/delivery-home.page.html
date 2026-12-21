@@ -109,70 +109,18 @@
           />
         </div>
 
-        <app-delivery-lanes [batches]="sortedBatches()" (open)="goToBatch($event)" />
+        <app-delivery-lanes [batches]="batches()" (open)="goToBatch($event)" />
 
         <div class="dh-row">
-          <app-delivery-attention
-            [batches]="sortedBatches()"
-            (assignTeam)="openAssignTeam($event)"
-          />
+          <app-delivery-attention [batches]="batches()" (assignTeam)="openAssignTeam($event)" />
           <app-delivery-vouchers [summary]="s" />
         </div>
 
-        <!-- Provisional hasta la Fase 4 (Planillas de hoy). -->
-        <section class="dh-legacy">
-          <h2 class="dh-legacy-title">Planillas de hoy</h2>
-          <ui-table>
-            <table class="ui-table-grid">
-              <thead>
-                <tr>
-                  <th>Planilla</th>
-                  <th>Equipo / placa</th>
-                  <th>Estado</th>
-                  <th>Comprobantes</th>
-                  <th>Total</th>
-                  <th>Devuelto</th>
-                  <th>Neto</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (b of sortedBatches(); track b.batchId) {
-                  <tr class="dh-legacy-row" (click)="goToBatch(b.batchId)">
-                    <td class="dh-legacy-strong">{{ batchLabel(b) }}</td>
-                    <td [class.dh-legacy-noteam]="!hasTeam(b)">
-                      @if (hasTeam(b)) {
-                        {{ b.vehiclePlate }}{{ b.driverName ? ' · ' + b.driverName : '' }}
-                      } @else {
-                        — sin equipo —
-                      }
-                    </td>
-                    <td><ui-status [label]="statusName(b.statusCode)" /></td>
-                    <td class="dh-legacy-muted">{{ attended(b) }}/{{ b.totalItems }} atendidos</td>
-                    <td class="dh-legacy-muted">{{ formatSoles(b.totalAmount) }}</td>
-                    <td class="dh-legacy-muted">
-                      {{ b.returnedAmount > 0 ? formatSoles(b.returnedAmount) : '—' }}
-                    </td>
-                    <td class="dh-legacy-strong">{{ formatSoles(b.netAmount) }}</td>
-                    <td class="dh-legacy-action">
-                      @if (b.statusCode === 'OPEN' && !hasTeam(b)) {
-                        <button
-                          type="button"
-                          uiButton
-                          variant="secondary"
-                          size="sm"
-                          (click)="$event.stopPropagation(); openAssignTeam(b.batchId)"
-                        >
-                          Asignar equipo
-                        </button>
-                      }
-                    </td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </ui-table>
-        </section>
+        <app-delivery-batches-table
+          [batches]="batches()"
+          (open)="goToBatch($event)"
+          (assignTeam)="openAssignTeam($event)"
+        />
       </div>
     }
   }

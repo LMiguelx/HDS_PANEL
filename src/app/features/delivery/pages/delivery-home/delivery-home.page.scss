@@ -49,32 +49,3 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
-// ---- Provisional hasta la Fase 4 (estilo anterior, sin cambios) ----
-.dh-legacy-title {
-  margin: var(--sp-2) 0 14px;
-  font-size: 15px;
-  font-weight: 700;
-}
-.dh-legacy-strong {
-  font-weight: 700;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.dh-legacy-muted {
-  font-size: var(--fs-meta);
-  color: var(--ink-muted);
-}
-.dh-legacy-noteam {
-  color: var(--accent-ink);
-  font-weight: 700;
-}
-.dh-legacy-row {
-  cursor: pointer;
-}
-.dh-legacy-row:hover {
-  background: var(--faint);
-}
-.dh-legacy-action {
-  text-align: right;
-}

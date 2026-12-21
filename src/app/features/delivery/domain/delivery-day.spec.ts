@@ -9,6 +9,7 @@ import {
   truckPosition,
   loadedBatchesText,
   returnRatio,
+  tableBatches,
   summarizeDay,
 } from './delivery-day';
 
@@ -155,5 +156,19 @@ describe('delivery-day', () => {
 
   it('atención vacía: todo en orden', () => {
     expect(attentionItems([batch()], String, String)).toEqual([]);
+  });
+
+  it('tabla: orden por grupo y filtro en el navegador', () => {
+    const all = [
+      batch({ batchId: 1, number: 4, statusCode: 'SETTLED' }),
+      batch({ batchId: 2, number: 3, statusCode: 'IN_ROUTE' }),
+      batch({ batchId: 3, number: 2, statusCode: 'OPEN' }),
+      batch({ batchId: 4, number: 9, statusCode: 'OPEN', deliveryTeamId: null }),
+      batch({ batchId: 5, number: 1, statusCode: 'OPEN', deliveryTeamId: null }),
+    ];
+    expect(tableBatches(all, 'all').map((b) => b.batchId)).toEqual([5, 4, 3, 2, 1]);
+    expect(tableBatches(all, 'no-team').map((b) => b.batchId)).toEqual([5, 4]);
+    expect(tableBatches(all, 'open').map((b) => b.batchId)).toEqual([3]);
+    expect(tableBatches(all, 'settled').map((b) => b.batchId)).toEqual([1]);
   });
 });
