@@ -6,7 +6,8 @@ export const SALES_REPORTS_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'resumen-dia' },
   {
     path: 'resumen-dia',
-    loadComponent: () => import('./daily-summary-tab').then((m) => m.DailySummaryTab),
+    loadComponent: () =>
+      import('./pages/daily-summary/daily-summary.page').then((m) => m.DailySummaryPage),
   },
   {
     path: 'liquidacion-vendedores',

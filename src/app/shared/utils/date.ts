@@ -19,7 +19,7 @@ export function dateText(iso: string): string {
 
 /** `2026-12-19` → `sábado 19/12/2026` (md 103 §5). */
 export function weekdayDateText(iso: string): string {
-  return format(parseISO(iso), "EEEE dd/MM/yyyy", { locale: es });
+  return format(parseISO(iso), 'EEEE dd/MM/yyyy', { locale: es });
 }
 
 /** `2026-12-12` → `sábado 12/12`, para comparaciones cortas. */
@@ -30,4 +30,9 @@ export function weekdayShortDateText(iso: string): string {
 /** Hora local `HH:mm`. */
 export function timeText(date: Date): string {
   return format(date, 'HH:mm');
+}
+
+/** `"12:17:45"` → `"12:17"`. */
+export function hhmm(time: string): string {
+  return time.slice(0, 5);
 }

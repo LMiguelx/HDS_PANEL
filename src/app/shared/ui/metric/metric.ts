@@ -19,7 +19,7 @@ const ONE_DECIMAL = new Intl.NumberFormat('es-PE', {
  * secundario opcional), chip de variación y "vs {anterior}". Sin `delta`
  * queda el KPI simple: etiqueta, valor y una línea de texto (md 104 §6.2).
  * `tone="warn"` pinta borde, fondo y valor en ese tono; `dense` baja el
- * valor a 26 px sin cortar línea (filas de seis KPIs). Cuando el
+ * valor a 26 px sin cortar línea y el secundario a 15 (filas de 5–6 KPIs). Cuando el
  * valor cambia después de mostrarse (un refresco), la tarjeta destella en
  * `--accent-wash` una vez (900 ms).
  */
@@ -83,6 +83,9 @@ const ONE_DECIMAL = new Intl.NumberFormat('es-PE', {
       :host(.dense) .ui-metric-value {
         font-size: 26px;
         white-space: nowrap;
+      }
+      :host(.dense) .ui-metric-value small {
+        font-size: 15px;
       }
       .ui-metric-label {
         font-size: var(--fs-label);

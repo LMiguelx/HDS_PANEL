@@ -146,27 +146,6 @@ export function pendingItems(p: DashboardPendingView): PendingItem[] {
   ];
 }
 
-// ---- KPIs (§6.2) ----
-
-/** Variación en % sobre el anterior; `null` si el anterior es 0 (nunca "∞ %"). */
-export function percentChange(current: number, previous: number): number | null {
-  return previous === 0 ? null : ((current - previous) / previous) * 100;
-}
-
-/** Diferencia en puntos entre dos porcentajes; `null` si no hubo pedidos antes. */
-export function pointsChange(
-  currentPct: number,
-  previousPct: number,
-  previousOrders: number,
-): number | null {
-  return previousOrders === 0 ? null : currentPct - previousPct;
-}
-
-/** `"12:17:45"` → `"12:17"`. */
-export function hhmm(time: string): string {
-  return time.slice(0, 5);
-}
-
 // ---- Ventas por hora (§6.3) ----
 
 const DEFAULT_FROM = 7;

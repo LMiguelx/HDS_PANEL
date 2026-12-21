@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { HasPermissionDirective } from '../../../shared/directives/has-permission';
 import { PERMISSIONS } from '../../../core/auth/permissions';
+import { ReportDayMemory } from '../data-access/report-day-memory';
 
 /** Pestañas de Reportes de ventas, mismo patrón que los demás módulos. */
 @Component({
@@ -9,7 +10,12 @@ import { PERMISSIONS } from '../../../core/auth/permissions';
   imports: [RouterLink, RouterLinkActive, HasPermissionDirective],
   template: `
     <nav class="srt-tabs">
-      <a routerLink="/reportes-ventas/resumen-dia" routerLinkActive="active">Resumen del día</a>
+      <a
+        routerLink="/reportes-ventas/resumen-dia"
+        [queryParams]="{ fecha: dayMemory.date() }"
+        routerLinkActive="active"
+        >Resumen del día</a
+      >
       <a routerLink="/reportes-ventas/liquidacion-vendedores" routerLinkActive="active"
         >Liquidación de vendedores</a
       >
@@ -79,4 +85,6 @@ import { PERMISSIONS } from '../../../core/auth/permissions';
 })
 export class SalesReportModuleTabs {
   protected PERMISSIONS = PERMISSIONS;
+  /** Resumen del día vuelve con la última fecha elegida (md 105 §5). */
+  protected dayMemory = inject(ReportDayMemory);
 }

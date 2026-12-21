@@ -12,3 +12,19 @@ export function formatInt(value: number): string {
 export function formatPct(value: number): string {
   return `${PCT.format(value)}\u00a0%`;
 }
+
+// ---- Variación contra el período anterior (md 103 §5, md 105 §5) ----
+
+/** Variación en % sobre el anterior; `null` si el anterior es 0 (nunca "∞ %"). */
+export function percentChange(current: number, previous: number): number | null {
+  return previous === 0 ? null : ((current - previous) / previous) * 100;
+}
+
+/** Diferencia en puntos entre dos porcentajes; `null` si no hubo pedidos antes. */
+export function pointsChange(
+  currentPct: number,
+  previousPct: number,
+  previousOrders: number,
+): number | null {
+  return previousOrders === 0 ? null : currentPct - previousPct;
+}

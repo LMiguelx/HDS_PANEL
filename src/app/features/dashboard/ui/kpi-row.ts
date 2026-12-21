@@ -6,8 +6,12 @@ import { UiMetric, UiMetricDelta } from '../../../shared/ui/metric/metric';
 import { UiSkeleton } from '../../../shared/ui/skeleton/skeleton';
 import { BlockState } from '../../../shared/data-access/block-resource';
 import { DashboardSalesView } from '../domain/dashboard.models';
-import { percentChange, pointsChange } from '../domain/dashboard.format';
-import { formatInt, formatPct } from '../../../shared/utils/number-format';
+import {
+  formatInt,
+  formatPct,
+  percentChange,
+  pointsChange,
+} from '../../../shared/utils/number-format';
 
 interface KpiVM {
   key: string;
@@ -93,7 +97,10 @@ export class KpiRow {
     if (!d) return null;
     const cur = d.current;
     const prev = d.comparison.figures;
-    const pct = (a: number, b: number): UiMetricDelta => ({ value: percentChange(a, b), unit: '%' });
+    const pct = (a: number, b: number): UiMetricDelta => ({
+      value: percentChange(a, b),
+      unit: '%',
+    });
     return [
       {
         key: 'orders',

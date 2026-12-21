@@ -8,12 +8,12 @@ import { UiTabItem, UiTabs } from '../../../../shared/ui/tabs/tabs';
 import { UiPageHead } from '../../../../shared/ui/page-head/page-head';
 import { UiUpdatedStamp } from '../../../../shared/ui/updated-stamp/updated-stamp';
 import {
+  hhmm,
   timeText,
   todayIso,
   weekdayDateText,
   weekdayShortDateText,
 } from '../../../../shared/utils/date';
-import { hhmm } from '../../domain/dashboard.format';
 import { DeliveryHomePage } from '../../../delivery';
 import { LogisticsHomePage } from '../../../logistics';
 import { DashboardStore } from '../../data-access/dashboard.store';

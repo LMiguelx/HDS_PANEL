@@ -233,7 +233,7 @@ export interface BatchResolutionResult {
   results: BatchResolutionRow[];
 }
 
-// — Resumen global del día (admin), ver 24-panel-admin-... sección 7 —
+// — Ventas por marca de la liquidación del vendedor (GET /api/orders/my/daily-summary) —
 
 export interface BrandSalesView {
   brandId: number;
@@ -242,21 +242,4 @@ export interface BrandSalesView {
   discountAmount: number; // suma del descuento real de cada línea de esta marca — doc 47, sección 16
   netAmount: number; // grossAmount - discountAmount
   bonusUnits: number; // unidades regaladas, sin monto — aparte
-}
-
-/**
- * Equivalente global (todo el tenant) de la liquidación diaria de un
- * vendedor, sin lista de pedidos — para el detalle línea por línea usar
- * GET /api/orders. totalOrders cuenta también los CANCELLED; ningún monto
- * los incluye.
- */
-export interface GlobalDailyOrderSummaryView {
-  date: string;
-  totalOrders: number;
-  totalAmount: number;
-  totalDiscountAmount: number;
-  totalNetAmount: number;
-  totalBonusLines: number;
-  totalBonusUnits: number;
-  salesByBrand: BrandSalesView[];
 }

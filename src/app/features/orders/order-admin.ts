@@ -4,7 +4,6 @@ import { environment } from '../../../environments/environment';
 import { PageResponse } from '../../shared/models/api.models';
 import {
   AdminOrderSummary,
-  GlobalDailyOrderSummaryView,
   OrderDetail,
   OrderListFilters,
   OrderSummary,
@@ -76,16 +75,5 @@ export class OrderAdminService {
    */
   recalculatePromos(orderId: number) {
     return this.http.post<OrderDetail>(`${this.base}/${orderId}/recalculate-promos`, {});
-  }
-
-  /**
-   * Equivalente global (todo el tenant) de "mi liquidación del día", para
-   * el admin — `order.view_all`. Sin pantalla propia todavía (base para una
-   * futura vista); se deja disponible para reuso, p.ej. desde el dashboard.
-   */
-  dailySummary(date?: string) {
-    let params = new HttpParams();
-    if (date) params = params.set('date', date);
-    return this.http.get<GlobalDailyOrderSummaryView>(`${this.base}/daily-summary`, { params });
   }
 }

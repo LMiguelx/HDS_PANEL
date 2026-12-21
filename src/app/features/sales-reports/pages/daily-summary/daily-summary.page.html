@@ -1,0 +1,62 @@
+<app-sales-report-module-tabs />
+<div class="page ds">
+  <ui-page-head eyebrow="Reportes de ventas" title="Resumen del día" [meta]="metaLine()">
+    <ui-field
+      class="ds-date"
+      type="date"
+      label="Fecha"
+      [hideLabel]="true"
+      [compact]="true"
+      [max]="today"
+      [value]="date()"
+      (valueChange)="setDate($event)"
+    />
+    <button
+      *hasPermission="'order.view_all'"
+      uiButton
+      variant="secondary"
+      type="button"
+      routerLink="/pedidos"
+      [queryParams]="dayParams()"
+    >
+      <span class="material-icons" aria-hidden="true">receipt_long</span>
+      Ver pedidos del día
+    </button>
+  </ui-page-head>
+
+  @if (kpis(); as list) {
+    <div class="ds-blocks">
+      <div class="ds-kpis">
+        @for (k of list; track k.key) {
+          <ui-metric
+            dense
+            [label]="k.label"
+            [value]="k.value"
+            [secondaryValue]="k.secondaryValue"
+            [delta]="k.delta"
+            [previousText]="k.previousText"
+            [extra]="k.extra"
+          />
+        }
+      </div>
+    </div>
+  } @else if (state().status === 'error') {
+    <ui-empty
+      variant="error"
+      title="No se pudo cargar el resumen"
+      body="Intenta de nuevo en unos segundos."
+      actionLabel="Reintentar"
+      (action)="report.reload()"
+    />
+  } @else {
+    <div class="ds-kpis" role="status" aria-label="Cargando">
+      @for (i of skeletonKpis; track i) {
+        <div class="ds-sk-kpi">
+          <ui-skeleton [height]="12" width="80px" />
+          <ui-skeleton [height]="28" width="70%" />
+          <ui-skeleton [height]="14" width="60%" />
+        </div>
+      }
+    </div>
+  }
+</div>
