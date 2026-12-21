@@ -2,7 +2,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, forkJoin, of, throwError } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
+import { catchError, debounceTime, map, switchMap } from 'rxjs/operators';
+import { toObservable } from '@angular/core/rxjs-interop';
 import { UiButton } from '../../shared/ui/button/button';
 import { UiField, UiFieldOption } from '../../shared/ui/field/field';
 import { UiToggle } from '../../shared/ui/toggle/toggle';
@@ -26,6 +27,14 @@ import { PromoConditionsTable } from './ui/promo-conditions-table';
 import { PromoTiersTable } from './ui/promo-tiers-table';
 import { PromoConfigList, PromoConfigRow } from './ui/promo-config-list';
 import { PromoTargetsBlock } from './ui/promo-targets-block';
+import { PromoSalespersonPicker } from './ui/promo-salesperson-picker';
+import {
+  SalespersonMode,
+  otherChannels,
+  reconcileSelection,
+  removedNotice,
+  salespersonShort,
+} from './domain/promo-salespeople';
 import { PromoService } from './promo';
 import { LookupService } from './lookup';
 import {
@@ -37,6 +46,7 @@ import {
   CustomerTargetView,
   LookupItem,
   PromoDetail,
+  SalespersonTarget,
   SegmentTargetView,
   TierView,
   UpdatePromoCommand,
@@ -197,6 +207,7 @@ function emptyTier(tierNumber: number): TierDraft {
     PromoTiersTable,
     PromoConfigList,
     PromoTargetsBlock,
+    PromoSalespersonPicker,
   ],
   template: `
     <section class="wizard-page">
@@ -1069,76 +1080,100 @@ function emptyTier(tierNumber: number): TierDraft {
           }
           @case (3) {
             <div class="wizard-audience-grid">
-              <div>
-                <h2>¿A quiénes llega?</h2>
-                @if (hasIncludeTarget()) {
-                  <div class="wizard-audience-banner">
-                    <strong>Llega solo a los clientes incluidos.</strong>
-                  </div>
-                } @else {
-                  <div class="wizard-audience-banner">
-                    <strong>Llega a todos los clientes.</strong>
-                    Si la promoción tiene canal, solo cuando el pedido lo toma un vendedor de ese
-                    canal.
-                  </div>
-                }
-                @if (!requiresPurchase() && errorSteps().includes(3)) {
-                  <div class="wizard-save-error">
-                    Incluye al menos un segmento o cliente: esta promoción se otorga por lista.
-                  </div>
-                }
-                <div class="wizard-audience-toolbar">
-                  <ui-typeahead
-                    label="Agregar segmento o cliente — busca escribiendo el nombre"
-                    placeholder="Ej. Bodegas Lima Norte"
-                    [clearOnPick]="true"
-                    [search]="audienceSearch"
-                    (picked)="addAudience($event)"
+              <div class="wizard-audience-main">
+                <section class="wizard-sec">
+                  <promo-salesperson-picker
+                    [channelNames]="selectedChannelNames()"
+                    [eligible]="eligibleSalespeople()"
+                    [loadError]="eligibleError()"
+                    [others]="otherSellers()"
+                    [error]="targetsError()"
+                    [notice]="sellersNotice()"
+                    [(mode)]="sellerMode"
+                    [(selected)]="salespersonIds"
+                    (retry)="retryEligible()"
                   />
-                  <button
-                    uiButton
-                    variant="secondary"
-                    *hasPermission="'segment.manage'"
-                    (click)="openCreateSegmentFromFile()"
-                  >
-                    Crear segmento desde archivo
-                  </button>
-                </div>
-                <p class="wizard-audience-hint">
-                  Para muchos clientes, usa un segmento. Los clientes sueltos son para excepciones.
-                </p>
-                <div class="wizard-audience-list">
-                  @for (a of audience(); track a.kind + a.id) {
-                    <div class="wizard-condition-row">
-                      <div>
-                        <div class="wizard-condition-name">{{ a.name }}</div>
-                        <div class="wizard-condition-meta">
-                          {{ a.kind === 'segment' ? 'Segmento' : 'Cliente' }}
-                        </div>
-                      </div>
-                      <div class="wizard-condition-actions">
-                        @if (a.kind === 'customer') {
-                          <ui-field
-                            label="Tope de cantidad"
-                            type="number"
-                            [value]="String(a.maxQuantity ?? '')"
-                            (valueChange)="setAudienceMaxQuantity(a, $event)"
-                          />
-                        }
-                        <button uiButton variant="secondary" (click)="toggleAudienceMode(a)">
-                          {{ a.mode === 'INCLUDE' ? 'Incluir' : 'Excluir' }}
-                        </button>
-                        <button uiButton variant="icon" title="Quitar" (click)="removeAudience(a)">
-                          ✕
-                        </button>
-                      </div>
+                </section>
+                <section class="wizard-sec">
+                  <h3 class="wizard-sec-title">
+                    <span class="material-icons" aria-hidden="true">groups</span>
+                    ¿A qué clientes llega?
+                  </h3>
+                  @if (hasIncludeTarget()) {
+                    <div class="wizard-audience-banner">
+                      <strong>Llega solo a los clientes incluidos.</strong>
+                    </div>
+                  } @else {
+                    <div class="wizard-audience-banner">
+                      <strong>Llega a todos los clientes.</strong>
+                      Si la promoción tiene canal, solo cuando el pedido lo toma un vendedor de ese
+                      canal.
                     </div>
                   }
-                </div>
+                  @if (!requiresPurchase() && errorSteps().includes(3)) {
+                    <div class="wizard-save-error">
+                      Incluye al menos un segmento o cliente: esta promoción se otorga por lista.
+                    </div>
+                  }
+                  <div class="wizard-audience-toolbar">
+                    <ui-typeahead
+                      label="Agregar segmento o cliente — busca escribiendo el nombre"
+                      placeholder="Ej. Bodegas Lima Norte"
+                      [clearOnPick]="true"
+                      [search]="audienceSearch"
+                      (picked)="addAudience($event)"
+                    />
+                    <button
+                      uiButton
+                      variant="secondary"
+                      *hasPermission="'segment.manage'"
+                      (click)="openCreateSegmentFromFile()"
+                    >
+                      Crear segmento desde archivo
+                    </button>
+                  </div>
+                  <p class="wizard-audience-hint">
+                    Para muchos clientes, usa un segmento. Los clientes sueltos son para
+                    excepciones.
+                  </p>
+                  <div class="wizard-audience-list">
+                    @for (a of audience(); track a.kind + a.id) {
+                      <div class="wizard-condition-row">
+                        <div>
+                          <div class="wizard-condition-name">{{ a.name }}</div>
+                          <div class="wizard-condition-meta">
+                            {{ a.kind === 'segment' ? 'Segmento' : 'Cliente' }}
+                          </div>
+                        </div>
+                        <div class="wizard-condition-actions">
+                          @if (a.kind === 'customer') {
+                            <ui-field
+                              label="Tope de cantidad"
+                              type="number"
+                              [value]="String(a.maxQuantity ?? '')"
+                              (valueChange)="setAudienceMaxQuantity(a, $event)"
+                            />
+                          }
+                          <button uiButton variant="secondary" (click)="toggleAudienceMode(a)">
+                            {{ a.mode === 'INCLUDE' ? 'Incluir' : 'Excluir' }}
+                          </button>
+                          <button
+                            uiButton
+                            variant="icon"
+                            title="Quitar"
+                            (click)="removeAudience(a)"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                </section>
               </div>
-              <div class="wizard-side-card">
-                <div class="wizard-side-eyebrow">Clientes alcanzados</div>
-                @if (reachLoading()) {
+              <div class="wizard-side-card wizard-reach-card">
+                <div class="wizard-side-eyebrow">Alcance</div>
+                @if (reachLoading() && !reach()) {
                   <div class="wizard-metric">…</div>
                 } @else if (reach(); as r) {
                   <div class="wizard-metric">{{ r.reachedCustomers ?? 0 }}</div>
@@ -1149,11 +1184,41 @@ function emptyTier(tierNumber: number): TierDraft {
                       · {{ r.excluded }} excluidos
                     }
                   </div>
-                } @else {
-                  <div class="wizard-side-text wizard-side-muted">
-                    Se recalcula al agregar o quitar.
+                }
+                <div class="wizard-reach-rows">
+                  <div class="wizard-reach-row">
+                    <span>Vendedores</span><b>{{ sellersReachText() }}</b>
+                  </div>
+                  <div class="wizard-reach-row">
+                    <span>Canales</span><b>{{ channelsLabelText(selectedChannelNames()) }}</b>
+                  </div>
+                  <div class="wizard-reach-row">
+                    <span>Segmentos</span><b>{{ segmentsReachText() }}</b>
+                  </div>
+                </div>
+                @if (sellerMode() === 'some' && chosenSalespeople().length) {
+                  <div class="wizard-reach-chips">
+                    @for (v of chosenSalespeople().slice(0, 6); track v.userId) {
+                      <span class="wizard-reach-chip">
+                        {{ salespersonShort(v) }}
+                        <button
+                          type="button"
+                          [attr.aria-label]="'Quitar ' + salespersonShort(v)"
+                          (click)="unpickSalesperson(v.userId)"
+                        >
+                          <span class="material-icons" aria-hidden="true">close</span>
+                        </button>
+                      </span>
+                    }
+                    @if (chosenSalespeople().length > 6) {
+                      <span class="wizard-side-muted">+{{ chosenSalespeople().length - 6 }}</span>
+                    }
                   </div>
                 }
+                <p class="wizard-reach-note">
+                  <span class="material-icons" aria-hidden="true">sync</span>
+                  Se recalcula al agregar o quitar.
+                </p>
               </div>
             </div>
           }
@@ -1245,6 +1310,8 @@ function emptyTier(tierNumber: number): TierDraft {
                       [segments]="segmentsAsViews()"
                       [customers]="customersAsViews()"
                       [salesChannelNames]="selectedChannelNames()"
+                      [salespeople]="chosenSalespeople()"
+                      salespeopleView="summary"
                     />
                   </ui-card>
                 </div>
@@ -1315,7 +1382,15 @@ function emptyTier(tierNumber: number): TierDraft {
         </div>
         <div class="wizard-footer-hint">{{ stepHint() }}</div>
         @if (step() < 4) {
-          <button uiButton variant="primary" (click)="nextStep()">Continuar</button>
+          <button
+            uiButton
+            variant="primary"
+            [disabled]="step() === 3 && (sellersBlocked() || targetsSaving())"
+            [loading]="step() === 3 && targetsSaving()"
+            (click)="nextStep()"
+          >
+            Continuar
+          </button>
         } @else {
           <div class="wizard-footer-actions">
             <button
@@ -1993,9 +2068,113 @@ function emptyTier(tierNumber: number): TierDraft {
       }
       .wizard-audience-grid {
         display: grid;
-        grid-template-columns: 1fr 300px;
-        gap: 32px;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 24px;
         align-items: start;
+      }
+      /* md 107 §3.2: secciones del paso 4 y tarjeta Alcance fija. */
+      .wizard-audience-main {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-4);
+        min-width: 0;
+      }
+      .wizard-sec {
+        padding: 18px 20px;
+        border: 1px solid var(--hairline);
+        border-radius: var(--radius-card);
+        background: var(--surface);
+      }
+      .wizard-sec-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 4px;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .wizard-sec-title .material-icons {
+        font-size: 20px;
+        color: var(--accent-ink);
+      }
+      .wizard-reach-card {
+        position: sticky;
+        top: 16px;
+      }
+      .wizard-reach-rows {
+        margin-top: 14px;
+      }
+      .wizard-reach-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 0;
+        border-top: 1px solid var(--hairline);
+        font-size: 13px;
+        color: var(--ink-muted);
+      }
+      .wizard-reach-row b {
+        color: var(--ink);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      .wizard-reach-chips {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .wizard-reach-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        height: 26px;
+        padding: 0 4px 0 9px;
+        border-radius: var(--radius-pill);
+        background: var(--accent-wash);
+        color: var(--accent-ink);
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .wizard-reach-chip button {
+        display: inline-grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: none;
+        color: inherit;
+        cursor: pointer;
+      }
+      .wizard-reach-chip button:focus-visible {
+        outline: var(--border-focus);
+      }
+      .wizard-reach-chip .material-icons {
+        font-size: 14px;
+      }
+      .wizard-reach-note {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 12px 0 0;
+        font-size: 12px;
+        color: var(--ink-muted);
+      }
+      .wizard-reach-note .material-icons {
+        font-size: 16px;
+      }
+      @container content (max-width: 1100px) {
+        .wizard-audience-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .wizard-reach-card {
+          position: static;
+        }
       }
       .wizard-audience-banner {
         display: flex;
@@ -2292,6 +2471,8 @@ export class PromoWizardPage {
     fromSegments?: number;
     fromDirectCustomers?: number;
     excluded?: number;
+    salespeople?: number;
+    allSalespeople?: boolean;
   } | null>(null);
   protected reachLoading = signal(false);
 
@@ -2311,6 +2492,40 @@ export class PromoWizardPage {
    * paso 4 llega en la Fase 4.
    */
   protected salespersonIds = signal<number[]>([]);
+  /** "Todos los vendedores del canal" o "Solo algunos" (md 107 §7.2). */
+  protected sellerMode = signal<SalespersonMode>('all');
+  /** Vendedores elegibles de los canales del paso 1; `null` = cargando. */
+  protected eligibleSalespeople = signal<SalespersonTarget[] | null>(null);
+  protected eligibleError = signal(false);
+  private eligibleTick = signal(0);
+  /** Todos los vendedores (sin canal): para contar los de otros canales. */
+  private allSalespeople = signal<SalespersonTarget[]>([]);
+  /** Todo vendedor visto (detalle y listas): nombres de los que se quitan solos. */
+  private knownSalespeople = new Map<number, SalespersonTarget>();
+  protected sellersNotice = signal('');
+  /** `detail` del 409 de `PUT /targets` (§4.3), dentro de la sección. */
+  protected targetsError = signal('');
+  protected targetsSaving = signal(false);
+  protected otherSellers = computed(() =>
+    this.selectedChannelIds().length
+      ? otherChannels(this.allSalespeople(), this.eligibleSalespeople() ?? [])
+      : { count: 0, channels: [] },
+  );
+  /** Los ids que viajan a `/targets`: `[]` con "Todos". */
+  protected effectiveSalespersonIds = computed(() =>
+    this.sellerMode() === 'all' ? [] : this.salespersonIds(),
+  );
+  /** Elegidos como objetos, en el orden de la lista (chips, resumen). */
+  protected chosenSalespeople = computed(() => {
+    this.eligibleSalespeople();
+    return this.effectiveSalespersonIds()
+      .map((id) => this.knownSalespeople.get(id))
+      .filter((v): v is SalespersonTarget => !!v);
+  });
+  protected salespersonShort = salespersonShort;
+  protected sellersBlocked = computed(
+    () => this.sellerMode() === 'some' && this.salespersonIds().length === 0,
+  );
   /** Estado de la promoción al abrirla para editar (texto del toast). */
   private loadedActive = signal(false);
   /** Botón del paso 5 que se está guardando: deshabilita los dos (§5). */
@@ -2325,6 +2540,7 @@ export class PromoWizardPage {
   protected audienceSearch = (q: string) => this.combinedAudienceSearch(q);
 
   protected String = String;
+  protected channelsLabelText = channelsLabelText;
   protected quantityText = quantityText;
 
   constructor() {
@@ -2355,32 +2571,46 @@ export class PromoWizardPage {
       }
     });
 
-    effect(() => {
-      // se leen para reaccionar a cualquier cambio de audiencia
-      const list = this.audience();
-      if (list.length === 0) {
-        this.reach.set(null);
-        return;
-      }
-      this.reachLoading.set(true);
-      this.promoSvc
-        .previewTargets({
-          segments: list
-            .filter((a) => a.kind === 'segment')
-            .map((a) => ({ segmentId: a.id, mode: a.mode })),
-          customers: list
-            .filter((a) => a.kind === 'customer')
-            .map((a) => ({ customerId: a.id, mode: a.mode })),
-          salespersonIds: untracked(() => this.salespersonIds()),
-        })
-        .subscribe({
-          next: (r) => {
-            this.reach.set(r);
-            this.reachLoading.set(false);
-          },
-          error: () => this.reachLoading.set(false),
-        });
-    });
+    // Alcance sin guardar (md 107 §7.2): 400 ms después de cambiar vendedores,
+    // segmentos o clientes.
+    toObservable(computed(() => this.buildTargetsCommand()))
+      .pipe(
+        debounceTime(400),
+        switchMap((cmd) => {
+          this.reachLoading.set(true);
+          return this.promoSvc.previewTargets(cmd).pipe(catchError(() => of(null)));
+        }),
+      )
+      .subscribe((r) => {
+        this.reach.set(r);
+        this.reachLoading.set(false);
+      });
+
+    // Vendedores elegibles: se vuelven a pedir si cambian los canales del paso 1.
+    this.promoSvc
+      .eligibleSalespeople()
+      .pipe(catchError(() => of([] as SalespersonTarget[])))
+      .subscribe((all) => {
+        this.remember(all);
+        this.allSalespeople.set(all);
+      });
+    toObservable(computed(() => ({ ids: this.selectedChannelIds(), tick: this.eligibleTick() })))
+      .pipe(
+        switchMap(({ ids }) => {
+          this.eligibleSalespeople.set(null);
+          this.eligibleError.set(false);
+          return this.promoSvc.eligibleSalespeople(ids).pipe(catchError(() => of(null)));
+        }),
+      )
+      .subscribe((list) => {
+        if (!list) {
+          this.eligibleError.set(true);
+          return;
+        }
+        this.remember(list);
+        this.eligibleSalespeople.set(list);
+        this.reconcileSellers();
+      });
 
     const editId = this.route.snapshot.paramMap.get('id');
     const duplicateFrom = this.route.snapshot.queryParamMap.get('duplicateFrom');
@@ -3571,6 +3801,10 @@ export class PromoWizardPage {
       return;
     }
     this.errorSteps.update((s) => s.filter((x) => x !== this.step()));
+    if (this.step() === 3) {
+      this.saveTargetsAndAdvance();
+      return;
+    }
     const leavingStep = this.step();
     const next = Math.min(4, leavingStep + 1);
     this.step.set(next);
@@ -3581,15 +3815,77 @@ export class PromoWizardPage {
     // así en el resumen ya existe y se puede simular sin un guardado aparte.
     if (leavingStep === 2) {
       this.ensureSaved().subscribe({ error: () => {} });
-    } else if (leavingStep === 3) {
-      this.ensureSaved().subscribe({
-        next: (id) =>
-          this.promoSvc
-            .setTargets(id, this.buildTargetsCommand())
-            .subscribe(() => this.markClean()),
-        error: () => {},
-      });
     }
+  }
+
+  /**
+   * Paso 4 → 5 (md 107 §7.2): `PUT /targets` con segmentos, clientes y
+   * vendedores. Con 409 se muestra el `detail` en la sección y no se avanza.
+   */
+  private saveTargetsAndAdvance() {
+    if (this.targetsSaving()) return;
+    this.targetsSaving.set(true);
+    this.targetsError.set('');
+    this.ensureSaved()
+      .pipe(switchMap((id) => this.promoSvc.setTargets(id, this.buildTargetsCommand())))
+      .subscribe({
+        next: () => {
+          this.targetsSaving.set(false);
+          this.markClean();
+          this.step.set(4);
+          this.visited.update((v) => Array.from(new Set([...v, 4])));
+        },
+        error: (err) => {
+          this.targetsSaving.set(false);
+          if (err instanceof Error) return; // nombre repetido: ensureSaved ya llevó al paso 1
+          if (this.step() !== 3) return; // ensureSaved ya mostró su error en otro paso
+          this.targetsError.set(
+            err?.error?.detail || err?.error?.message || 'No se pudo guardar a quiénes llega.',
+          );
+        },
+      });
+  }
+
+  // ---- Vendedores (md 107 §7.2) ----
+
+  private remember(list: SalespersonTarget[]) {
+    for (const v of list) this.knownSalespeople.set(v.userId, v);
+  }
+
+  /** Desmarca solos a los que ya no se pueden elegir y avisa. */
+  private reconcileSellers() {
+    const eligible = this.eligibleSalespeople();
+    if (!eligible || !this.salespersonIds().length) return;
+    const { kept, removed } = reconcileSelection(
+      this.salespersonIds(),
+      eligible,
+      this.knownSalespeople,
+    );
+    if (!removed.length) return;
+    this.salespersonIds.set(kept);
+    this.sellersNotice.set(removedNotice(removed));
+  }
+
+  protected retryEligible() {
+    this.eligibleTick.update((n) => n + 1);
+  }
+
+  protected unpickSalesperson(id: number) {
+    this.salespersonIds.update((ids) => ids.filter((x) => x !== id));
+  }
+
+  /** Fila "Vendedores" de la tarjeta Alcance. */
+  protected sellersReachText(): string {
+    if (this.sellerMode() === 'all') {
+      const list = this.eligibleSalespeople();
+      return list ? `Todos (${list.length})` : 'Todos';
+    }
+    return String(this.salespersonIds().length);
+  }
+
+  protected segmentsReachText(): string {
+    const n = this.audience().filter((a) => a.kind === 'segment').length;
+    return n ? String(n) : '—';
   }
 
   protected prevStep() {
@@ -3750,7 +4046,7 @@ export class PromoWizardPage {
       customers: this.audience()
         .filter((a) => a.kind === 'customer')
         .map((a) => ({ customerId: a.id, mode: a.mode, maxQuantity: a.maxQuantity })),
-      salespersonIds: this.salespersonIds(), // md 107 §4.2: siempre, [] = todos
+      salespersonIds: this.effectiveSalespersonIds(), // md 107 §4.2: siempre, [] = todos
     };
   }
 
@@ -3779,7 +4075,10 @@ export class PromoWizardPage {
       if (keepId) this.featured.set(!!p.featured); // duplicar: la copia nace sin destacar (sección 8.4)
       if (keepId) this.loadedActive.set(!!p.active);
       // md 107 §7.2: editar y duplicar conservan los vendedores elegidos.
+      this.remember(p.salespeople ?? []);
       this.salespersonIds.set((p.salespeople ?? []).map((v) => v.userId));
+      this.sellerMode.set(p.salespeople?.length ? 'some' : 'all');
+      this.reconcileSellers();
       this.requiresPurchase.set(p.promoType !== 'CUSTOMER_LIST');
       this.measureType.set((p.measureType as 'QUANTITY' | 'AMOUNT') || 'QUANTITY');
       this.repeats.set(!!p.repeats);

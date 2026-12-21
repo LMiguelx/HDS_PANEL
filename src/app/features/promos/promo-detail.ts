@@ -288,6 +288,7 @@ import { quantityText } from '../sales-reports/sales-report-format';
                   [segments]="p.segments"
                   [customers]="p.customers"
                   [salesChannelNames]="p.salesChannelNames"
+                  [salespeople]="p.salespeople ?? []"
                 />
               </ui-card>
             </div>

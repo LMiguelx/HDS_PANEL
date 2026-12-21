@@ -2,7 +2,7 @@ import { Component, computed, effect, inject, input, signal, untracked } from '@
 import { Router } from '@angular/router';
 import { format } from 'date-fns';
 import { Subject, of } from 'rxjs';
-import { catchError, debounceTime, map, switchMap } from 'rxjs/operators';
+import { catchError, debounceTime, map, shareReplay, switchMap } from 'rxjs/operators';
 import { UiButton } from '../../shared/ui/button/button';
 import { UiField, UiFieldOption } from '../../shared/ui/field/field';
 import { UiTypeahead, UiLookupItem } from '../../shared/ui/typeahead/typeahead';
@@ -12,7 +12,8 @@ import { OrderSimulationService } from './order-simulation';
 import { CatalogLookupService } from '../catalog/catalog-lookup';
 import { LookupService, toUiLookup } from './lookup';
 import { PromoService } from './promo';
-import { PromoDetail } from './promo.types';
+import { PromoDetail, SalespersonTarget } from './promo.types';
+import { matchesSearch } from '../../shared/utils/search-text';
 import { dateText } from './promo-format';
 import { benefitText } from './domain/promo-texts';
 import {
@@ -81,6 +82,15 @@ interface CartLine {
           type="select"
           [(value)]="salesChannelId"
           [options]="channelOptions()"
+        />
+        <ui-typeahead
+          label="Vendedor (opcional)"
+          placeholder="Código o nombre"
+          icon="search"
+          hint="Para probar una promoción de vendedores específicos, elige uno de ellos."
+          [search]="searchSalespeople"
+          [selected]="salesperson()"
+          (selectedChange)="setSalesperson($event)"
         />
         <ui-field
           label="Condición de pago"
@@ -569,6 +579,22 @@ export class SimulateOrderPage {
 
   protected customer = signal<UiLookupItem | null>(null);
   protected salesChannelId = signal('');
+  /** md 107 §7.5: simular como ese vendedor (`salespersonId`). */
+  protected salesperson = signal<UiLookupItem | null>(null);
+  /** Misma fuente que el filtro Vendedor del listado: todos los elegibles, una vez. */
+  private salespeople$ = this.promoSvc.eligibleSalespeople().pipe(
+    catchError(() => of([] as SalespersonTarget[])),
+    shareReplay(1),
+  );
+  protected searchSalespeople = (q: string) =>
+    this.salespeople$.pipe(
+      map((list) =>
+        list
+          .filter((v) => matchesSearch(`${v.code} ${v.name}`, q))
+          .slice(0, 30)
+          .map((v) => this.salespersonItem(v)),
+      ),
+    );
   protected channelOptions = signal<UiFieldOption[]>([{ value: '', label: 'Sin canal' }]);
   protected paymentConditions = signal<UiFieldOption[]>([]);
   protected paymentConditionId = signal('');
@@ -678,6 +704,7 @@ export class SimulateOrderPage {
       this.lines();
       this.customer();
       this.salesChannelId();
+      this.salesperson();
       this.paymentConditionId();
       this.testedPromoMeta();
       untracked(() => this.simTrigger$.next());
@@ -690,6 +717,11 @@ export class SimulateOrderPage {
         this.testedPromoMeta.set(p);
         if (p.salesChannelId) this.salesChannelId.set(String(p.salesChannelId));
         this.prefillLinesFromPromo(p);
+        // md 107 §7.5: desde el asistente, con vendedores elegidos, se precarga el primero.
+        const first = p.salespeople?.[0];
+        if (this.fromWizardParam() === '1' && first && !this.salesperson()) {
+          this.setSalesperson(this.salespersonItem(first));
+        }
       },
       error: () => this.testedPromoMeta.set(null),
     });
@@ -739,6 +771,20 @@ export class SimulateOrderPage {
     return Math.min(100, Math.round((tp.measuredValue / tp.nextThreshold) * 100));
   }
 
+  private salespersonItem(v: SalespersonTarget): UiLookupItem {
+    return { id: v.userId, name: `${v.code} · ${v.name}`, extraInfo: v.salesChannelName ?? '' };
+  }
+
+  /** Al elegir un vendedor, el canal se completa con el suyo (se puede cambiar). */
+  protected setSalesperson(item: UiLookupItem | null) {
+    this.salesperson.set(item);
+    if (!item) return;
+    this.salespeople$.subscribe((list) => {
+      const channelId = list.find((v) => v.userId === item.id)?.salesChannelId;
+      if (channelId) this.salesChannelId.set(String(channelId));
+    });
+  }
+
   protected useTestedPromoChannel() {
     const channelId = this.testedPromoMeta()?.salesChannelId;
     if (channelId) this.salesChannelId.set(String(channelId));
@@ -766,6 +812,7 @@ export class SimulateOrderPage {
       salesChannelId: this.salesChannelId() ? Number(this.salesChannelId()) : 0,
       lines: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
       ...(promoId ? { promoId } : {}),
+      salespersonId: this.salesperson()?.id ?? null,
     };
   }
 

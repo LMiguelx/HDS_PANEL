@@ -4,11 +4,13 @@ import {
   TemplateRef,
   ViewContainerRef,
   computed,
+  effect,
   inject,
   input,
   model,
   output,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { Overlay, OverlayRef, ConnectedPosition } from '@angular/cdk/overlay';
@@ -277,7 +279,26 @@ export class UiTypeahead {
   private overlayRef: OverlayRef | null = null;
   private input$ = new Subject<string>();
 
+  /** Último nombre puesto en el campo desde `selected` (para saber si se puede borrar). */
+  private syncedName = '';
+
   constructor() {
+    // `selected` también puede cambiar desde afuera (filtros leídos de la URL,
+    // chip quitado, valor precargado): el texto del campo lo sigue.
+    effect(() => {
+      const item = this.selected();
+      untracked(() => {
+        if (this.clearOnPick()) return;
+        if (item) {
+          if (item.name && this.query() !== item.name) this.query.set(item.name);
+          this.syncedName = item.name;
+        } else if (this.syncedName && this.query() === this.syncedName) {
+          this.query.set('');
+          this.syncedName = '';
+        }
+      });
+    });
+
     this.input$
       .pipe(
         debounceTime(250),
