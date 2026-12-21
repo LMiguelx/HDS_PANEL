@@ -10,6 +10,7 @@ import {
 } from '../domain/daily-summary.format';
 import { DailySalesReport } from '../domain/daily-summary.models';
 import { ReachChart } from './reach-chart';
+import { ReachInsights } from './reach-insights';
 
 const ORDER_OPTIONS: UiSegmentedOption<ReachOrder>[] = [
   { value: 'net', label: 'Por venta' },
@@ -25,7 +26,7 @@ const HEADERS = ['Marca', 'Venta neta · % del día', 'Pedidos', 'Con bonificaci
  */
 @Component({
   selector: 'app-brand-reach-card',
-  imports: [UiCard, UiSegmented, ReachChart],
+  imports: [UiCard, UiSegmented, ReachChart, ReachInsights],
   template: `
     <ui-card variant="block" title="Venta vs alcance por marca" [subtitle]="subtitle()">
       <ui-segmented
@@ -40,19 +41,7 @@ const HEADERS = ['Marca', 'Venta neta · % del día', 'Pedidos', 'Con bonificaci
         [secondaryMax]="secondaryMax()"
         (select)="brandSelect.emit($event)"
       />
-      @if (insights().length) {
-        <div class="brc-insights">
-          @for (i of insights(); track i.icon) {
-            <div class="brc-insight">
-              <span class="material-icons" aria-hidden="true">{{ i.icon }}</span>
-              <div>
-                <b>{{ i.name }}</b>
-                {{ i.text }}
-              </div>
-            </div>
-          }
-        </div>
-      }
+      <app-reach-insights [items]="insights()" />
     </ui-card>
   `,
   styles: [
@@ -60,29 +49,6 @@ const HEADERS = ['Marca', 'Venta neta · % del día', 'Pedidos', 'Con bonificaci
       :host {
         display: block;
         min-width: 0;
-      }
-      .brc-insights {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-        gap: var(--sp-3);
-        margin-top: var(--sp-4);
-      }
-      .brc-insight {
-        display: flex;
-        align-items: flex-start;
-        gap: 10px;
-        padding: var(--sp-3) 14px;
-        border-radius: var(--radius-md);
-        background: var(--surface-sunk);
-        font-size: var(--fs-meta);
-      }
-      .brc-insight .material-icons {
-        font-size: var(--fs-icon);
-        color: var(--accent-ink);
-      }
-      .brc-insight b {
-        display: block;
-        font-size: var(--fs-body);
       }
     `,
   ],

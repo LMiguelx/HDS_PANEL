@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, effect, inject, untracked } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
@@ -22,6 +22,7 @@ import {
 } from '../../data-access/salesperson-performance.api';
 import {
   PerformanceFilters,
+  comparisonVs,
   filtersFromParams,
   filtersToParams,
   performanceKpis,
@@ -30,6 +31,7 @@ import {
 } from '../../domain/salesperson-performance.format';
 import { PerformanceFiltersCard } from '../../ui/performance-filters';
 import { SalesReportModuleTabs } from '../../ui/module-tabs';
+import { SellerTopCard } from '../../ui/seller-top-card';
 import { VisitBar } from '../../ui/visit-bar';
 
 /**
@@ -42,6 +44,7 @@ import { VisitBar } from '../../ui/visit-bar';
   imports: [
     PerformanceFiltersCard,
     SalesReportModuleTabs,
+    SellerTopCard,
     UiCard,
     UiEmpty,
     UiMetric,
@@ -138,6 +141,14 @@ export class SalespersonPerformancePage {
     const d = this.data();
     return d ? performanceMetaLine(d, this.filters().period) : '';
   });
+  protected readonly vs = computed(() => comparisonVs(this.filters().period));
+
+  /**
+   * Vendedor del panel lateral (§6.6). El evento queda listo aquí; el
+   * panel se agrega en la Fase 4.
+   */
+  protected readonly selectedSellerId = signal<number | null>(null);
+
   protected readonly kpis = computed(() => {
     const d = this.data();
     return d ? performanceKpis(d) : [];
@@ -159,6 +170,10 @@ export class SalespersonPerformancePage {
         untracked(() => this.toast.error(e.error?.detail ?? 'No se encontró el vendedor.'));
       }
     });
+  }
+
+  protected openSeller(salespersonId: number): void {
+    this.selectedSellerId.set(salespersonId);
   }
 
   protected setFilters(f: PerformanceFilters): void {

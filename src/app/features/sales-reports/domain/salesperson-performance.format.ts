@@ -2,7 +2,11 @@ import { differenceInCalendarDays, format, parseISO, startOfMonth, subDays } fro
 import { formatSoles } from '../../../shared/pipes/money';
 import { hhmm, weekdayDateText, weekdayShortDateText } from '../../../shared/utils/date';
 import { formatInt, formatPct, percentChange } from '../../../shared/utils/number-format';
-import { SalespersonPerformanceReport } from './salesperson-performance.models';
+import { ReachInsight, ReachRow, ReachTag } from './reach-chart.models';
+import {
+  SalespersonPerformanceReport,
+  SalespersonPerformanceRow,
+} from './salesperson-performance.models';
 
 // ---- Periodo (md 106 §6.2) ----
 
@@ -239,4 +243,138 @@ export function filtersToParams(
     origen: f.origin || null,
     vendedor: f.salespersonId,
   };
+}
+
+// ---- Canal (§5) ----
+
+/** Chip de canal por `salesChannelCode`; `NONE` o null = sin chip. */
+export function channelTag(code: string | null): ReachTag | null {
+  switch (code) {
+    case 'RETAIL':
+      return { label: 'Minorista', color: 'var(--chart-series-1)', mix: 12 };
+    case 'WHOLESALE':
+      return { label: 'Mayorista', color: 'var(--chart-series-2)', mix: 12 };
+    case 'TRAVEL':
+      return { label: 'Zona de viaje', color: 'var(--chart-series-5)', mix: 14 };
+    default:
+      return null;
+  }
+}
+
+// ---- Top 10 vendedores (§6.4) ----
+
+export type SellerOrder = 'net' | 'orders';
+export const SELLER_TOP = 10;
+
+function sortSellers(
+  rows: SalespersonPerformanceRow[],
+  by: SellerOrder,
+): SalespersonPerformanceRow[] {
+  const key = (r: SalespersonPerformanceRow) => (by === 'net' ? r.netAmount : r.orders);
+  return [...rows].sort((a, b) => key(b) - key(a));
+}
+
+/**
+ * Top 10 según el orden elegido + "Otros {k} vendedores" con la suma de
+ * venta y de pedidos. El chip de canal solo va si el filtro Canal es Todos.
+ */
+export function topSellerRows(
+  r: SalespersonPerformanceReport,
+  by: SellerOrder,
+  showChannel: boolean,
+): ReachRow[] {
+  const team = r.totals.netAmount;
+  const share = (n: number) => formatPct(team ? (n / team) * 100 : 0);
+  const sorted = sortSellers(r.rows, by);
+  const rows: ReachRow[] = sorted.slice(0, SELLER_TOP).map((s) => ({
+    id: s.salespersonId,
+    name: s.salespersonName,
+    value: s.netAmount,
+    valueText: formatSoles(s.netAmount),
+    shareText: share(s.netAmount),
+    secondary: s.orders,
+    secondaryText: formatInt(s.orders),
+    delta: s.netChange,
+    tag: showChannel ? channelTag(s.salesChannelCode) : null,
+    flag: s.alerts.length > 0,
+  }));
+  const rest = sorted.slice(SELLER_TOP);
+  if (rest.length) {
+    const net = rest.reduce((a, s) => a + s.netAmount, 0);
+    const orders = rest.reduce((a, s) => a + s.orders, 0);
+    rows.push({
+      id: null,
+      name: `Otros ${rest.length} vendedores`,
+      value: net,
+      valueText: formatSoles(net),
+      shareText: share(net),
+      secondary: null,
+      secondaryText: `${formatInt(orders)} pedidos`,
+      delta: null,
+    });
+  }
+  return rows;
+}
+
+/** Mayor `orders` de todos los vendedores: escala de la barra de pedidos. */
+export function maxSellerOrders(r: SalespersonPerformanceReport): number {
+  return Math.max(0, ...r.rows.map((s) => s.orders));
+}
+
+function best<T>(items: T[], better: (a: T, b: T) => boolean): T | null {
+  return items.reduce<T | null>((acc, x) => (acc === null || better(x, acc) ? x : acc), null);
+}
+
+/**
+ * Tarjetas de lectura (§6.4): más venta, más pedidos, más visitas (con
+ * programados; empate por efectividad) y mayor caída (solo si alguien cayó).
+ */
+export function sellerInsights(r: SalespersonPerformanceReport, vs: string): ReachInsight[] {
+  const out: ReachInsight[] = [];
+  const net = best(r.rows, (a, b) => a.netAmount > b.netAmount);
+  if (net) {
+    out.push({
+      icon: 'payments',
+      name: net.salespersonName,
+      text: `Más venta: ${formatSoles(net.netAmount)} en ${formatInt(net.orders)} pedidos`,
+    });
+  }
+  const orders = best(r.rows, (a, b) => a.orders > b.orders);
+  if (orders) {
+    out.push({
+      icon: 'receipt_long',
+      name: orders.salespersonName,
+      text: `Más pedidos: ${formatInt(orders.orders)} · ticket ${formatSoles(orders.averageTicket)}`,
+    });
+  }
+  const visits = best(
+    r.rows.filter((s) => s.visits.planned > 0),
+    (a, b) =>
+      a.visits.visitedPercentage > b.visits.visitedPercentage ||
+      (a.visits.visitedPercentage === b.visits.visitedPercentage &&
+        a.visits.effectiveness > b.visits.effectiveness),
+  );
+  if (visits) {
+    const v = visits.visits;
+    out.push({
+      icon: 'task_alt',
+      name: visits.salespersonName,
+      text:
+        `Más visitas: ${formatInt(v.visited)} de ${formatInt(v.planned)} programados ` +
+        `(${formatPct(v.visitedPercentage)})`,
+    });
+  }
+  const drop = best(
+    r.rows.filter((s) => s.netChange !== null && s.netChange < 0),
+    (a, b) => (a.netChange ?? 0) < (b.netChange ?? 0),
+  );
+  if (drop && drop.netChange !== null) {
+    out.push({
+      icon: 'trending_down',
+      warn: true,
+      name: drop.salespersonName,
+      text: `Mayor caída: ${formatPct(-drop.netChange)} de venta ${vs}`,
+    });
+  }
+  return out;
 }

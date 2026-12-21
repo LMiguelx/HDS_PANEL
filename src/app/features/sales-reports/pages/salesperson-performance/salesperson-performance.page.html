@@ -53,6 +53,14 @@
           </ui-metric>
         }
       </div>
+      @if (d.rows.length) {
+        <app-seller-top-card
+          [report]="d"
+          [vs]="vs()"
+          [showChannel]="filters().channelId === null"
+          (sellerSelect)="openSeller($event)"
+        />
+      }
     } @else if (loadFailed()) {
       <ui-card variant="block">
         <ui-empty

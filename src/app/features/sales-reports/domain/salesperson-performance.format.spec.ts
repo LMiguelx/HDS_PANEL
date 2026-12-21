@@ -1,4 +1,7 @@
-import { SalespersonPerformanceReport } from './salesperson-performance.models';
+import {
+  SalespersonPerformanceReport,
+  SalespersonPerformanceRow,
+} from './salesperson-performance.models';
 import {
   comparisonVs,
   filtersFromParams,
@@ -7,6 +10,8 @@ import {
   performanceMetaLine,
   periodRange,
   rangeChipText,
+  sellerInsights,
+  topSellerRows,
 } from './salesperson-performance.format';
 
 const TODAY = '2026-12-19';
@@ -190,5 +195,93 @@ describe('filtros en la URL', () => {
       canal: 3,
       vendedor: 9,
     });
+  });
+});
+
+const row = (name: string, o: Partial<SalespersonPerformanceRow>): SalespersonPerformanceRow => ({
+  date: null,
+  salespersonId: name.charCodeAt(0),
+  salespersonCode: '1',
+  salespersonName: name,
+  salesChannelId: 1,
+  salesChannelCode: 'RETAIL',
+  salesChannelName: 'Minorista',
+  rank: 1,
+  previousRank: 1,
+  workedDays: 1,
+  orders: 10,
+  previousOrders: 10,
+  ordersChange: 0,
+  netAmount: 100,
+  previousNetAmount: 100,
+  netChange: 0,
+  averageTicket: 10,
+  visits: { ...visits },
+  workdayStart: null,
+  workdayEnd: null,
+  workdayMinutes: null,
+  ordersPerHour: null,
+  weightKg: 0,
+  fieldOrders: 10,
+  telesalesOrders: 0,
+  counterOrders: 0,
+  alerts: [],
+  ...o,
+});
+
+describe('Top 10 vendedores', () => {
+  const many = Array.from({ length: 12 }, (_, i) =>
+    row(String.fromCharCode(65 + i), {
+      netAmount: 1000 - i * 10,
+      orders: 5 + i,
+      salesChannelCode: i % 2 ? 'WHOLESALE' : 'NONE',
+    }),
+  );
+  const r = report({ rows: many });
+  it('Top 10 + Otros con la suma; chip solo con canal Todos', () => {
+    const rows = topSellerRows(r, 'net', true);
+    expect(rows).toHaveLength(11);
+    expect(rows[10]).toMatchObject({
+      id: null,
+      name: 'Otros 2 vendedores',
+      value: 900 + 890,
+      secondary: null,
+      secondaryText: `${15 + 16} pedidos`,
+    });
+    expect(rows[0].tag).toBeNull();
+    expect(rows[1].tag?.label).toBe('Mayorista');
+    expect(topSellerRows(r, 'net', false)[1].tag).toBeNull();
+    expect(topSellerRows(r, 'orders', true)[0].name).toBe('L');
+  });
+  it('tarjetas de lectura; la caída solo si alguien cayó', () => {
+    const rows = [
+      row('Ana', {
+        netAmount: 500,
+        orders: 5,
+        averageTicket: 100,
+        visits: { ...visits, planned: 10, visited: 9, visitedPercentage: 90, effectiveness: 50 },
+      }),
+      row('Beto', {
+        netAmount: 300,
+        orders: 9,
+        netChange: -25,
+        visits: { ...visits, planned: 10, visited: 9, visitedPercentage: 90, effectiveness: 80 },
+      }),
+      row('Ciro', { netChange: -5, orders: 1, netAmount: 10 }),
+    ];
+    const ins = sellerInsights(report({ rows }), 'vs sem. ant.');
+    expect(ins.map((i) => `${i.icon}:${i.name}`)).toEqual([
+      'payments:Ana',
+      'receipt_long:Beto',
+      'task_alt:Beto',
+      'trending_down:Beto',
+    ]);
+    expect(ins[3]).toMatchObject({
+      warn: true,
+      text: 'Mayor caída: 25.0\u00a0% de venta vs sem. ant.',
+    });
+    expect(
+      sellerInsights(report({ rows: [row('X', { netChange: 3 })] }), 'vs').map((i) => i.icon),
+    ).not.toContain('trending_down');
   });
 });
