@@ -39,6 +39,7 @@ type HistoryState =
       }
       @case ('error') {
         <ui-empty
+          compact
           variant="error"
           icon="error_outline"
           title="No se pudo cargar el historial"
@@ -49,6 +50,7 @@ type HistoryState =
       @default {
         @if (!rows().length) {
           <ui-empty
+            compact
             variant="sin-resultados"
             icon="history"
             title="Sin historial: este segmento se creó antes de que se registraran las cargas."
@@ -62,7 +64,7 @@ type HistoryState =
                 <col class="seg-history__col-user" />
                 <col class="seg-history__col-num" />
                 <col class="seg-history__col-num" />
-                <col class="seg-history__col-num" />
+                <col class="seg-history__col-num seg-history__col-num--wide" />
               </colgroup>
               <thead>
                 <tr>
@@ -89,7 +91,9 @@ type HistoryState =
                         }
                       </span>
                     </td>
-                    <td class="seg-history__muted">{{ h.userName }}</td>
+                    <td class="seg-history__muted seg-history__user" [title]="h.userName">
+                      {{ h.userName }}
+                    </td>
                     <td class="num">{{ n.added }}</td>
                     <td class="num">{{ n.removed }}</td>
                     <td class="num">{{ n.notFound }}</td>
@@ -120,16 +124,25 @@ type HistoryState =
       .seg-history__col-num {
         width: 120px;
       }
+      .seg-history__col-num--wide {
+        width: 150px;
+      }
       .seg-history__date {
         font-variant-numeric: var(--tnum);
       }
       .seg-history__how {
-        display: inline-flex;
+        display: flex;
         align-items: center;
         gap: var(--sp-1);
         max-width: 100%;
       }
       .seg-history__how-text {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .seg-history__user {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;

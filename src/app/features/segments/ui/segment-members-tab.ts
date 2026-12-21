@@ -63,6 +63,7 @@ type MembersState =
       }
       @case ('error') {
         <ui-empty
+          compact
           variant="error"
           icon="error_outline"
           title="No se pudieron cargar los clientes"
@@ -74,6 +75,7 @@ type MembersState =
         @if (!rows().length) {
           @if (filtered()) {
             <ui-empty
+              compact
               variant="sin-resultados"
               icon="search_off"
               title="Ningún cliente con estos filtros"
@@ -82,6 +84,7 @@ type MembersState =
             />
           } @else {
             <ui-empty
+              compact
               variant="sin-resultados"
               icon="groups"
               title="Este segmento no tiene clientes"
@@ -115,10 +118,14 @@ type MembersState =
                   <tr>
                     <td class="seg-members__code">{{ m.code }}</td>
                     <td>
-                      <span class="seg-members__name">{{ m.businessName }}</span>
-                      @if (!m.customerActive) {
-                        <ui-tag class="seg-members__tag">Dado de baja</ui-tag>
-                      }
+                      <div class="seg-members__client">
+                        <span class="seg-members__name" [title]="m.businessName">{{
+                          m.businessName
+                        }}</span>
+                        @if (!m.customerActive) {
+                          <ui-tag class="seg-members__tag">Dado de baja</ui-tag>
+                        }
+                      </div>
                     </td>
                     <td class="seg-members__muted">{{ m.documentNumber || '—' }}</td>
                     <td data-priority="low" class="seg-members__muted">
@@ -192,12 +199,22 @@ type MembersState =
       .seg-members__code {
         font-variant-numeric: var(--tnum);
       }
+      .seg-members__client {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-2);
+        min-width: 0;
+      }
       .seg-members__name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         font-weight: 600;
         color: var(--ink);
       }
       .seg-members__tag {
-        margin-left: var(--sp-2);
+        flex: none;
       }
       .seg-members__muted {
         color: var(--ink-muted);

@@ -13,7 +13,7 @@ import { UiPageHead } from '../../shared/ui/page-head/page-head';
 import { UiSkeleton } from '../../shared/ui/skeleton/skeleton';
 import { UiTabItem, UiTabs } from '../../shared/ui/tabs/tabs';
 import { SegmentAdminService } from './segment-admin';
-import { SegmentActions } from './segment-actions';
+import { EMPTY_EXPORT_REASON, SegmentActions } from './segment-actions';
 import { SegmentView } from './segment.models';
 import { segmentDetailMeta, segmentStats } from './domain/segment-detail';
 import { SegmentMembersTab } from './ui/segment-members-tab';
@@ -64,6 +64,7 @@ const TABS: UiTabItem[] = [
         @case ('not-found') {
           <ui-card variant="block">
             <ui-empty
+              compact
               variant="sin-resultados"
               icon="search_off"
               title="Este segmento no existe o fue eliminado"
@@ -75,6 +76,7 @@ const TABS: UiTabItem[] = [
         @case ('error') {
           <ui-card variant="block">
             <ui-empty
+              compact
               variant="error"
               icon="error_outline"
               title="No se pudo cargar el segmento"
@@ -94,6 +96,7 @@ const TABS: UiTabItem[] = [
                 uiButton
                 variant="secondary"
                 [disabled]="s.memberCount === 0 || exporting()"
+                [attr.title]="s.memberCount === 0 ? emptyExportReason : null"
                 (click)="exportMembers(s)"
               >
                 <span class="material-icons" aria-hidden="true">download</span>
@@ -193,6 +196,7 @@ export class SegmentDetailPage {
   readonly id = input('');
 
   protected readonly tabs = TABS;
+  protected readonly emptyExportReason = EMPTY_EXPORT_REASON;
   protected tab = signal<DetailTab>('members');
 
   protected segmentId = computed(() => Number(this.id()));

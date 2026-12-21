@@ -8,6 +8,9 @@ import { SegmentView } from './segment.models';
 import { SegmentUploadDialogResult, openSegmentUpload } from './ui/segment-upload-dialog';
 import { RenameSegmentDialog, RenameSegmentDialogData } from './ui/rename-segment-dialog';
 
+/** Motivo de Exportar deshabilitado (DESIGN.md §19). */
+export const EMPTY_EXPORT_REASON = 'El segmento no tiene clientes';
+
 /**
  * Acciones de un segmento que comparten el listado (menú de la fila) y el
  * detalle (cabecera): confirmaciones y toasts de md 108 §10. Cada una emite

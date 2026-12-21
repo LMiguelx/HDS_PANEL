@@ -51,7 +51,7 @@ export interface UiResultTile {
         background: var(--surface-sunk);
       }
       .ui-result-tiles__label {
-        font-size: 11px;
+        font-size: var(--fs-label);
         font-weight: 600;
         letter-spacing: 0.03em;
         text-transform: uppercase;

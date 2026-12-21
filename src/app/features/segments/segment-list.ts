@@ -19,7 +19,7 @@ import { ToastService } from '../../core/ui/toast';
 import { formatInt } from '../../shared/utils/number-format';
 import { SegmentAdminService } from './segment-admin';
 import { SegmentView } from './segment.models';
-import { SegmentActions } from './segment-actions';
+import { EMPTY_EXPORT_REASON, SegmentActions } from './segment-actions';
 import {
   DEFAULT_SEGMENT_FILTERS,
   STATE_OPTIONS,
@@ -128,6 +128,7 @@ import {
             </div>
           } @else if (error()) {
             <ui-empty
+              compact
               variant="error"
               icon="error_outline"
               title="No se pudieron cargar los segmentos"
@@ -136,6 +137,7 @@ import {
             />
           } @else if (!segments().length) {
             <ui-empty
+              compact
               variant="sin-resultados"
               icon="groups"
               title="Todavía no hay segmentos"
@@ -144,6 +146,7 @@ import {
             />
           } @else if (!filtered().length) {
             <ui-empty
+              compact
               variant="sin-resultados"
               icon="filter_alt_off"
               title="Ningún segmento con estos filtros"
@@ -236,6 +239,7 @@ import {
                             type="button"
                             class="seg-menu__item"
                             [disabled]="s.memberCount === 0 || exportingId() === s.segmentId"
+                            [attr.title]="s.memberCount === 0 ? emptyExportReason : null"
                             (click)="exportClients(s)"
                           >
                             <span class="material-icons" aria-hidden="true">download</span>
@@ -429,6 +433,7 @@ export class SegmentListPage {
   private route = inject(ActivatedRoute);
 
   protected readonly stateOptions = STATE_OPTIONS;
+  protected readonly emptyExportReason = EMPTY_EXPORT_REASON;
   protected readonly useOptions = USE_OPTIONS;
   protected formatInt = formatInt;
   protected usage = usageCell;
@@ -452,7 +457,9 @@ export class SegmentListPage {
   private filtersNow = computed(() => ({ ...this.filters(), q: this.query() }));
   protected emptyCount = computed(() => emptyDeletableCount(this.segments()));
   protected meta = computed(() =>
-    this.loading() && !this.segments().length ? '' : segmentsMetaText(this.segments()),
+    (this.loading() || this.error()) && !this.segments().length
+      ? ''
+      : segmentsMetaText(this.segments()),
   );
 
   constructor() {

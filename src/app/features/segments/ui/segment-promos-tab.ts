@@ -35,6 +35,7 @@ type PromosState = { kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; promo
       }
       @case ('error') {
         <ui-empty
+          compact
           variant="error"
           icon="error_outline"
           title="No se pudieron cargar las promociones"
@@ -45,6 +46,7 @@ type PromosState = { kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; promo
       @default {
         @if (!promos().length) {
           <ui-empty
+            compact
             variant="sin-resultados"
             icon="sell"
             title="Ninguna promoción usa este segmento"
@@ -70,9 +72,12 @@ type PromosState = { kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; promo
                 @for (p of promos(); track p.promoId) {
                   <tr class="seg-promos__row" (click)="open(p, $event)">
                     <td>
-                      <a class="seg-promos__name" [routerLink]="['/promociones', p.promoId]">{{
-                        p.name
-                      }}</a>
+                      <a
+                        class="seg-promos__name"
+                        [title]="p.name"
+                        [routerLink]="['/promociones', p.promoId]"
+                        >{{ p.name }}</a
+                      >
                       <div class="seg-promos__meta">{{ p.code }}</div>
                     </td>
                     <td class="seg-promos__range">{{ range(p) }}</td>
@@ -123,6 +128,10 @@ type PromosState = { kind: 'loading' } | { kind: 'error' } | { kind: 'ok'; promo
         cursor: pointer;
       }
       .seg-promos__name {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         font-weight: 600;
         color: var(--ink);
         text-decoration: none;
