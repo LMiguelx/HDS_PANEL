@@ -3,47 +3,43 @@
 } @else {
   <div class="page home">
     @if (showHeader()) {
-      <header class="home-head">
-        <div>
-          <p class="home-eyebrow">Inicio</p>
-          <h1 class="home-title">Resumen del día</h1>
-          <p class="home-meta">{{ dateLine() }}</p>
-        </div>
-        <div class="home-actions">
-          @if (updatedText(); as time) {
-            <span class="home-updated">
-              <span class="home-live" [class.on]="store.isToday()" aria-hidden="true"></span>
-              Actualizado {{ time }}
-            </span>
-          }
+      <ui-page-head eyebrow="Inicio" title="Resumen del día" [meta]="dateLine()">
+        @if (updatedText(); as time) {
+          <ui-updated-stamp [time]="time" [live]="store.isToday()" />
+        }
+        <button
+          uiButton
+          variant="ghost"
+          type="button"
+          [loading]="store.refreshing()"
+          (click)="store.refreshAll()"
+        >
+          <span class="material-icons" aria-hidden="true">refresh</span>
+          Actualizar
+        </button>
+        <ui-field
+          class="home-date"
+          type="date"
+          label="Fecha"
+          [hideLabel]="true"
+          [compact]="true"
+          [max]="today"
+          [value]="store.date()"
+          (valueChange)="store.setDate($event)"
+        />
+        @if (canSeeOrders()) {
           <button
             uiButton
-            variant="ghost"
+            variant="secondary"
             type="button"
-            [loading]="store.refreshing()"
-            (click)="store.refreshAll()"
+            routerLink="/pedidos"
+            [queryParams]="dayParams()"
           >
-            <span class="material-icons" aria-hidden="true">refresh</span>
-            Actualizar
+            <span class="material-icons" aria-hidden="true">receipt_long</span>
+            Ver pedidos del día
           </button>
-          <ui-field
-            class="home-date"
-            type="date"
-            label="Fecha"
-            [hideLabel]="true"
-            [compact]="true"
-            [max]="today"
-            [value]="store.date()"
-            (valueChange)="store.setDate($event)"
-          />
-          @if (canSeeOrders()) {
-            <button uiButton variant="secondary" type="button" routerLink="/pedidos" [queryParams]="dayParams()">
-              <span class="material-icons" aria-hidden="true">receipt_long</span>
-              Ver pedidos del día
-            </button>
-          }
-        </div>
-      </header>
+        }
+      </ui-page-head>
     }
 
     @if (showTabs()) {
@@ -55,7 +51,10 @@
         <app-management-center [state]="store.pending.state()" (retry)="store.pending.reload()" />
         <app-kpi-row [state]="store.sales.state()" (retry)="store.sales.reload()" />
         <div class="home-row home-row-chart">
-          <app-hourly-sales [state]="store.salesByHour.state()" (retry)="store.salesByHour.reload()" />
+          <app-hourly-sales
+            [state]="store.salesByHour.state()"
+            (retry)="store.salesByHour.reload()"
+          />
           <app-order-status [state]="store.sales.state()" (retry)="store.sales.reload()" />
         </div>
         <app-customers-day

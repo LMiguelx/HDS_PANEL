@@ -4,7 +4,7 @@ import { Observable, catchError, map, of, startWith, switchMap, tap } from 'rxjs
 
 export type BlockStatus = 'idle' | 'loading' | 'error' | 'ready';
 
-/** Estado de un bloque del Inicio: cada uno carga y falla por su cuenta (md 103 §5). */
+/** Estado de un bloque de datos: cada uno carga y falla por su cuenta (md 103 §5, md 104). */
 export interface BlockState<T> {
   status: BlockStatus;
   /** Último dato bueno; se conserva mientras se vuelve a pedir. */

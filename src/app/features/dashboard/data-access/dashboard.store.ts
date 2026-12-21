@@ -1,4 +1,4 @@
-import { DOCUMENT, DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, filter, map, of, switchMap, take } from 'rxjs';
 import { LookupService } from '../../promos/lookup';
@@ -8,7 +8,8 @@ import { todayIso } from '../../../shared/utils/date';
 import { TopProductsLimit, TopSalespeopleLimit } from '../domain/dashboard.models';
 import { salesChannelOptions } from '../domain/dashboard.format';
 import { DashboardApi } from './dashboard.api';
-import { blockResource } from './block-resource';
+import { blockResource } from '../../../shared/data-access/block-resource';
+import { autoRefresh } from '../../../shared/data-access/auto-refresh';
 
 /**
  * Estado del Inicio de supervisión (md 103 §5). Seis bloques que se piden
@@ -22,8 +23,6 @@ import { blockResource } from './block-resource';
 export const DAY_REFRESH_MS = 2 * 60_000;
 /** Cada cuánto se refresca el Centro de gestión. */
 export const PENDING_REFRESH_MS = 5 * 60_000;
-/** Cada cuánto se revisa si ya toca refrescar. */
-const REFRESH_TICK_MS = 15_000;
 
 @Injectable()
 export class DashboardStore {
@@ -136,14 +135,13 @@ export class DashboardStore {
     if (this.active()) return;
     this.active.set(true);
     this.markRefreshed();
-    this.startAutoRefresh();
   }
 
   /** No acepta fechas futuras ni vacías. */
   setDate(date: string): void {
     if (!date || date > todayIso() || date === this.date()) return;
     this.date.set(date);
-    this.lastDayRefresh = Date.now(); // la fecha nueva ya pide sus bloques
+    this.dayRefresh.markRefreshed(); // la fecha nueva ya pide sus bloques
   }
 
   /** "Actualizar": vuelve a pedir los seis bloques. */
@@ -155,12 +153,9 @@ export class DashboardStore {
   // ---- Refresco automático (md 103 §7) ----
   // Solo con la ventana visible: hoy, los bloques del día cada 2 min; el
   // Centro de gestión (siempre a hoy) cada 5 min. En días pasados los
-  // bloques del día no se refrescan solos. Al volver a la ventana se
-  // refresca lo que ya cumplió su intervalo. Los filtros se conservan:
+  // bloques del día no se refrescan solos. Los filtros se conservan:
   // `reload()` repite el pedido con los parámetros actuales.
 
-  private readonly document = inject(DOCUMENT);
-  private readonly destroyRef = inject(DestroyRef);
   private readonly dayBlocks = [
     this.sales,
     this.salesByHour,
@@ -168,33 +163,17 @@ export class DashboardStore {
     this.topSalespeople,
     this.topProducts,
   ];
-  private lastDayRefresh = 0;
-  private lastPendingRefresh = 0;
+  private readonly dayRefresh = autoRefresh(
+    DAY_REFRESH_MS,
+    () => this.active() && this.isToday(),
+    () => this.dayBlocks.forEach((b) => b.reload()),
+  );
+  private readonly pendingRefresh = autoRefresh(PENDING_REFRESH_MS, this.active, () =>
+    this.pending.reload(),
+  );
 
   private markRefreshed(): void {
-    this.lastDayRefresh = this.lastPendingRefresh = Date.now();
-  }
-
-  private startAutoRefresh(): void {
-    const timer = setInterval(() => this.refreshDue(), REFRESH_TICK_MS);
-    const onVisibility = () => this.refreshDue();
-    this.document.addEventListener('visibilitychange', onVisibility);
-    this.destroyRef.onDestroy(() => {
-      clearInterval(timer);
-      this.document.removeEventListener('visibilitychange', onVisibility);
-    });
-  }
-
-  private refreshDue(): void {
-    if (this.document.visibilityState !== 'visible') return;
-    const now = Date.now();
-    if (this.isToday() && now - this.lastDayRefresh >= DAY_REFRESH_MS) {
-      for (const block of this.dayBlocks) block.reload();
-      this.lastDayRefresh = now;
-    }
-    if (now - this.lastPendingRefresh >= PENDING_REFRESH_MS) {
-      this.pending.reload();
-      this.lastPendingRefresh = now;
-    }
+    this.dayRefresh.markRefreshed();
+    this.pendingRefresh.markRefreshed();
   }
 }

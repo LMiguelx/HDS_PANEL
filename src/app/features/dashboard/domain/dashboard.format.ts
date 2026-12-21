@@ -6,6 +6,7 @@ import {
   TopProductSalesView,
   TopSalespersonView,
 } from './dashboard.models';
+import { formatInt, formatPct } from '../../../shared/utils/number-format';
 import type { UiRankRow } from '../../../shared/ui/rank-list/rank-list';
 
 /**
@@ -13,13 +14,7 @@ import type { UiRankRow } from '../../../shared/ui/rank-list/rank-list';
  * Angular, para probarlas solas.
  */
 
-const INT = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 0 });
 const QTY = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 2 });
-
-/** `1234` → `1,234`. */
-export function formatInt(value: number): string {
-  return INT.format(value);
-}
 
 /** Cantidades que pueden traer decimales (unidades): `12.5` → `12.5`. */
 export function formatQty(value: number): string {
@@ -165,13 +160,6 @@ export function pointsChange(
   previousOrders: number,
 ): number | null {
   return previousOrders === 0 ? null : currentPct - previousPct;
-}
-
-const PCT = new Intl.NumberFormat('es-PE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-/** `42.3` → `42.3 %`. */
-export function formatPct(value: number): string {
-  return `${PCT.format(value)}\u00a0%`;
 }
 
 /** `"12:17:45"` → `"12:17"`. */

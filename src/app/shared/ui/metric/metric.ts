@@ -1,4 +1,4 @@
-import { Component, computed, effect, input, signal, untracked } from '@angular/core';
+import { Component, booleanAttribute, computed, effect, input, signal, untracked } from '@angular/core';
 
 /** Variación contra el período anterior. `value: null` = sin comparación (anterior en 0). */
 export interface UiMetricDelta {
@@ -16,13 +16,21 @@ const ONE_DECIMAL = new Intl.NumberFormat('es-PE', {
 
 /**
  * KPI (DESIGN.md §11.1, md 103 §6.2): etiqueta, valor 28/700 (con valor
- * secundario opcional), chip de variación y "vs {anterior}". Cuando el
+ * secundario opcional), chip de variación y "vs {anterior}". Sin `delta`
+ * queda el KPI simple: etiqueta, valor y una línea de texto (md 104 §6.2).
+ * `tone="warn"` pinta borde, fondo y valor en ese tono; `dense` baja el
+ * valor a 26 px sin cortar línea (filas de seis KPIs). Cuando el
  * valor cambia después de mostrarse (un refresco), la tarjeta destella en
  * `--accent-wash` una vez (900 ms).
  */
 @Component({
   selector: 'ui-metric',
-  host: { class: 'ui-metric', '[class.flash]': 'flashing()' },
+  host: {
+    class: 'ui-metric',
+    '[class.flash]': 'flashing()',
+    '[class.warn]': "tone() === 'warn'",
+    '[class.dense]': 'dense()',
+  },
   template: `
     <div class="ui-metric-label">{{ label() }}</div>
     <div class="ui-metric-value">
@@ -32,10 +40,12 @@ const ONE_DECIMAL = new Intl.NumberFormat('es-PE', {
       }
     </div>
     <div class="ui-metric-row">
-      <span class="ui-metric-delta" [attr.data-trend]="trend()">
-        <span class="material-icons" aria-hidden="true">{{ icon() }}</span>
-        {{ deltaText() }}
-      </span>
+      @if (delta()) {
+        <span class="ui-metric-delta" [attr.data-trend]="trend()">
+          <span class="material-icons" aria-hidden="true">{{ icon() }}</span>
+          {{ deltaText() }}
+        </span>
+      }
       @if (previousText()) {
         <span>{{ previousText() }}</span>
       }
@@ -62,6 +72,17 @@ const ONE_DECIMAL = new Intl.NumberFormat('es-PE', {
         from {
           background: var(--accent-wash);
         }
+      }
+      :host(.warn) {
+        border-color: color-mix(in srgb, var(--tone-warn) 40%, transparent);
+        background: color-mix(in srgb, var(--tone-warn) 7%, var(--surface));
+      }
+      :host(.warn) .ui-metric-value {
+        color: var(--tone-warn);
+      }
+      :host(.dense) .ui-metric-value {
+        font-size: 26px;
+        white-space: nowrap;
       }
       .ui-metric-label {
         font-size: var(--fs-label);
@@ -137,13 +158,16 @@ export class UiMetric {
   readonly label = input.required<string>();
   readonly value = input.required<string>();
   readonly secondaryValue = input('');
-  readonly delta = input.required<UiMetricDelta>();
-  /** "vs 463", "vs S/ 112,410.00". */
+  /** `null` = KPI simple, sin chip de variación. */
+  readonly delta = input<UiMetricDelta | null>(null);
+  /** "vs 463", "vs S/ 112,410.00"; en el KPI simple, su texto de abajo. */
   readonly previousText = input('');
   readonly extra = input('');
+  readonly tone = input<'warn' | null>(null);
+  readonly dense = input(false, { transform: booleanAttribute });
 
   protected readonly trend = computed(() => {
-    const v = this.delta().value;
+    const v = this.delta()?.value;
     if (v == null || Math.abs(v) < FLAT) return 'flat';
     return v > 0 ? 'up' : 'down';
   });
@@ -151,8 +175,9 @@ export class UiMetric {
     () => ({ up: 'arrow_upward', down: 'arrow_downward', flat: 'remove' })[this.trend()],
   );
   protected readonly deltaText = computed(() => {
-    const { value, unit } = this.delta();
-    if (value == null) return 'Sin comparación';
+    const delta = this.delta();
+    if (!delta || delta.value == null) return 'Sin comparación';
+    const { value, unit } = delta;
     if (unit === 'pts') return `${value > 0 ? '+' : value < 0 ? '−' : ''}${ONE_DECIMAL.format(Math.abs(value))} pts`;
     return `${ONE_DECIMAL.format(Math.abs(value))} %`;
   });

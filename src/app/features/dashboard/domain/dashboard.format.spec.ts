@@ -1,16 +1,6 @@
 import { DashboardHourlySalesView, DashboardPendingView } from './dashboard.models';
-import {
-  formatInt,
-  hourRange,
-  hourlyPhrase,
-  pendingItems,
-  percentChange,
-  pointsChange,
-  productRanking,
-  rankRatios,
-  sellerRanking,
-  salesChannelOptions,
-} from './dashboard.format';
+import { hourRange, hourlyPhrase, pendingItems, percentChange, pointsChange, productRanking, rankRatios, sellerRanking, salesChannelOptions } from './dashboard.format';
+import { formatInt } from '../../../shared/utils/number-format';
 
 const zero: DashboardPendingView = {
   creationRequests: { pending: 0, readyToApprove: 0 },

@@ -3,7 +3,7 @@ import { formatSoles } from '../../../shared/pipes/money';
 import { UiSkeleton } from '../../../shared/ui/skeleton/skeleton';
 import { TrendPoint, UiTrendChart } from '../../../shared/ui/trend-chart/trend-chart';
 import { timeText, weekdayShortDateText } from '../../../shared/utils/date';
-import { BlockState } from '../data-access/block-resource';
+import { BlockState } from '../../../shared/data-access/block-resource';
 import { DashboardHourlySalesView } from '../domain/dashboard.models';
 import { hourRange, hourlyPhrase } from '../domain/dashboard.format';
 import { DashboardBlock } from './dashboard-block';

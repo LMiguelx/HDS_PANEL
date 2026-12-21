@@ -3,9 +3,10 @@ import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth';
 import { UiSkeleton } from '../../../shared/ui/skeleton/skeleton';
-import { BlockState } from '../data-access/block-resource';
+import { BlockState } from '../../../shared/data-access/block-resource';
 import { DashboardPendingView } from '../domain/dashboard.models';
-import { PendingKey, formatInt, pendingItems } from '../domain/dashboard.format';
+import { PendingKey, pendingItems } from '../domain/dashboard.format';
+import { formatInt } from '../../../shared/utils/number-format';
 import { DashboardBlock } from './dashboard-block';
 
 /**

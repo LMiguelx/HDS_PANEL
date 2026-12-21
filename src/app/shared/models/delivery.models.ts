@@ -21,6 +21,7 @@ export interface BatchSummary {
   deliveryTeamId: number | null; // null = sin equipo asignado
   vehiclePlate: string | null;
   driverName: string | null; // doc 50, sección 5.3 — "placa · conductor" en el inicio de reparto
+  helperNames: string[]; // md 104 §4.2 — ayudantes del equipo; [] si no hay
   statusCode: string; // OPEN | IN_ROUTE | SETTLED
   totalAmount: number;
   totalWeight: number;

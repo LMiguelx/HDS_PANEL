@@ -1,0 +1,180 @@
+<div class="page dh">
+  <ui-page-head eyebrow="Inicio" title="Reparto del día" [meta]="metaLine()">
+    @if (store.canSeeBatches) {
+      @if (updatedText(); as time) {
+        <ui-updated-stamp [time]="time" [live]="store.isToday()" />
+      }
+      <button
+        uiButton
+        variant="ghost"
+        type="button"
+        [loading]="store.refreshing()"
+        (click)="store.refresh()"
+      >
+        <span class="material-icons" aria-hidden="true">refresh</span>
+        Actualizar
+      </button>
+      <ui-field
+        class="dh-date"
+        type="date"
+        label="Fecha"
+        [hideLabel]="true"
+        [compact]="true"
+        [max]="today"
+        [value]="store.date()"
+        (valueChange)="store.setDate($event)"
+      />
+      <button uiButton variant="secondary" type="button" routerLink="/reparto">
+        <span class="material-icons" aria-hidden="true">list_alt</span>
+        Ver planillas
+      </button>
+    }
+  </ui-page-head>
+
+  @if (!store.canSeeBatches) {
+    <ui-empty
+      variant="sin-permisos"
+      title="No tienes acceso a las planillas del día"
+      body="Pide a un administrador el permiso de Planillas de reparto."
+    />
+  } @else if (!state().data && state().status !== 'error') {
+    <div class="dh-kpis" role="status" aria-label="Cargando">
+      @for (i of skeletonKpis; track i) {
+        <div class="dh-kpi-skeleton">
+          <ui-skeleton [height]="12" width="90px" />
+          <ui-skeleton [height]="30" width="60%" />
+          <ui-skeleton [height]="14" width="70%" />
+        </div>
+      }
+    </div>
+  } @else if (!state().data) {
+    <ui-empty
+      variant="error"
+      title="No se pudieron cargar las planillas"
+      body="Intenta de nuevo en unos segundos."
+      actionLabel="Reintentar"
+      (action)="store.refresh()"
+    />
+  } @else if (summary(); as s) {
+    @if (s.batches === 0) {
+      <ui-empty
+        icon="local_shipping"
+        compact
+        [title]="store.isToday() ? 'Hoy no hay planillas todavía' : 'No hubo planillas ese día.'"
+        [body]="
+          store.isToday()
+            ? 'Aparecerán cuando el ERP las cargue. La página se actualiza sola cada 2 minutos.'
+            : ''
+        "
+      />
+    } @else {
+      <div class="dh-blocks">
+        <div class="dh-kpis">
+          <ui-metric
+            label="Planillas"
+            dense
+            [value]="formatInt(s.batches)"
+            [previousText]="formatInt(s.totalItems) + ' comprobantes'"
+          />
+          <ui-metric
+            label="Sin equipo"
+            dense
+            [tone]="s.withoutTeam > 0 ? 'warn' : null"
+            [value]="formatInt(s.withoutTeam)"
+            [previousText]="s.withoutTeam > 0 ? 'Asignar antes de la salida' : 'Todas con equipo'"
+          />
+          <ui-metric
+            label="Esperando salida"
+            dense
+            [value]="formatInt(s.waiting)"
+            previousText="Con equipo, sin salir"
+          />
+          <ui-metric
+            label="En ruta"
+            dense
+            [value]="formatInt(s.inRoute)"
+            previousText="Repartiendo ahora"
+          />
+          <ui-metric
+            label="Liquidadas"
+            dense
+            [value]="formatInt(s.settled)"
+            [previousText]="'de ' + formatInt(s.batches) + ' planillas'"
+          />
+          <ui-metric
+            label="En reparto"
+            dense
+            [value]="formatSoles(s.totalAmount)"
+            [previousText]="returnedText()"
+          />
+        </div>
+
+        <!-- Provisional hasta la Fase 3 (Comprobantes del día) y la Fase 4 (Planillas de hoy). -->
+        <section class="dh-legacy">
+          <h2 class="dh-legacy-title">Comprobantes del día</h2>
+          <div class="dh-legacy-bar-row">
+            <span class="dh-legacy-label dh-legacy-strong">Entregados {{ s.items.delivered }}</span>
+            <div class="dh-legacy-bar">
+              <div class="dh-legacy-bar-fill" [style.width.%]="deliveredPercent()"></div>
+            </div>
+            <span class="dh-legacy-label">Parciales {{ s.items.partial }}</span>
+            <span class="dh-legacy-label">Rechazados {{ s.items.rejected }}</span>
+            <span class="dh-legacy-label">Pendientes {{ s.items.pending }}</span>
+          </div>
+
+          <h2 class="dh-legacy-title">Planillas de hoy</h2>
+          <ui-table>
+            <table class="ui-table-grid">
+              <thead>
+                <tr>
+                  <th>Planilla</th>
+                  <th>Equipo / placa</th>
+                  <th>Estado</th>
+                  <th>Comprobantes</th>
+                  <th>Total</th>
+                  <th>Devuelto</th>
+                  <th>Neto</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (b of sortedBatches(); track b.batchId) {
+                  <tr class="dh-legacy-row" (click)="goToBatch(b)">
+                    <td class="dh-legacy-strong">{{ batchLabel(b) }}</td>
+                    <td [class.dh-legacy-noteam]="!hasTeam(b)">
+                      @if (hasTeam(b)) {
+                        {{ b.vehiclePlate }}{{ b.driverName ? ' · ' + b.driverName : '' }}
+                      } @else {
+                        — sin equipo —
+                      }
+                    </td>
+                    <td><ui-status [label]="statusName(b.statusCode)" /></td>
+                    <td class="dh-legacy-muted">{{ attended(b) }}/{{ b.totalItems }} atendidos</td>
+                    <td class="dh-legacy-muted">{{ formatSoles(b.totalAmount) }}</td>
+                    <td class="dh-legacy-muted">
+                      {{ b.returnedAmount > 0 ? formatSoles(b.returnedAmount) : '—' }}
+                    </td>
+                    <td class="dh-legacy-strong">{{ formatSoles(b.netAmount) }}</td>
+                    <td class="dh-legacy-action">
+                      @if (b.statusCode === 'OPEN' && !hasTeam(b)) {
+                        <button
+                          type="button"
+                          uiButton
+                          variant="secondary"
+                          size="sm"
+                          (click)="openAssignTeam($event, b)"
+                        >
+                          Asignar equipo
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </ui-table>
+        </section>
+      </div>
+    }
+  }
+</div>

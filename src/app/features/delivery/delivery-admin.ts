@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable, forkJoin, map, of, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PageResponse } from '../../shared/models/api.models';
 import {
@@ -14,15 +15,37 @@ import {
   ReturnView,
 } from '../../shared/models/delivery.models';
 
+/** Tope del backend para `size` en GET /deliveries/batches. */
+const BATCHES_BY_DATE_PAGE_SIZE = 100;
+
 @Injectable({ providedIn: 'root' })
 export class DeliveryAdminService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/deliveries`;
 
-  /** Planillas de un día (doc 50, sección 5.2) — inicio de reparto. */
-  batchesToday(date: string) {
-    const params = new HttpParams().set('date', date);
-    return this.http.get<BatchSummary[]>(`${this.base}/batches`, { params });
+  /** Una página de las planillas de un día (doc 50 §5.2, md 104 §4.1). */
+  batchesByDatePage(date: string, page: number, size = BATCHES_BY_DATE_PAGE_SIZE) {
+    const params = new HttpParams().set('date', date).set('page', page).set('size', size);
+    return this.http.get<PageResponse<BatchSummary>>(`${this.base}/batches`, { params });
+  }
+
+  /**
+   * Todas las planillas de un día — inicio de reparto (md 104 §4.1). Pide
+   * la primera página de 100 y, si hay más, el resto en paralelo; las une
+   * antes de devolverlas.
+   */
+  batchesByDate(date: string): Observable<BatchSummary[]> {
+    return this.batchesByDatePage(date, 0).pipe(
+      switchMap((first) => {
+        if (first.totalPages <= 1) return of(first.content);
+        const rest = Array.from({ length: first.totalPages - 1 }, (_, i) =>
+          this.batchesByDatePage(date, i + 1),
+        );
+        return forkJoin(rest).pipe(
+          map((pages) => [first, ...pages].flatMap((p) => p.content)),
+        );
+      }),
+    );
   }
 
   /** Todas las planillas del tenant, sin filtro de fecha — browse histórico completo. */

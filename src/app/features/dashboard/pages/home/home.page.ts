@@ -5,6 +5,8 @@ import { UiButton } from '../../../../shared/ui/button/button';
 import { UiEmpty } from '../../../../shared/ui/empty/empty';
 import { UiField } from '../../../../shared/ui/field/field';
 import { UiTabItem, UiTabs } from '../../../../shared/ui/tabs/tabs';
+import { UiPageHead } from '../../../../shared/ui/page-head/page-head';
+import { UiUpdatedStamp } from '../../../../shared/ui/updated-stamp/updated-stamp';
 import {
   timeText,
   todayIso,
@@ -12,7 +14,7 @@ import {
   weekdayShortDateText,
 } from '../../../../shared/utils/date';
 import { hhmm } from '../../domain/dashboard.format';
-import { DeliveryHomePage } from '../../../delivery/delivery-home';
+import { DeliveryHomePage } from '../../../delivery';
 import { LogisticsHomePage } from '../../../logistics';
 import { DashboardStore } from '../../data-access/dashboard.store';
 import { CustomersDay } from '../../ui/customers-day';
@@ -49,6 +51,8 @@ const TABS: UiTabItem[] = [
     UiEmpty,
     UiField,
     UiTabs,
+    UiPageHead,
+    UiUpdatedStamp,
     DeliveryHomePage,
     LogisticsHomePage,
     ManagementCenter,

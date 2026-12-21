@@ -10,7 +10,7 @@ import { UiSegmented, UiSegmentedOption } from '../../../shared/ui/segmented/seg
 import { UiSkeleton } from '../../../shared/ui/skeleton/skeleton';
 import { formatSoles } from '../../../shared/pipes/money';
 import { BrandView } from '../../../shared/models/catalog.models';
-import { BlockState } from '../data-access/block-resource';
+import { BlockState } from '../../../shared/data-access/block-resource';
 import { TopProductSalesView, TopProductsLimit } from '../domain/dashboard.models';
 import { productRanking } from '../domain/dashboard.format';
 import { DashboardBlock } from './dashboard-block';

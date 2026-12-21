@@ -2,7 +2,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { UiCard } from '../../../shared/ui/card/card';
 import { UiEmpty } from '../../../shared/ui/empty/empty';
 import { UiSkeleton } from '../../../shared/ui/skeleton/skeleton';
-import { BlockStatus } from '../data-access/block-resource';
+import { BlockStatus } from '../../../shared/data-access/block-resource';
 
 /**
  * Marco de un bloque del Inicio (md 103 §3): tarjeta 20/24 con título,

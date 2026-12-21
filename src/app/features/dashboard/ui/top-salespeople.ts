@@ -4,9 +4,10 @@ import { UiRankList } from '../../../shared/ui/rank-list/rank-list';
 import { UiSegmented, UiSegmentedOption } from '../../../shared/ui/segmented/segmented';
 import { UiSkeleton } from '../../../shared/ui/skeleton/skeleton';
 import { formatSoles } from '../../../shared/pipes/money';
-import { BlockState } from '../data-access/block-resource';
+import { BlockState } from '../../../shared/data-access/block-resource';
 import { TopSalespeopleLimit, TopSalespersonView } from '../domain/dashboard.models';
-import { SalesChannelOption, formatPct, sellerRanking } from '../domain/dashboard.format';
+import { SalesChannelOption, sellerRanking } from '../domain/dashboard.format';
+import { formatPct } from '../../../shared/utils/number-format';
 import { DashboardBlock } from './dashboard-block';
 
 const LIMITS: UiSegmentedOption<TopSalespeopleLimit>[] = [

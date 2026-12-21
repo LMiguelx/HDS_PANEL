@@ -1,0 +1,94 @@
+import { BatchSummary } from '../../../shared/models/delivery.models';
+import {
+  attendedItems,
+  batchLabel,
+  batchProgress,
+  isHighReturn,
+  loadedBatchesText,
+  returnRatio,
+  summarizeDay,
+} from './delivery-day';
+
+function batch(over: Partial<BatchSummary> = {}): BatchSummary {
+  return {
+    batchId: 1,
+    batchDate: '2026-12-19',
+    series: 1,
+    number: 1246,
+    deliveryTeamId: 7,
+    vehiclePlate: 'ABC-123',
+    driverName: 'Luis Ramos',
+    helperNames: [],
+    statusCode: 'IN_ROUTE',
+    totalAmount: 1000,
+    totalWeight: 0,
+    returnedAmount: 0,
+    netAmount: 1000,
+    returnedQuantity: 0,
+    returnedProductCount: 0,
+    totalItems: 10,
+    statusCounts: { pending: 4, delivered: 5, partial: 1, rejected: 0 },
+    itemsProgressPercentage: 60,
+    chargeAmount: 0,
+    amountToCollect: 1000,
+    ...over,
+  };
+}
+
+describe('delivery-day', () => {
+  it('avance de una planilla y sin comprobantes', () => {
+    expect(attendedItems(batch())).toBe(6);
+    expect(batchProgress(batch())).toBe(0.6);
+    const empty = batch({
+      totalItems: 0,
+      statusCounts: { pending: 0, delivered: 0, partial: 0, rejected: 0 },
+    });
+    expect(batchProgress(empty)).toBe(0);
+  });
+
+  it('devolución alta solo por encima del 5 %', () => {
+    expect(returnRatio(batch({ returnedAmount: 50 }))).toBe(0.05);
+    expect(isHighReturn(batch({ returnedAmount: 50 }))).toBe(false);
+    expect(isHighReturn(batch({ returnedAmount: 51 }))).toBe(true);
+    expect(isHighReturn(batch({ totalAmount: 0, returnedAmount: 0 }))).toBe(false);
+  });
+
+  it('totales del día por estado y equipo', () => {
+    const s = summarizeDay([
+      batch(),
+      batch({
+        batchId: 2,
+        statusCode: 'OPEN',
+        deliveryTeamId: null,
+        vehiclePlate: null,
+        driverName: null,
+      }),
+      batch({ batchId: 3, statusCode: 'OPEN' }),
+      batch({ batchId: 4, statusCode: 'SETTLED', returnedAmount: 100 }),
+    ]);
+    expect(s).toEqual(
+      expect.objectContaining({
+        batches: 4,
+        withoutTeam: 1,
+        waiting: 1,
+        inRoute: 1,
+        settled: 1,
+        totalItems: 40,
+        totalAmount: 4000,
+        returnedAmount: 100,
+        returnedRatio: 0.025,
+      }),
+    );
+    expect(s.items).toEqual({ pending: 16, delivered: 20, partial: 4, rejected: 0 });
+  });
+
+  it('día vacío sin divisiones por cero', () => {
+    expect(summarizeDay([]).returnedRatio).toBe(0);
+  });
+
+  it('textos', () => {
+    expect(batchLabel({ series: 1, number: 1246 })).toBe('1-1246');
+    expect(loadedBatchesText(1)).toBe('1 planilla cargada por el ERP');
+    expect(loadedBatchesText(12)).toBe('12 planillas cargadas por el ERP');
+  });
+});

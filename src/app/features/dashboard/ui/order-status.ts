@@ -2,9 +2,10 @@ import { Component, computed, input, output } from '@angular/core';
 import { formatSoles } from '../../../shared/pipes/money';
 import { UiSkeleton } from '../../../shared/ui/skeleton/skeleton';
 import { UiStackedBar, UiStackedSegment } from '../../../shared/ui/stacked-bar/stacked-bar';
-import { BlockState } from '../data-access/block-resource';
+import { BlockState } from '../../../shared/data-access/block-resource';
 import { DashboardSalesView } from '../domain/dashboard.models';
-import { ORDER_STATUS_COLOR, formatInt } from '../domain/dashboard.format';
+import { ORDER_STATUS_COLOR } from '../domain/dashboard.format';
+import { formatInt } from '../../../shared/utils/number-format';
 import { DashboardBlock } from './dashboard-block';
 
 /**

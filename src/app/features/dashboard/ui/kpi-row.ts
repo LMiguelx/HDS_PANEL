@@ -4,9 +4,10 @@ import { UiCard } from '../../../shared/ui/card/card';
 import { UiEmpty } from '../../../shared/ui/empty/empty';
 import { UiMetric, UiMetricDelta } from '../../../shared/ui/metric/metric';
 import { UiSkeleton } from '../../../shared/ui/skeleton/skeleton';
-import { BlockState } from '../data-access/block-resource';
+import { BlockState } from '../../../shared/data-access/block-resource';
 import { DashboardSalesView } from '../domain/dashboard.models';
-import { formatInt, formatPct, percentChange, pointsChange } from '../domain/dashboard.format';
+import { percentChange, pointsChange } from '../domain/dashboard.format';
+import { formatInt, formatPct } from '../../../shared/utils/number-format';
 
 interface KpiVM {
   key: string;

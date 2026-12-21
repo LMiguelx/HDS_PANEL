@@ -1,0 +1,90 @@
+// Inicio de reparto (md 104 §3). Plantilla Reporte y dashboard
+// (DESIGN.md §10.5) dentro de `.page`; responde al ancho del contenido.
+:host {
+  display: block;
+}
+// Dentro de la pestaña Reparto del Inicio (md 103): el padding lo pone la página.
+:host(.embedded) .page {
+  padding: 0;
+}
+.dh-date {
+  width: 168px;
+}
+.dh-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+// ---- KPIs (§6.2): 5 iguales + el monto más ancho; 3 columnas con contenido < 1100 px ----
+.dh-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 1.6fr);
+  gap: var(--sp-4);
+}
+@container content (max-width: 1100px) {
+  .dh-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.dh-kpi-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px var(--sp-5);
+  background: var(--surface);
+  border: var(--border-hair);
+  border-radius: var(--radius-card);
+}
+
+// ---- Provisional hasta las Fases 3 y 4 (estilo anterior, sin cambios) ----
+.dh-legacy-title {
+  margin: var(--sp-2) 0 14px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.dh-legacy-bar-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: var(--sp-4);
+}
+.dh-legacy-label {
+  font-size: var(--fs-meta);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.dh-legacy-bar {
+  flex: 1;
+  min-width: 160px;
+  height: 10px;
+  background: var(--faint);
+  border: 1px solid var(--hairline);
+}
+.dh-legacy-bar-fill {
+  height: 100%;
+  background: var(--st-delivered);
+}
+.dh-legacy-strong {
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.dh-legacy-muted {
+  font-size: var(--fs-meta);
+  color: var(--ink-muted);
+}
+.dh-legacy-noteam {
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+.dh-legacy-row {
+  cursor: pointer;
+}
+.dh-legacy-row:hover {
+  background: var(--faint);
+}
+.dh-legacy-action {
+  text-align: right;
+}

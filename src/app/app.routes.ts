@@ -126,9 +126,13 @@ export const routes: Routes = [
       // reparto del día y no vende (sin `order.view_all`).
       {
         path: 'inicio-reparto',
-        canActivate: [permissionGuard('delivery.manage')],
+        // md 104 §2: entra con `dashboard.delivery` o `delivery.manage`; sin
+        // `delivery.manage` la pantalla muestra su vacío sin pedir datos.
+        canActivate: [permissionGuard('delivery.manage', 'dashboard.delivery')],
         loadComponent: () =>
-          import('./features/delivery/delivery-home').then((m) => m.DeliveryHomePage),
+          import('./features/delivery/pages/delivery-home/delivery-home.page').then(
+            (m) => m.DeliveryHomePage,
+          ),
       },
 
       // Facturación (módulo 6) — rediseñado

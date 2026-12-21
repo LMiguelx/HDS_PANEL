@@ -2,9 +2,10 @@ import { Component, computed, input, output } from '@angular/core';
 import { UiSegmented, UiSegmentedOption } from '../../../shared/ui/segmented/segmented';
 import { UiSkeleton } from '../../../shared/ui/skeleton/skeleton';
 import { UiStackedBar, UiStackedSegment } from '../../../shared/ui/stacked-bar/stacked-bar';
-import { BlockState } from '../data-access/block-resource';
+import { BlockState } from '../../../shared/data-access/block-resource';
 import { DashboardCustomersView } from '../domain/dashboard.models';
-import { SalesChannelOption, formatInt, formatPct, share } from '../domain/dashboard.format';
+import { SalesChannelOption, share } from '../domain/dashboard.format';
+import { formatInt, formatPct } from '../../../shared/utils/number-format';
 import { DashboardBlock } from './dashboard-block';
 
 /**
