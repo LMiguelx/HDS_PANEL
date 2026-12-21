@@ -1,5 +1,6 @@
 import { DashboardHourlySalesView, DashboardPendingView } from './dashboard.models';
-import { hourRange, hourlyPhrase, pendingItems, productRanking, rankRatios, sellerRanking, salesChannelOptions } from './dashboard.format';
+import { hourRange, hourlyPhrase, pendingItems, productRanking, rankRatios, sellerRanking } from './dashboard.format';
+import { salesChannelOptions } from '../../../shared/utils/sales-channels';
 import { formatInt, percentChange, pointsChange } from '../../../shared/utils/number-format';
 
 const zero: DashboardPendingView = {

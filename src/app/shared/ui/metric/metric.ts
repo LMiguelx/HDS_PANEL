@@ -18,6 +18,7 @@ const ONE_DECIMAL = new Intl.NumberFormat('es-PE', {
  * KPI (DESIGN.md §11.1, md 103 §6.2): etiqueta, valor 28/700 (con valor
  * secundario opcional), chip de variación y "vs {anterior}". Sin `delta`
  * queda el KPI simple: etiqueta, valor y una línea de texto (md 104 §6.2).
+ * Lo proyectado va al final (p. ej. una barra y su leyenda, md 106 §6.3).
  * `tone="warn"` pinta borde, fondo y valor en ese tono; `dense` baja el
  * valor a 26 px sin cortar línea y el secundario a 15 (filas de 5–6 KPIs). Cuando el
  * valor cambia después de mostrarse (un refresco), la tarjeta destella en
@@ -53,6 +54,7 @@ const ONE_DECIMAL = new Intl.NumberFormat('es-PE', {
     @if (extra()) {
       <div class="ui-metric-extra">{{ extra() }}</div>
     }
+    <ng-content />
   `,
   styles: [
     `

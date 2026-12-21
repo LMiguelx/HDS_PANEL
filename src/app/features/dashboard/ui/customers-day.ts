@@ -4,7 +4,8 @@ import { UiSkeleton } from '../../../shared/ui/skeleton/skeleton';
 import { UiStackedBar, UiStackedSegment } from '../../../shared/ui/stacked-bar/stacked-bar';
 import { BlockState } from '../../../shared/data-access/block-resource';
 import { DashboardCustomersView } from '../domain/dashboard.models';
-import { SalesChannelOption, share } from '../domain/dashboard.format';
+import { share } from '../domain/dashboard.format';
+import { SalesChannelOption } from '../../../shared/utils/sales-channels';
 import { formatInt, formatPct } from '../../../shared/utils/number-format';
 import { DashboardBlock } from './dashboard-block';
 

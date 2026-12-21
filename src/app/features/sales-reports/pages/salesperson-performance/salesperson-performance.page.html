@@ -1,0 +1,80 @@
+<app-sales-report-module-tabs />
+<div class="page sp">
+  <ui-page-head
+    eyebrow="Reportes de ventas"
+    title="Liquidación de vendedores"
+    [meta]="metaLine()"
+  />
+
+  <div class="sp-blocks">
+    <app-performance-filters
+      [value]="filters()"
+      [range]="validRange()"
+      [channels]="channels()"
+      [salesperson]="salesperson()"
+      [today]="today"
+      [error]="filterError()"
+      (valueChange)="setFilters($event)"
+    />
+
+    @if (data(); as d) {
+      <div class="sp-kpis">
+        @for (k of kpis(); track k.key) {
+          <ui-metric
+            dense
+            [label]="k.label"
+            [value]="k.value"
+            [secondaryValue]="k.secondaryValue"
+            [delta]="k.delta"
+            [previousText]="k.previousText"
+            [extra]="k.extra"
+            [tone]="k.tone"
+          >
+            @if (k.key === 'visits') {
+              <div class="sp-visits">
+                <app-visit-bar
+                  size="md"
+                  [planned]="d.totals.visits.planned"
+                  [withOrder]="d.totals.visits.withOrder"
+                  [noPurchase]="d.totals.visits.noPurchase"
+                  [closed]="d.totals.visits.closed"
+                />
+                <p class="sp-legend">
+                  <span
+                    ><i class="ok"></i>{{ formatInt(d.totals.visits.withOrder) }} con pedido</span
+                  >
+                  <span
+                    ><i class="no"></i>{{ formatInt(d.totals.visits.noPurchase) }} no compró</span
+                  >
+                  <span><i class="closed"></i>{{ formatInt(d.totals.visits.closed) }} cerrado</span>
+                </p>
+              </div>
+            }
+          </ui-metric>
+        }
+      </div>
+    } @else if (loadFailed()) {
+      <ui-card variant="block">
+        <ui-empty
+          variant="error"
+          icon="error"
+          compact
+          title="No se pudo cargar la liquidación"
+          body="Intenta de nuevo en unos segundos."
+          actionLabel="Reintentar"
+          (action)="report.reload()"
+        />
+      </ui-card>
+    } @else if (state().status === 'loading' || (state().status === 'idle' && !filterError())) {
+      <div class="sp-kpis" role="status" aria-label="Cargando">
+        @for (i of skeletonKpis; track i) {
+          <div class="sp-sk-kpi">
+            <ui-skeleton [height]="12" width="80px" />
+            <ui-skeleton [height]="28" width="70%" />
+            <ui-skeleton [height]="14" width="60%" />
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

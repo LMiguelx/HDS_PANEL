@@ -6,7 +6,8 @@ import { UiSkeleton } from '../../../shared/ui/skeleton/skeleton';
 import { formatSoles } from '../../../shared/pipes/money';
 import { BlockState } from '../../../shared/data-access/block-resource';
 import { TopSalespeopleLimit, TopSalespersonView } from '../domain/dashboard.models';
-import { SalesChannelOption, sellerRanking } from '../domain/dashboard.format';
+import { sellerRanking } from '../domain/dashboard.format';
+import { SalesChannelOption } from '../../../shared/utils/sales-channels';
 import { formatPct } from '../../../shared/utils/number-format';
 import { DashboardBlock } from './dashboard-block';
 

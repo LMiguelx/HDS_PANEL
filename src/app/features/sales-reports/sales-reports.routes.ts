@@ -12,7 +12,9 @@ export const SALES_REPORTS_ROUTES: Routes = [
   {
     path: 'liquidacion-vendedores',
     loadComponent: () =>
-      import('./salesperson-settlement-tab').then((m) => m.SalespersonSettlementTab),
+      import('./pages/salesperson-performance/salesperson-performance.page').then(
+        (m) => m.SalespersonPerformancePage,
+      ),
   },
   {
     path: 'marcas-productos',

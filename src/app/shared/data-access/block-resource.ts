@@ -11,6 +11,8 @@ export interface BlockState<T> {
   data: T | null;
   /** Cuándo llegó `data`. */
   loadedAt: Date | null;
+  /** Error de la última petición (p. ej. `HttpErrorResponse`); `null` si salió bien. */
+  error?: unknown;
 }
 
 export interface BlockResource<T> {
@@ -43,8 +45,8 @@ export function blockResource<P, T>(
       if (r === null) return of(last);
       return fetch(r.p).pipe(
         map((data): BlockState<T> => ({ status: 'ready', data, loadedAt: new Date() })),
-        catchError(() => of<BlockState<T>>({ ...last, status: 'error' })),
-        startWith<BlockState<T>>({ ...last, status: 'loading' }),
+        catchError((error: unknown) => of<BlockState<T>>({ ...last, status: 'error', error })),
+        startWith<BlockState<T>>({ ...last, status: 'loading', error: null }),
       );
     }),
     tap((s) => (last = s)),

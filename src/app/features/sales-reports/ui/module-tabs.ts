@@ -2,7 +2,7 @@ import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { HasPermissionDirective } from '../../../shared/directives/has-permission';
 import { PERMISSIONS } from '../../../core/auth/permissions';
-import { ReportDayMemory } from '../data-access/report-day-memory';
+import { ReportTabMemory } from '../data-access/report-tab-memory';
 
 /** Pestañas de Reportes de ventas, mismo patrón que los demás módulos. */
 @Component({
@@ -12,11 +12,14 @@ import { ReportDayMemory } from '../data-access/report-day-memory';
     <nav class="srt-tabs">
       <a
         routerLink="/reportes-ventas/resumen-dia"
-        [queryParams]="{ fecha: dayMemory.date() }"
+        [queryParams]="{ fecha: memory.dailySummaryDate() }"
         routerLinkActive="active"
         >Resumen del día</a
       >
-      <a routerLink="/reportes-ventas/liquidacion-vendedores" routerLinkActive="active"
+      <a
+        routerLink="/reportes-ventas/liquidacion-vendedores"
+        [queryParams]="memory.settlementParams()"
+        routerLinkActive="active"
         >Liquidación de vendedores</a
       >
       <a routerLink="/reportes-ventas/marcas-productos" routerLinkActive="active"
@@ -85,6 +88,6 @@ import { ReportDayMemory } from '../data-access/report-day-memory';
 })
 export class SalesReportModuleTabs {
   protected PERMISSIONS = PERMISSIONS;
-  /** Resumen del día vuelve con la última fecha elegida (md 105 §5). */
-  protected dayMemory = inject(ReportDayMemory);
+  /** Resumen del día y Liquidación vuelven con sus últimos filtros (md 105 §5, md 106 §6.2). */
+  protected memory = inject(ReportTabMemory);
 }

@@ -8,8 +8,6 @@ import {
   NegativeStockReport,
   OrdersWithoutErpReport,
   ProductSalesReport,
-  SalespersonSettlementReport,
-  SettlementGroupBy,
   StockValidationProductDetail,
   StockValidationReport,
 } from '../../shared/models/sales-report.models';
@@ -19,27 +17,6 @@ import {
 export class SalesReportAdminService {
   private http = inject(HttpClient);
   private base = `${environment.apiUrl}/orders/reports`;
-
-  /**
-   * from/to obligatorias — máximo 31 días. Un solo día: from === to.
-   * `salespersonId` y `groupBy` ('DAY' por defecto en el backend) — doc 43,
-   * sección 5.1.
-   */
-  salespersonSettlement(
-    from: string,
-    to: string,
-    originCode?: string,
-    salespersonId?: number,
-    groupBy?: SettlementGroupBy,
-  ) {
-    let params = new HttpParams().set('from', from).set('to', to);
-    if (originCode) params = params.set('originCode', originCode);
-    if (salespersonId) params = params.set('salespersonId', salespersonId);
-    if (groupBy) params = params.set('groupBy', groupBy);
-    return this.http.get<SalespersonSettlementReport>(`${this.base}/salesperson-settlement`, {
-      params,
-    });
-  }
 
   /** from/to obligatorias — máximo 366 días. salespersonId filtra por quien vendió. */
   brandSales(brandId: number, from: string, to: string, salespersonId?: number) {

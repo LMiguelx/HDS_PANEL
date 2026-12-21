@@ -1,0 +1,65 @@
+// Liquidación de vendedores (md 106 §3). Plantilla Reporte (DESIGN.md
+// §10.5) dentro de `.page`; responde al ancho del contenido.
+:host {
+  display: block;
+}
+.sp-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+// ---- KPIs (§6.3): 5 iguales; con contenido < 1100 px, 3 arriba y 2 abajo ----
+.sp-kpis {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--sp-4);
+}
+@container content (max-width: 1100px) {
+  .sp-kpis {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .sp-kpis > * {
+    grid-column: span 2;
+  }
+  .sp-kpis > :nth-child(n + 4) {
+    grid-column: span 3;
+  }
+}
+.sp-visits {
+  margin-top: var(--sp-2);
+}
+.sp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--sp-2);
+  margin: 6px 0 0;
+  font-size: var(--fs-meta);
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sp-legend i {
+  display: inline-block;
+  width: var(--sp-2);
+  height: var(--sp-2);
+  margin-right: var(--sp-1);
+  border-radius: 50%;
+}
+.sp-legend .ok {
+  background: var(--chart-series-4);
+}
+.sp-legend .no {
+  background: var(--chart-series-3);
+}
+.sp-legend .closed {
+  background: var(--chart-other);
+}
+.sp-sk-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px var(--sp-5);
+  background: var(--surface);
+  border: var(--border-hair);
+  border-radius: var(--radius-card);
+}

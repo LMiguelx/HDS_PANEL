@@ -13,7 +13,7 @@ import { UiSkeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { todayIso, weekdayDateText } from '../../../../shared/utils/date';
 import { TableExporter } from '../../../../shared/utils/export/table-exporter.service';
 import { DailySummaryApi } from '../../data-access/daily-summary.api';
-import { ReportDayMemory } from '../../data-access/report-day-memory';
+import { ReportTabMemory } from '../../data-access/report-tab-memory';
 import { brandsSheet, summaryFileName, summarySheet } from '../../domain/daily-summary.export';
 import {
   BrandSort,
@@ -57,7 +57,7 @@ export class DailySummaryPage {
 
   private api = inject(DailySummaryApi);
   private router = inject(Router);
-  private memory = inject(ReportDayMemory);
+  private memory = inject(ReportTabMemory);
   private exporter = inject(TableExporter);
   private toast = inject(ToastService);
 
@@ -101,7 +101,7 @@ export class DailySummaryPage {
   protected readonly dayParams = computed(() => ({ from: this.date(), to: this.date() }));
 
   constructor() {
-    effect(() => this.memory.date.set(this.date() === this.today ? null : this.date()));
+    effect(() => this.memory.dailySummaryDate.set(this.date() === this.today ? null : this.date()));
   }
 
   /** Excel con hojas "Resumen" y "Marcas" (md 105 §6.5). */

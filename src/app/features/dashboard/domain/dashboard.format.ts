@@ -225,22 +225,6 @@ export function hourlyPhrase(
   };
 }
 
-// ---- Canales de venta (segmentados) ----
-
-export interface SalesChannelOption {
-  id: number;
-  name: string;
-}
-
-/** Canales del lookup, sin "Ninguno" ni el código 0 (md 103 §6.5). */
-export function salesChannelOptions(
-  items: { id?: number; code?: string; name?: string }[],
-): SalesChannelOption[] {
-  return items
-    .filter((c) => c.id != null && c.name && c.code !== '0' && c.name.trim().toLowerCase() !== 'ninguno')
-    .map((c) => ({ id: c.id!, name: c.name! }));
-}
-
 // ---- Pedidos por estado (§6.4) ----
 
 /** Tono de cada estado (DESIGN.md §5.3). */

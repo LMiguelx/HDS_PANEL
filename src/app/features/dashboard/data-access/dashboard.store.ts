@@ -6,7 +6,7 @@ import { CatalogLookupService } from '../../catalog/catalog-lookup';
 import { BrandView } from '../../../shared/models/catalog.models';
 import { todayIso } from '../../../shared/utils/date';
 import { TopProductsLimit, TopSalespeopleLimit } from '../domain/dashboard.models';
-import { salesChannelOptions } from '../domain/dashboard.format';
+import { salesChannelOptions } from '../../../shared/utils/sales-channels';
 import { DashboardApi } from './dashboard.api';
 import { blockResource } from '../../../shared/data-access/block-resource';
 import { autoRefresh } from '../../../shared/data-access/auto-refresh';

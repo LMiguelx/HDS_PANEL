@@ -42,8 +42,8 @@ let nextId = 0;
 @Component({
   selector: 'ui-typeahead',
   template: `
-    <div class="ui-field">
-      <label [for]="id">{{ label() }}</label>
+    <div class="ui-field" [class.ui-field-compact]="compact()">
+      <label [for]="id" [class.ui-visually-hidden]="hideLabel()">{{ label() }}</label>
       <div class="ui-ta-wrap" #origin>
         @if (icon()) {
           <span class="material-icons ui-ta-icon" aria-hidden="true">{{ icon() }}</span>
@@ -144,6 +144,19 @@ let nextId = 0;
         width: 100%;
         box-sizing: border-box;
       }
+      .ui-field-compact .ui-input {
+        min-height: var(--control-h);
+        font-size: var(--fs-body);
+        background: var(--surface);
+      }
+      .ui-visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
       /* Después de .ui-input a propósito: su padding en bloque (arriba) deja
          el izquierdo en 12px: esta regla necesita ganar el empate de
          especificidad para separar el texto del ícono. */
@@ -241,6 +254,10 @@ export class UiTypeahead {
   error = input('');
   disabled = input(false);
   clearOnPick = input(false);
+  /** La etiqueta solo la leen los lectores de pantalla (igual que `ui-field`). */
+  hideLabel = input(false);
+  /** Alto de control (40) y fondo de superficie, para barras de filtros (igual que `ui-field`). */
+  compact = input(false);
   search = input.required<(query: string) => import('rxjs').Observable<UiLookupItem[]>>();
 
   selected = model<UiLookupItem | null>(null);
