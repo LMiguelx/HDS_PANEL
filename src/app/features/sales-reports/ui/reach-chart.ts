@@ -1,5 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { UiDelta } from '../../../shared/ui/delta/delta';
+import { UiTag } from '../../../shared/ui/tag/tag';
 import { ReachRow } from '../domain/reach-chart.models';
 
 /**
@@ -13,7 +14,7 @@ import { ReachRow } from '../domain/reach-chart.models';
  */
 @Component({
   selector: 'app-reach-chart',
-  imports: [UiDelta],
+  imports: [UiDelta, UiTag],
   host: { '[class]': "'rc-' + variant()" },
   template: `
     <div class="rc-head" aria-hidden="true">
@@ -35,9 +36,7 @@ import { ReachRow } from '../domain/reach-chart.models';
           <div class="rc-name">
             <span class="rc-text">{{ r.name }}</span>
             @if (r.tag; as t) {
-              <span class="rc-tag" [style.--tag]="t.color" [style.--tag-mix.%]="t.mix">{{
-                t.label
-              }}</span>
+              <ui-tag [color]="t.color" [mix]="t.mix">{{ t.label }}</ui-tag>
             }
             @if (r.flag) {
               <span class="material-icons rc-flag" title="En alerta" aria-label="En alerta"
@@ -158,20 +157,6 @@ import { ReachRow } from '../domain/reach-chart.models';
       .rc-row.other .rc-name {
         font-weight: 500;
         color: var(--ink-muted);
-      }
-      .rc-tag {
-        flex: none;
-        display: inline-flex;
-        align-items: center;
-        height: 20px;
-        padding: 0 7px;
-        border-radius: 6px;
-        font-size: 11px;
-        font-weight: 600;
-        letter-spacing: 0.02em;
-        white-space: nowrap;
-        color: var(--tag);
-        background: color-mix(in srgb, var(--tag) var(--tag-mix), var(--surface));
       }
       .rc-flag {
         flex: none;

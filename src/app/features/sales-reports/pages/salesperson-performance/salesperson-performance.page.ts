@@ -21,6 +21,11 @@ import {
   SalespersonPerformanceApi,
 } from '../../data-access/salesperson-performance.api';
 import {
+  DEFAULT_DETAIL_SORT,
+  DetailGroup,
+  DetailSort,
+} from '../../domain/salesperson-detail.format';
+import {
   PerformanceFilters,
   comparisonVs,
   filtersFromParams,
@@ -28,9 +33,11 @@ import {
   performanceKpis,
   performanceMetaLine,
   periodRange,
+  rangeDays,
 } from '../../domain/salesperson-performance.format';
 import { PerformanceFiltersCard } from '../../ui/performance-filters';
 import { SalesReportModuleTabs } from '../../ui/module-tabs';
+import { SellerDetailTable } from '../../ui/seller-detail-table';
 import { SellerTopCard } from '../../ui/seller-top-card';
 import { VisitBar } from '../../ui/visit-bar';
 
@@ -44,6 +51,7 @@ import { VisitBar } from '../../ui/visit-bar';
   imports: [
     PerformanceFiltersCard,
     SalesReportModuleTabs,
+    SellerDetailTable,
     SellerTopCard,
     UiCard,
     UiEmpty,
@@ -102,6 +110,35 @@ export class SalespersonPerformancePage {
 
   protected readonly report = blockResource(this.query, (q) => this.api.report(q));
   protected readonly state = this.report.state;
+
+  /** Periodo de más de un día: habilita la vista Por día (§6.5). */
+  protected readonly multiDay = computed(() => {
+    const r = this.range();
+    return r.error === null && rangeDays(r.from, r.to) > 1;
+  });
+
+  // Estado del Detalle por vendedor; la página lo guarda para el Excel (Fase 5).
+  protected readonly detailSort = signal<DetailSort>(DEFAULT_DETAIL_SORT);
+  protected readonly detailGroup = signal<DetailGroup>('seller');
+  protected readonly onlyAlerts = signal(false);
+
+  /**
+   * Con Por día activo se hace un segundo pedido `groupBy=DAY`, solo para
+   * la tabla; KPIs, Top 10 y medianas siguen del reporte por vendedor (§6.4).
+   */
+  private readonly dayQuery = computed<PerformanceQuery | null>(() => {
+    const q = this.query();
+    if (!q || !this.multiDay() || this.detailGroup() !== 'day') return null;
+    return { ...q, groupBy: 'DAY' };
+  });
+  protected readonly dayReport = blockResource(this.dayQuery, (q) => this.api.report(q));
+  protected readonly dayRows = computed(() => {
+    const s = this.dayReport.state();
+    const q = this.dayQuery();
+    if (!s.data || !q || s.status === 'loading') return null;
+    return s.data.from === q.from && s.data.to === q.to ? s.data.rows : null;
+  });
+  protected readonly dayFailed = computed(() => this.dayReport.state().status === 'error');
 
   /** El informe de los filtros actuales (no el anterior mientras carga). */
   protected readonly data = computed(() => {

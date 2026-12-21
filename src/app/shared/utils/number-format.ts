@@ -8,6 +8,11 @@ export function formatInt(value: number): string {
   return INT.format(value);
 }
 
+/** `20.5` → `20.5`, `12` → `12.0` (1 decimal: medianas, pedidos por hora, kg). */
+export function formatDecimal(value: number): string {
+  return PCT.format(value);
+}
+
 /** `42.3` → `42.3 %` (1 decimal, espacio duro antes del signo para que no se separe). */
 export function formatPct(value: number): string {
   return `${PCT.format(value)}\u00a0%`;

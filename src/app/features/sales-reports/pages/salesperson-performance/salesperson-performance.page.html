@@ -60,6 +60,19 @@
           [showChannel]="filters().channelId === null"
           (sellerSelect)="openSeller($event)"
         />
+        <app-seller-detail-table
+          [report]="d"
+          [dayRows]="dayRows()"
+          [dayFailed]="dayFailed()"
+          [multiDay]="multiDay()"
+          [vs]="vs()"
+          [showChannel]="filters().channelId === null"
+          [(sort)]="detailSort"
+          [(group)]="detailGroup"
+          [(onlyAlerts)]="onlyAlerts"
+          (sellerSelect)="openSeller($event)"
+          (dayRetry)="dayReport.reload()"
+        />
       }
     } @else if (loadFailed()) {
       <ui-card variant="block">
