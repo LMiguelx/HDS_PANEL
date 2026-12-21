@@ -7,7 +7,13 @@ import { UiLookupItem } from '../../shared/ui/typeahead/typeahead';
 
 /** `LookupItem` (campos opcionales, tal como los genera la API) → `UiLookupItem` (id requerido, forma del componente). */
 export function toUiLookup(items: LookupItem[], extraInfo?: string): UiLookupItem[] {
-  return items.map((i) => ({ id: i.id!, code: i.code, name: i.name ?? '', extraInfo: extraInfo ?? i.extraInfo, recent: i.recent }));
+  return items.map((i) => ({
+    id: i.id!,
+    code: i.code,
+    name: i.name ?? '',
+    extraInfo: extraInfo ?? i.extraInfo,
+    recent: i.recent,
+  }));
 }
 
 /**

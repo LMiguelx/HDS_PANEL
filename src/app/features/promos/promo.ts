@@ -7,10 +7,12 @@ import {
   CreatePromoCommand,
   PendingChoiceView,
   PendingCountView,
+  PromoCounts,
   PromoDetail,
   PromoPageResponse,
   PromoSummary,
   ResolveChoiceCommand,
+  SalespersonTarget,
   TargetReachView,
   TargetsCommand,
   UpdatePromoBasicsCommand,
@@ -46,13 +48,23 @@ export interface ReachSummaryFilters {
   name?: string;
 }
 
+/** `status` de GET /promos — md 107 §4.1. Sin `status` = todas. */
+export type PromoListStatus = 'CURRENT' | 'EXPIRING' | 'DRAFT' | 'SCHEDULED' | 'EXPIRED';
+export type PromoBenefitType = 'FREE_PRODUCT' | 'DISCOUNT_PERCENT' | 'DISCOUNT_AMOUNT';
+
 export interface PromoListFilters {
   name?: string;
-  status?: string;
+  status?: PromoListStatus;
   brandId?: number;
   channelId?: number;
+  // md 107 §4.1 — nuevos
+  salespersonId?: number; // las que le llegan a ese vendedor
+  segmentId?: number;
+  benefitType?: PromoBenefitType; // con algún premio de ese tipo
+  repeats?: boolean; // solo true; apagado = sin filtro
+  featured?: boolean; // solo true (vista Destacadas)
   page?: number;
-  size?: number;
+  size?: number; // hasta 500
 }
 
 @Injectable({ providedIn: 'root' })
@@ -78,6 +90,21 @@ export class PromoService {
       }
     }
     return this.http.get<PromoPageResponse>(this.base, { params });
+  }
+
+  /** Contadores de las vistas rápidas — md 107 §4.1. No cambian con los filtros. */
+  counts() {
+    return this.http.get<PromoCounts>(`${this.base}/counts`);
+  }
+
+  /**
+   * Vendedores que se pueden elegir — md 107 §4.1. `salesChannelIds`
+   * repetido (`?salesChannelIds=1&salesChannelIds=3`); vacío = todos los canales.
+   */
+  eligibleSalespeople(salesChannelIds: number[] = []) {
+    let params = new HttpParams();
+    for (const id of salesChannelIds) params = params.append('salesChannelIds', id);
+    return this.http.get<SalespersonTarget[]>(`${this.base}/eligible-salespeople`, { params });
   }
 
   detail(id: number) {

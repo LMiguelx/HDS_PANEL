@@ -1,4 +1,4 @@
-﻿import { Component, computed, effect, inject, signal } from '@angular/core';
+﻿import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, forkJoin, of, throwError } from 'rxjs';
@@ -11,6 +11,14 @@ import { UiTypeahead, UiLookupItem } from '../../shared/ui/typeahead/typeahead';
 import { UiCard } from '../../shared/ui/card/card';
 import { UiBadge } from '../../shared/ui/badge/badge';
 import { UiMenu } from '../../shared/ui/menu/menu';
+import { UiAlert } from '../../shared/ui/alert/alert';
+import { todayIso } from '../../shared/utils/date';
+import {
+  PROMO_SAVED_STATE_KEY,
+  PromoSavedState,
+  landingView,
+  savedToastText,
+} from './domain/promo-saved';
 import { HasPermissionDirective } from '../../shared/directives/has-permission';
 import { UiDialogService } from '../../shared/ui/dialog/dialog';
 import { UiWizardSteps, UiWizardStep } from './ui/wizard-steps/wizard-steps';
@@ -184,6 +192,7 @@ function emptyTier(tierNumber: number): TierDraft {
     UiCard,
     UiBadge,
     UiMenu,
+    UiAlert,
     PromoConditionsTable,
     PromoTiersTable,
     PromoConfigList,
@@ -1292,26 +1301,41 @@ function emptyTier(tierNumber: number): TierDraft {
         }
       </div>
 
+      @if (step() === 4 && saveError()) {
+        <ui-alert class="wizard-close-error" tone="danger">{{ saveError() }}</ui-alert>
+      }
       <div class="wizard-footer">
-        <button uiButton variant="secondary" [disabled]="step() === 0" (click)="prevStep()">
-          Atrás
-        </button>
+        <div class="wizard-footer-start">
+          <button uiButton variant="ghost" [disabled]="!!closing()" (click)="cancel()">
+            Cancelar
+          </button>
+          <button uiButton variant="secondary" [disabled]="step() === 0" (click)="prevStep()">
+            Atrás
+          </button>
+        </div>
         <div class="wizard-footer-hint">{{ stepHint() }}</div>
         @if (step() < 4) {
           <button uiButton variant="primary" (click)="nextStep()">Continuar</button>
         } @else {
           <div class="wizard-footer-actions">
-            <button uiButton variant="secondary" [loading]="savingDraft()" (click)="saveOff()">
-              Guardar apagada
+            <button
+              uiButton
+              variant="secondary"
+              [disabled]="!!closing()"
+              [loading]="closing() === 'off'"
+              (click)="saveOff()"
+            >
+              {{ closing() === 'off' ? 'Guardando…' : 'Guardar apagada' }}
             </button>
             <button
               uiButton
               variant="primary"
               *hasPermission="'promo.approve'"
-              [loading]="activating()"
+              [disabled]="!!closing()"
+              [loading]="closing() === 'on'"
               (click)="activatePromo()"
             >
-              Activar promoción
+              {{ closing() === 'on' ? 'Guardando…' : 'Activar promoción' }}
             </button>
           </div>
         }
@@ -1662,6 +1686,15 @@ function emptyTier(tierNumber: number): TierDraft {
         margin-top: 16px;
         border-left: 3px solid var(--hairline);
         padding-left: 12px;
+      }
+      .wizard-footer-start {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-2);
+      }
+      .wizard-close-error {
+        display: block;
+        margin-top: var(--sp-4);
       }
       .wizard-duplicate-error {
         margin: 8px 0 0;
@@ -2272,6 +2305,18 @@ export class PromoWizardPage {
   protected nameError = signal('');
 
   protected editingId = signal<number | null>(null);
+  /**
+   * Vendedores elegidos (md 107 §4.2). `PUT /targets` reemplaza todo: al
+   * editar o duplicar se conservan los que trae el detalle. El selector del
+   * paso 4 llega en la Fase 4.
+   */
+  protected salespersonIds = signal<number[]>([]);
+  /** Estado de la promoción al abrirla para editar (texto del toast). */
+  private loadedActive = signal(false);
+  /** Botón del paso 5 que se está guardando: deshabilita los dos (§5). */
+  protected closing = signal<'off' | 'on' | null>(null);
+  /** Lo último guardado o cargado; distinto de la foto actual = cambios sin guardar. */
+  private cleanSnapshot = '';
 
   protected scopeSearch = (q: string) => this.combinedScopeSearch(q);
   protected brandFamilySearch = (q: string) => this.combinedBrandFamilySearch(q);
@@ -2326,6 +2371,7 @@ export class PromoWizardPage {
           customers: list
             .filter((a) => a.kind === 'customer')
             .map((a) => ({ customerId: a.id, mode: a.mode })),
+          salespersonIds: untracked(() => this.salespersonIds()),
         })
         .subscribe({
           next: (r) => {
@@ -2350,6 +2396,7 @@ export class PromoWizardPage {
       // no se recalcula con cada tecla del nombre (sección 8.2 del doc).
       this.code.set(slugCode('PROMO'));
     }
+    this.markClean();
   }
 
   private toLookup(items: LookupItem[]): UiLookupItem[] {
@@ -3322,7 +3369,7 @@ export class PromoWizardPage {
   protected stepHint(): string {
     if (this.step() === 4) {
       if (this.savingDraft()) return 'Guardando…';
-      if (this.saveError()) return `No se pudo guardar: ${this.saveError()}`;
+      if (this.saveError()) return 'No se pudo guardar.';
       return 'Todo guardado · lista para activar';
     }
     return [
@@ -3536,7 +3583,10 @@ export class PromoWizardPage {
       this.ensureSaved().subscribe({ error: () => {} });
     } else if (leavingStep === 3) {
       this.ensureSaved().subscribe({
-        next: (id) => this.promoSvc.setTargets(id, this.buildTargetsCommand()).subscribe(),
+        next: (id) =>
+          this.promoSvc
+            .setTargets(id, this.buildTargetsCommand())
+            .subscribe(() => this.markClean()),
         error: () => {},
       });
     }
@@ -3700,6 +3750,7 @@ export class PromoWizardPage {
       customers: this.audience()
         .filter((a) => a.kind === 'customer')
         .map((a) => ({ customerId: a.id, mode: a.mode, maxQuantity: a.maxQuantity })),
+      salespersonIds: this.salespersonIds(), // md 107 §4.2: siempre, [] = todos
     };
   }
 
@@ -3726,6 +3777,9 @@ export class PromoWizardPage {
       );
       this.stackable.set(!!p.stackable);
       if (keepId) this.featured.set(!!p.featured); // duplicar: la copia nace sin destacar (sección 8.4)
+      if (keepId) this.loadedActive.set(!!p.active);
+      // md 107 §7.2: editar y duplicar conservan los vendedores elegidos.
+      this.salespersonIds.set((p.salespeople ?? []).map((v) => v.userId));
       this.requiresPurchase.set(p.promoType !== 'CUSTOMER_LIST');
       this.measureType.set((p.measureType as 'QUANTITY' | 'AMOUNT') || 'QUANTITY');
       this.repeats.set(!!p.repeats);
@@ -3836,7 +3890,44 @@ export class PromoWizardPage {
           this.visited.update((v) => Array.from(new Set([...v, 0, 1, 2, 3, 4])));
         }
       }
+      this.markClean();
     });
+  }
+
+  /** Foto de lo editable, para saber si hay cambios sin guardar (md 107 §5). */
+  private formSnapshot(): string {
+    return JSON.stringify([
+      this.buildUpdateCommand(),
+      this.buildTargetsCommand(),
+      this.featured(),
+      this.requiresPurchase(),
+    ]);
+  }
+
+  private markClean() {
+    this.cleanSnapshot = this.formSnapshot();
+  }
+
+  /**
+   * Cancelar (md 107 §5): con cambios sin guardar pide confirmación; vuelve
+   * al listado sin toast.
+   */
+  protected cancel() {
+    if (this.closing()) return;
+    if (this.formSnapshot() === this.cleanSnapshot) {
+      this.router.navigate(['/promociones']);
+      return;
+    }
+    this.dialog
+      .confirm({
+        title: '¿Salir sin guardar?',
+        message: 'Se perderán los cambios de este paso.',
+        confirmLabel: 'Salir',
+        cancelLabel: 'Seguir editando',
+      })
+      .subscribe((confirmed) => {
+        if (confirmed) this.router.navigate(['/promociones']);
+      });
   }
 
   /**
@@ -3979,6 +4070,7 @@ export class PromoWizardPage {
         this.draftId.set(savedId);
         this.savedAt.set(new Date());
         this.savingDraft.set(false);
+        this.markClean();
         return savedId;
       }),
       catchError((err) => {
@@ -3997,23 +4089,23 @@ export class PromoWizardPage {
     );
   }
 
-  /** Sección 8.2: al llegar al paso 5 la promo ya está guardada — no hace falta guardar de nuevo. */
+  /**
+   * Guardar apagada — md 107 §5. Al llegar al paso 5 la promo ya está
+   * guardada (sección 8.2): solo se guarda si todavía no existe.
+   */
   protected saveOff() {
+    if (this.closing()) return;
+    this.closing.set('off');
+    this.saveError.set('');
     const id = this.draftId();
-    if (id) {
-      this.toast.success('Promoción guardada apagada');
-      this.router.navigate(['/promociones']);
-      return;
-    }
-    this.ensureSaved().subscribe({
-      next: () => {
-        this.toast.success('Promoción guardada apagada');
-        this.router.navigate(['/promociones']);
-      },
+    (id ? of(id) : this.ensureSaved()).subscribe({
+      next: (savedId) => this.closeWizard(savedId, this.editingId() ? this.loadedActive() : false),
+      error: () => this.closing.set(null),
     });
   }
 
   protected activatePromo() {
+    if (this.closing()) return;
     this.dialog
       .confirm({
         title: 'Activar promoción',
@@ -4022,21 +4114,43 @@ export class PromoWizardPage {
       })
       .subscribe((confirmed) => {
         if (!confirmed) return;
+        this.closing.set('on');
         this.activating.set(true);
-        this.ensureSaved().subscribe({
-          next: (id) => {
-            this.promoSvc.approve(id).subscribe({
-              next: () => {
-                this.activating.set(false);
-                this.toast.success('Promoción activada');
-                this.router.navigate(['/promociones']);
-              },
-              error: () => this.activating.set(false),
-            });
-          },
-          error: () => this.activating.set(false),
-        });
+        this.saveError.set('');
+        this.ensureSaved()
+          .pipe(switchMap((id) => this.promoSvc.approve(id).pipe(map(() => id))))
+          .subscribe({
+            next: (id) => {
+              this.activating.set(false);
+              this.closeWizard(id, true);
+            },
+            error: (err) => {
+              this.activating.set(false);
+              this.closing.set(null);
+              // Los errores de guardado ya los pinta ensureSaved; aquí, el de activar.
+              if (!this.saveError() && !(err instanceof Error)) {
+                this.saveError.set(this.saveErrorMessage(err).message);
+              }
+            },
+          });
       });
+  }
+
+  /**
+   * md 107 §5: toast de éxito y regreso al listado reemplazando la URL del
+   * asistente; la vista y la fila a resaltar viajan en `history.state`.
+   */
+  private closeWizard(promoId: number, active: boolean) {
+    const name = this.name().trim();
+    this.toast.success(savedToastText(this.editingId() ? 'edit' : 'create', active, name));
+    const saved: PromoSavedState = {
+      promoId,
+      view: landingView(active, this.startDate(), todayIso()),
+    };
+    this.router.navigate(['/promociones'], {
+      replaceUrl: true,
+      state: { [PROMO_SAVED_STATE_KEY]: saved },
+    });
   }
 
   /** "Simular pedido" (paso 5) — sección 8.2: ya existe guardada apagada, se puede probar sin activarla. */

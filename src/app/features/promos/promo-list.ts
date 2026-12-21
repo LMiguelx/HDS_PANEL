@@ -27,6 +27,17 @@ import { PromoSummary } from './promo.types';
 import { LookupService } from './lookup';
 import { CatalogLookupService } from '../catalog/catalog-lookup';
 import { vigenciaHintText, vigenciaPercent, vigenciaText } from './promo-format';
+import { PROMO_SAVED_STATE_KEY, PromoLandingView, readPromoSavedState } from './domain/promo-saved';
+
+/** Vista de regreso del asistente → chip de estado de hoy (las vistas rápidas llegan en la Fase 2). */
+const LANDING_CHIP: Record<PromoLandingView, string> = {
+  CURRENT: 'Vigente',
+  ALL: '',
+  DRAFT: 'Borrador',
+};
+
+/** Cuánto dura el resaltado de la fila guardada (md 107 §5). */
+const HIGHLIGHT_MS = 2000;
 
 type SortKey = 'vigencia' | 'name' | 'recent';
 
@@ -208,7 +219,10 @@ const DEFAULT_STATUS_PRIORITY: Record<string, number> = {
           </thead>
           <tbody>
             @for (p of promos(); track p.promoId) {
-              <tr>
+              <tr
+                [attr.data-promo-id]="p.promoId"
+                [class.promo-row-saved]="highlightId() === p.promoId"
+              >
                 <td>
                   <a [routerLink]="['/promociones', p.promoId]" class="promo-name-link">{{
                     p.name
@@ -566,6 +580,22 @@ const DEFAULT_STATUS_PRIORITY: Record<string, number> = {
       .promo-table-mobile {
         display: none;
       }
+      /* md 107 §5: fila guardada, "fila elegida" (DESIGN.md §11.3) que se desvanece. */
+      .promo-row-saved > td {
+        animation: promo-row-saved-fade 2000ms var(--ease-standard) both;
+      }
+      .promo-row-saved > td:first-child {
+        box-shadow: inset 3px 0 0 var(--accent);
+      }
+      @keyframes promo-row-saved-fade {
+        0%,
+        60% {
+          background: var(--accent-wash);
+        }
+        100% {
+          background: transparent;
+        }
+      }
 
       @media (max-width: 767px) {
         .promo-page {
@@ -660,6 +690,11 @@ export class PromoListPage implements OnInit, OnDestroy {
   protected loading = signal(true);
   protected error = signal(false);
   protected lastLoadedAt = signal<Date | null>(null);
+  /** Fila recién guardada desde el asistente, resaltada ~2 s (md 107 §5). */
+  protected highlightId = signal<number | null>(null);
+  /** Id que espera la próxima carga para resaltarse. */
+  private pendingHighlight: number | null = null;
+  private highlightTimer: ReturnType<typeof setTimeout> | null = null;
 
   protected vigencia = (p: PromoSummary) => vigenciaText(p.startDate, p.endDate);
   protected vigenciaHint = (p: PromoSummary) => vigenciaHintText(p);
@@ -738,14 +773,47 @@ export class PromoListPage implements OnInit, OnDestroy {
       filter(() => this.onListRoute && this.shouldAutoRefresh()),
     );
 
+    // md 107 §5: al volver del asistente, abrir la vista donde quedó la
+    // promoción (sin filtros) y resaltar su fila. Se consume una sola vez:
+    // así, al recargar la página no se resalta nada.
+    routeEntered$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.consumeSavedState());
+    this.consumeSavedState();
     merge(this.manualRefresh$, routeEntered$, focusRegained$)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.load());
   }
 
   ngOnDestroy() {
+    if (this.highlightTimer) clearTimeout(this.highlightTimer);
     this.reload$.complete();
     this.manualRefresh$.complete();
+  }
+
+  private consumeSavedState() {
+    const saved = readPromoSavedState(history.state);
+    if (!saved) return;
+    history.replaceState({ ...history.state, [PROMO_SAVED_STATE_KEY]: null }, '');
+    this.nameQuery.set('');
+    this.brandId.set('');
+    this.channelId.set('');
+    this.statusChip.set(LANDING_CHIP[saved.view]);
+    this.pendingHighlight = saved.promoId;
+  }
+
+  /** Tras la carga: resalta la fila guardada y la trae a la vista si no se ve. */
+  private applyHighlight() {
+    const id = this.pendingHighlight;
+    if (id === null) return;
+    this.pendingHighlight = null;
+    this.highlightId.set(id);
+    if (this.highlightTimer) clearTimeout(this.highlightTimer);
+    this.highlightTimer = setTimeout(() => this.highlightId.set(null), HIGHLIGHT_MS);
+    requestAnimationFrame(() => {
+      const row = document.querySelector(`tr[data-promo-id="${id}"]`);
+      row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
   }
 
   /** Puerta del regreso de foco — doc 98, parte 3.4: solo si ya pasaron 2 min desde la última carga. */
@@ -828,6 +896,7 @@ export class PromoListPage implements OnInit, OnDestroy {
           this.loadedPromos.set(page.content ?? []);
           this.loading.set(false);
           this.lastLoadedAt.set(new Date());
+          this.applyHighlight();
         },
         error: () => {
           this.loading.set(false);

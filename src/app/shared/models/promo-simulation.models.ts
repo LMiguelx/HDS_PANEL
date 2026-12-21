@@ -104,6 +104,7 @@ export interface SimulateOrderCommand {
   salesChannelId: number; // 0 = sin canal
   lines: SimulateLineCommand[];
   promoId?: number; // doc 44 — promoción en prueba: se evalúa aunque esté apagada o fuera de fecha
+  salespersonId?: number | null; // md 107 §4.2 — simular como ese vendedor (opcional)
 }
 
 export interface SimulatedLineView {

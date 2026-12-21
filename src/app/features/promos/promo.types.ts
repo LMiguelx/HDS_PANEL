@@ -61,7 +61,35 @@ export type PromoSummary = components['schemas']['PromoSummary'] & {
   rewardStatusLabel: string | null;
   salesChannelIds: number[];
   salesChannelNames: string[];
+  // md 107 §4.2 — listado agrupado por marca y alcance en la fila.
+  brandId: number | null; // marca de lo que hay que comprar; null si son varias o ninguna
+  brandName: string | null; // "RINTI S.A.C." | "Varias marcas" | null (sin condiciones de marca)
+  customerReachText: string; // "Todos los clientes" | "Segmento X" | "3 segmentos" | "120 clientes"…
+  salespersonCount: number; // vendedores elegidos; 0 = todos los de sus canales
 };
+
+/** GET /promos/counts — md 107 §4.2: contadores de las vistas rápidas (totales del tenant). */
+export interface PromoCounts {
+  current: number; // vigentes hoy
+  expiringSoon: number; // vigentes que vencen en expiringDays días o menos
+  expiringDays: number; // 7
+  drafts: number; // apagadas
+  overdueDrafts: number; // apagadas cuya fecha de inicio ya pasó
+  featured: number; // vigentes y destacadas
+  scheduled: number; // programadas
+  expired: number; // vencidas
+  total: number; // todas
+}
+
+/** GET /promos/eligible-salespeople y PromoDetail.salespeople — md 107 §4.2. */
+export interface SalespersonTarget {
+  userId: number;
+  code: string; // "301"
+  name: string; // "DAVILA MENDOZA EDWARD HERMES"
+  salesChannelId: number | null;
+  salesChannelName: string | null; // "Minorista"
+  active: boolean; // en eligible-salespeople siempre true
+}
 /**
  * `combineTiers` ("Sumar tramos") — doc 57, sección 4.1. `api.ts` todavía
  * no lo trae, así que se extiende a mano. `conditions` se reescribe para
@@ -107,6 +135,8 @@ export type PromoDetail = Omit<components['schemas']['PromoDetail'], 'conditions
   /** doc 98, parte 1.3 — usar siempre estos dos, nunca salesChannelId/salesChannelName. */
   salesChannelIds: number[];
   salesChannelNames: string[];
+  /** md 107 §4.2 — vendedores elegidos; vacío = todos los vendedores de sus canales. */
+  salespeople: SalespersonTarget[];
 };
 
 /** Edición básica — doc 44, sección 7.3: PATCH /promos/{id}/basics, siempre permitido. */
@@ -148,12 +178,23 @@ export type BenefitGroupView = components['schemas']['BenefitGroupView'];
 export type BenefitCommand = components['schemas']['BenefitCommand'];
 export type BenefitView = components['schemas']['BenefitView'];
 
-export type TargetsCommand = components['schemas']['TargetsCommand'];
+/**
+ * md 107 §4.2 — `PUT /targets` reemplaza TODO lo que define a quiénes llega:
+ * se envían siempre las tres listas. Sin `salespersonIds` se borran los
+ * vendedores elegidos. `[]` = todos los vendedores de sus canales.
+ */
+export type TargetsCommand = components['schemas']['TargetsCommand'] & {
+  salespersonIds: number[];
+};
 export type SegmentTargetCommand = components['schemas']['SegmentTargetCommand'];
 export type CustomerTargetCommand = components['schemas']['CustomerTargetCommand'];
 export type SegmentTargetView = components['schemas']['SegmentTargetView'];
 export type CustomerTargetView = components['schemas']['CustomerTargetView'];
-export type TargetReachView = components['schemas']['TargetReachView'];
+/** md 107 §4.2 — el preview gana cuántos vendedores eligió y si son todos. */
+export type TargetReachView = components['schemas']['TargetReachView'] & {
+  salespeople?: number;
+  allSalespeople?: boolean;
+};
 
 // POST /promos/{id}/preview ya no existe (doc 44, sección 11.5): la prueba
 // de una promoción se hace con Simular pedido + `promoId` (sección 9).

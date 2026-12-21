@@ -33,9 +33,13 @@ interface AllocationView {
       <div class="alloc-head">
         <div>
           <h1>Dotaciones a vendedores</h1>
-          <p class="alloc-sub">Material promocional asignado para repartir. El saldo disponible es el número grande.</p>
+          <p class="alloc-sub">
+            Material promocional asignado para repartir. El saldo disponible es el número grande.
+          </p>
         </div>
-        <button uiButton variant="primary" (click)="showCreate.set(!showCreate())">Nueva dotación</button>
+        <button uiButton variant="primary" (click)="showCreate.set(!showCreate())">
+          Nueva dotación
+        </button>
       </div>
       <hr class="alloc-rule" />
 
@@ -73,7 +77,9 @@ interface AllocationView {
           }
           <div class="alloc-create-actions">
             <button uiButton variant="secondary" (click)="showCreate.set(false)">Cancelar</button>
-            <button uiButton variant="primary" [loading]="creating()" (click)="submitCreate()">Guardar dotación</button>
+            <button uiButton variant="primary" [loading]="creating()" (click)="submitCreate()">
+              Guardar dotación
+            </button>
           </div>
         </div>
       }
@@ -96,7 +102,10 @@ interface AllocationView {
       } @else if (loading()) {
         <div class="alloc-skeleton" role="status" aria-label="Cargando"></div>
       } @else if (allocations().length === 0) {
-        <ui-empty title="Sin dotaciones" body="Este vendedor todavía no tiene material promocional asignado." />
+        <ui-empty
+          title="Sin dotaciones"
+          body="Este vendedor todavía no tiene material promocional asignado."
+        />
       } @else {
         <table class="ui-table-grid alloc-table-desktop">
           <thead>
@@ -113,11 +122,16 @@ interface AllocationView {
               <tr>
                 <td class="alloc-product">{{ a.productName }}</td>
                 <td>
-                  <span class="alloc-balance" [style.color]="balanceColor(a)">{{ a.availableQuantity ?? 0 }}</span>
+                  <span class="alloc-balance" [style.color]="balanceColor(a)">{{
+                    a.availableQuantity ?? 0
+                  }}</span>
                 </td>
                 <td class="alloc-muted">{{ a.allocatedQuantity ?? 0 }}</td>
                 <td class="alloc-muted">{{ a.usedQuantity ?? 0 }}</td>
-                <td class="alloc-muted">{{ dateText(a.periodStart) }} – {{ a.periodEnd ? dateText(a.periodEnd) : 'sin fin' }}</td>
+                <td class="alloc-muted">
+                  {{ dateText(a.periodStart) }} –
+                  {{ a.periodEnd ? dateText(a.periodEnd) : 'sin fin' }}
+                </td>
               </tr>
             }
           </tbody>
@@ -129,7 +143,9 @@ interface AllocationView {
               <div class="alloc-product">{{ a.productName }}</div>
               <div class="alloc-card-mobile-cols">
                 <div>
-                  <div class="alloc-balance" [style.color]="balanceColor(a)">{{ a.availableQuantity ?? 0 }}</div>
+                  <div class="alloc-balance" [style.color]="balanceColor(a)">
+                    {{ a.availableQuantity ?? 0 }}
+                  </div>
                   <div class="alloc-muted-sm">Disponible</div>
                 </div>
                 <div>
@@ -281,8 +297,10 @@ export class AllocationsAdminPage {
 
   protected promoOptions = signal<UiFieldOption[]>([]);
 
-  protected userSearch = (q: string) => this.lookupSvc.users(q).pipe(map((items) => toUiLookup(items)));
-  protected productSearch = (q: string) => this.lookupSvc.products(q).pipe(map((items) => toUiLookup(items)));
+  protected userSearch = (q: string) =>
+    this.lookupSvc.users(q).pipe(map((items) => toUiLookup(items)));
+  protected productSearch = (q: string) =>
+    this.lookupSvc.products(q).pipe(map((items) => toUiLookup(items)));
 
   constructor() {
     this.promoSvc.list({ size: 100 }).subscribe((page) => {
