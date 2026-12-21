@@ -42,7 +42,7 @@ const NORMALIZED_MAP: Record<string, string> = {
   'no otorgado': 'pending',
 };
 
-export type UiStatusTone = 'neutral' | 'info' | 'progress' | 'ok' | 'warn' | 'danger';
+export type UiStatusTone = 'neutral' | 'info' | 'progress' | 'ok' | 'warn' | 'danger' | 'muted';
 
 function normalize(text: string): string {
   return text.toLowerCase().trim();
@@ -58,7 +58,10 @@ function normalize(text: string): string {
   selector: 'ui-status',
   template: `
     @if (tone(); as t) {
-      <span class="ui-status-v2" [style.--tone]="'var(--tone-' + t + ')'">
+      <span
+        class="ui-status-v2"
+        [style.--tone]="t === 'muted' ? 'var(--ink-muted)' : 'var(--tone-' + t + ')'"
+      >
         <span class="ui-status-v2-dot"></span>
         {{ label() }}
       </span>

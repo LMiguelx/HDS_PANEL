@@ -27,8 +27,7 @@ import {
 import { UiButton } from '../../shared/ui/button/button';
 import { UiField } from '../../shared/ui/field/field';
 import { UiTable } from '../../shared/ui/table/table';
-import { UiStatus } from '../../shared/ui/status/status';
-import { UiBadge } from '../../shared/ui/badge/badge';
+import { UiStatus, UiStatusTone } from '../../shared/ui/status/status';
 import { UiEmpty } from '../../shared/ui/empty/empty';
 import { UiMenu } from '../../shared/ui/menu/menu';
 import { UiAlert } from '../../shared/ui/alert/alert';
@@ -36,6 +35,8 @@ import { UiCard } from '../../shared/ui/card/card';
 import { UiPageHead } from '../../shared/ui/page-head/page-head';
 import { UiQuickView, UiQuickViews } from '../../shared/ui/quick-views/quick-views';
 import { UiToggle } from '../../shared/ui/toggle/toggle';
+import { UiTag } from '../../shared/ui/tag/tag';
+import { UiPaginator } from '../../shared/ui/paginator/paginator';
 import { UiLookupItem, UiTypeahead } from '../../shared/ui/typeahead/typeahead';
 import { matchesSearch } from '../../shared/utils/search-text';
 import { HasPermissionDirective } from '../../shared/directives/has-permission';
@@ -46,7 +47,11 @@ import { PromoBenefitType, PromoService } from './promo';
 import { PromoCounts, PromoSummary, SalespersonTarget } from './promo.types';
 import { LookupService } from './lookup';
 import { CatalogLookupService } from '../catalog/catalog-lookup';
-import { vigenciaHintText, vigenciaPercent, vigenciaText } from './promo-format';
+import { todayIso } from '../../shared/utils/date';
+import { PromoValidity, promoValidity } from './domain/promo-validity';
+import { PromoBrandGroup, brandGroupKey, groupByBrand, reachChip } from './domain/promo-groups';
+import { PromoGroupRow } from './ui/promo-group-row';
+import { PromoValidityCell } from './ui/promo-validity-cell';
 import { PROMO_SAVED_STATE_KEY, readPromoSavedState } from './domain/promo-saved';
 import {
   BENEFIT_TYPE_OPTIONS,
@@ -55,6 +60,7 @@ import {
   PromoFilterKey,
   PromoFilterState,
   PromoView,
+  viewDef,
   clearFilters,
   filterChips,
   filtersFromParams,
@@ -65,6 +71,25 @@ import {
   viewFromLanding,
   viewLabel,
 } from './domain/promo-list-filters';
+
+/** Con grupos se piden todas las filas de la vista; sin grupos, de a 50 (md 107 §6.4). */
+const GROUPED_SIZE = 500;
+const PAGE_SIZE = 50;
+
+/** Fila de la tabla: un grupo de marca o una promoción. */
+interface PromoTableItem {
+  id: string;
+  group?: PromoBrandGroup;
+  promo?: PromoSummary;
+}
+
+const STATUS_TONES: Record<string, UiStatusTone> = {
+  Vigente: 'ok',
+  Borrador: 'neutral',
+  Programada: 'info',
+  Vencida: 'muted',
+  Apagada: 'neutral',
+};
 
 /** Cuánto dura el resaltado de la fila guardada (md 107 §5). */
 const HIGHLIGHT_MS = 2000;
@@ -77,7 +102,6 @@ const HIGHLIGHT_MS = 2000;
     UiField,
     UiTable,
     UiStatus,
-    UiBadge,
     UiEmpty,
     UiMenu,
     UiAlert,
@@ -86,6 +110,10 @@ const HIGHLIGHT_MS = 2000;
     UiQuickViews,
     UiToggle,
     UiTypeahead,
+    UiTag,
+    UiPaginator,
+    PromoGroupRow,
+    PromoValidityCell,
     HasPermissionDirective,
     PromoModuleTabs,
   ],
@@ -201,6 +229,12 @@ const HIGHLIGHT_MS = 2000;
               [checked]="filters().repeats"
               (checkedChange)="patch({ repeats: $event })"
             />
+            <ui-toggle
+              compact
+              label="Agrupar por marca"
+              [checked]="grouped()"
+              (checkedChange)="setGrouped($event)"
+            />
             <span class="promo-filters__spacer"></span>
             @for (c of chips(); track c.key) {
               <span class="promo-filters__chip">
@@ -222,206 +256,266 @@ const HIGHLIGHT_MS = 2000;
           </div>
         </ui-card>
 
-        <ui-table
-          [columns]="columns"
-          [loading]="loading()"
-          [error]="error()"
-          errorMessage="No pudimos cargar las promociones."
-          [empty]="!loading() && !error() && promos().length === 0"
-          (retry)="reloadList()"
-        >
-          <div empty>
-            @if (filtersActive()) {
-              <ui-empty
-                title="Tus filtros no encontraron nada"
-                body="Prueba con otro nombre o quita algún filtro."
-                actionLabel="Limpiar filtros"
-                (action)="clearAll()"
-              />
-            } @else {
-              <ui-empty
-                title="Todavía no hay promociones"
-                body="Crea la primera campaña para empezar a premiar a tus clientes."
-                actionLabel="Nueva promoción"
-                (action)="goToWizard()"
-              />
-            }
-          </div>
-
-          <table class="ui-table-grid promo-table-desktop">
-            <colgroup>
-              <col style="width: 20%" />
-              <col style="width: 16%" />
-              <col style="width: 16%" />
-              <col style="width: 13%" />
-              <col style="width: 15%" />
-              <col style="width: 10%" />
-              <col style="width: 10%" />
-            </colgroup>
-            <thead>
-              <tr>
-                <th>Promoción</th>
-                <th>Qué debe comprar</th>
-                <th>Qué gana</th>
-                <th>Vigencia</th>
-                <th>Canal</th>
-                <th>Estado</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (p of promos(); track p.promoId) {
-                <tr
-                  [attr.data-promo-id]="p.promoId"
-                  [class.promo-row-saved]="highlightId() === p.promoId"
-                >
-                  <td>
-                    <a [routerLink]="['/promociones', p.promoId]" class="promo-name-link">{{
-                      p.name
-                    }}</a>
-                    @if (p.featured) {
-                      <ui-badge tone="accent" class="promo-featured-badge"
-                        ><span class="material-icons" aria-hidden="true">star</span>
-                        Destacada</ui-badge
-                      >
-                    }
-                    <div class="promo-type-sub">{{ p.promoTypeName || p.promoType }}</div>
-                  </td>
-                  <td class="promo-cell-muted">{{ p.scopeSummary }}</td>
-                  <td>
-                    <span class="promo-reward-badge">{{ p.benefitSummary }}</span>
-                    @if (p.repeats) {
-                      <span class="promo-badge-repeats">Se repite</span>
-                    }
-                  </td>
-                  <td class="promo-vigencia-cell">
-                    <div>{{ vigencia(p) }}</div>
-                    @if (vigenciaHint(p)) {
-                      <div
-                        class="promo-vigencia-hint"
-                        [class.promo-vigencia-hint-alert]="!p.active"
-                      >
-                        {{ vigenciaHint(p) }}
-                      </div>
-                    }
-                    @if (p.active && vigenciaPct(p) != null) {
-                      <div class="promo-vigencia-track">
-                        <div class="promo-vigencia-fill" [style.width.%]="vigenciaPct(p)"></div>
-                      </div>
-                    }
-                  </td>
-                  <td>
-                    <div class="promo-channel-chips">
-                      @if (!p.salesChannelNames?.length) {
-                        <ui-badge>Todos</ui-badge>
-                      } @else {
-                        @for (name of p.salesChannelNames; track name) {
-                          <ui-badge>{{ name }}</ui-badge>
-                        }
-                      }
-                    </div>
-                  </td>
-                  <td><ui-status [label]="p.statusLabel || ''" /></td>
-                  <td class="promo-row-actions">
-                    <div class="promo-actions-inner">
-                      @if (p.statusLabel === 'Borrador' || p.statusLabel === 'Apagada') {
-                        <button
-                          type="button"
-                          uiButton
-                          variant="secondary"
-                          size="sm"
-                          *hasPermission="'promo.approve'"
-                          (click)="activate(p)"
-                        >
-                          Publicar
-                        </button>
-                      } @else {
-                        <button
-                          type="button"
-                          uiButton
-                          variant="ghost"
-                          size="sm"
-                          *hasPermission="'promo.create'"
-                          (click)="edit(p)"
-                        >
-                          Editar
-                        </button>
-                      }
-                      <ui-menu label="Ver, editar, activar, duplicar">
-                        <button type="button" (click)="goToDetail(p)">Ver</button>
-                        <button type="button" *hasPermission="'order.manage'" (click)="simulate(p)">
-                          Simular
-                        </button>
-                        <button
-                          type="button"
-                          *hasPermission="'promo.create'"
-                          (click)="duplicate(p)"
-                        >
-                          Duplicar
-                        </button>
-                        <button type="button" *hasPermission="'promo.create'" (click)="edit(p)">
-                          Editar
-                        </button>
-                        @if (p.active) {
-                          <button
-                            type="button"
-                            *hasPermission="'promo.approve'"
-                            (click)="deactivate(p)"
-                          >
-                            Desactivar
-                          </button>
-                        } @else {
-                          <button
-                            type="button"
-                            *hasPermission="'promo.approve'"
-                            (click)="activate(p)"
-                          >
-                            Activar
-                          </button>
-                        }
-                        <button type="button" *hasPermission="'promo.create'" (click)="remove(p)">
-                          Borrar
-                        </button>
-                      </ui-menu>
-                    </div>
-                  </td>
-                </tr>
+        <ui-card variant="block" class="promo-table-card">
+          @if (overLimit()) {
+            <ui-alert tone="info" class="promo-table-card__alert">
+              Hay más de 500 promociones con estos filtros: se muestran las primeras 500. Usa los
+              filtros para acotar.
+            </ui-alert>
+          }
+          <div class="promo-table-summary">
+            <span class="promo-table-summary__text">
+              @if (grouped()) {
+                <b>{{ shownCount() }}</b> de {{ ofCount() }} promociones en
+                <b>{{ groups().length }}</b> {{ groups().length === 1 ? 'marca' : 'marcas' }}
+              } @else {
+                <b>{{ shownCount() }}</b> de {{ ofCount() }} promociones
               }
-            </tbody>
-          </table>
-
-          <div class="promo-table-mobile">
-            @for (p of promos(); track p.promoId) {
-              <a [routerLink]="['/promociones', p.promoId]" class="promo-card-mobile">
-                <div class="promo-card-mobile-head">
-                  <span class="promo-card-mobile-name"
-                    >{{ p.name }}
-                    @if (p.featured) {
-                      <ui-badge tone="accent" class="promo-featured-badge"
-                        ><span class="material-icons" aria-hidden="true">star</span>
-                        Destacada</ui-badge
-                      >
-                    }
-                  </span>
-                  <ui-status [label]="p.statusLabel || ''" />
-                </div>
-                <div class="promo-card-mobile-scope">{{ p.scopeSummary }}</div>
-                <div class="promo-card-mobile-benefit">
-                  {{ p.benefitSummary }}
-                  @if (p.repeats) {
-                    <span class="promo-badge-repeats">Se repite</span>
-                  }
-                </div>
-                <div class="promo-card-mobile-vigencia">{{ vigencia(p) }}</div>
-              </a>
+            </span>
+            @if (grouped()) {
+              <div class="promo-table-summary__tools">
+                <button type="button" uiButton variant="ghost" size="sm" (click)="openAll()">
+                  <span class="material-icons" aria-hidden="true">unfold_more</span>
+                  Abrir todas
+                </button>
+                <button type="button" uiButton variant="ghost" size="sm" (click)="closeAll()">
+                  <span class="material-icons" aria-hidden="true">unfold_less</span>
+                  Cerrar todas
+                </button>
+              </div>
             }
           </div>
-        </ui-table>
 
-        <div class="promo-menu-hint">
-          <strong>Menú de fila</strong> — ver y duplicar siempre; editar solo si la promoción está
-          apagada; activar o desactivar según el estado. Nunca más de un botón visible por fila.
-        </div>
+          <ui-table
+            [columns]="columns"
+            [loading]="loading()"
+            [error]="error()"
+            errorMessage="No pudimos cargar las promociones."
+            [empty]="!loading() && !error() && promos().length === 0"
+            (retry)="reloadList()"
+          >
+            <div empty>
+              @if (filtersActive()) {
+                <ui-empty
+                  title="Tus filtros no encontraron nada"
+                  body="Prueba con otro nombre o quita algún filtro."
+                  actionLabel="Limpiar filtros"
+                  (action)="clearAll()"
+                />
+              } @else {
+                <ui-empty
+                  title="Todavía no hay promociones"
+                  body="Crea la primera campaña para empezar a premiar a tus clientes."
+                  actionLabel="Nueva promoción"
+                  (action)="goToWizard()"
+                />
+              }
+            </div>
+
+            <div class="ui-table-scroll promo-table-desktop">
+              <table class="ui-table-grid ui-table-v2 promo-table">
+                <colgroup>
+                  <col class="promo-col-name" />
+                  <col class="promo-col-scope" data-priority="low" />
+                  <col class="promo-col-benefit" />
+                  <col class="promo-col-validity" />
+                  <col class="promo-col-reach" />
+                  <col class="promo-col-status" />
+                  <col class="promo-col-actions" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th>Promoción</th>
+                    <th data-priority="low">Qué debe comprar</th>
+                    <th>Qué gana</th>
+                    <th>Vigencia</th>
+                    <th>Canal y alcance</th>
+                    <th>Estado</th>
+                    <th><span class="promo-sr-only">Acciones</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of tableItems(); track item.id) {
+                    @if (item.group; as g) {
+                      <tr
+                        promoGroupRow
+                        [group]="g"
+                        [open]="isOpen(g.key)"
+                        [colspan]="7"
+                        (toggle)="toggleGroup(g.key)"
+                      ></tr>
+                    } @else if (item.promo; as p) {
+                      <tr
+                        class="promo-row"
+                        [attr.data-promo-id]="p.promoId"
+                        [class.promo-row-saved]="highlightId() === p.promoId"
+                        (click)="onRowClick($event, p)"
+                      >
+                        <td>
+                          <div class="promo-name">
+                            <a
+                              [routerLink]="['/promociones', p.promoId]"
+                              class="promo-name__link"
+                              [title]="p.name"
+                              >{{ p.name }}</a
+                            >
+                            @if (p.featured) {
+                              <span class="promo-name__star">
+                                <span class="material-icons" aria-hidden="true">star</span>
+                                Destacada
+                              </span>
+                            }
+                          </div>
+                          <div class="promo-name__meta">{{ rowMeta(p) }}</div>
+                        </td>
+                        <td data-priority="low" class="promo-cell-scope" [title]="p.scopeSummary">
+                          {{ p.scopeSummary }}
+                        </td>
+                        <td>
+                          <div class="promo-benefit">
+                            <span class="promo-benefit__chip" [title]="p.benefitSummary">{{
+                              p.benefitSummary
+                            }}</span>
+                            @if (p.repeats) {
+                              <span class="promo-benefit__repeats">Se repite</span>
+                            }
+                          </div>
+                        </td>
+                        <td><promo-validity-cell [validity]="validity(p)" /></td>
+                        <td>
+                          <div class="promo-reach">
+                            @if (!p.salesChannelNames?.length) {
+                              <ui-tag>Todos</ui-tag>
+                            } @else {
+                              @for (name of p.salesChannelNames; track name) {
+                                <ui-tag>{{ name }}</ui-tag>
+                              }
+                            }
+                          </div>
+                          @if (reach(p); as r) {
+                            <ui-tag
+                              class="promo-reach__scope"
+                              [icon]="r.icon"
+                              [color]="reachColor(r.kind)"
+                              [title]="r.text"
+                              ><span class="promo-reach__text">{{ r.text }}</span></ui-tag
+                            >
+                          }
+                        </td>
+                        <td>
+                          <ui-status [label]="p.statusLabel || ''" [tone]="statusTone(p)" />
+                        </td>
+                        <td class="promo-row-actions">
+                          <div class="promo-actions-inner">
+                            <button
+                              type="button"
+                              uiButton
+                              variant="ghost"
+                              size="sm"
+                              *hasPermission="'promo.create'"
+                              (click)="edit(p)"
+                            >
+                              Editar
+                            </button>
+                            <ui-menu label="Ver, editar, activar, duplicar">
+                              <button type="button" (click)="goToDetail(p)">Ver</button>
+                              <button
+                                type="button"
+                                *hasPermission="'order.manage'"
+                                (click)="simulate(p)"
+                              >
+                                Simular
+                              </button>
+                              <button
+                                type="button"
+                                *hasPermission="'promo.create'"
+                                (click)="duplicate(p)"
+                              >
+                                Duplicar
+                              </button>
+                              <button
+                                type="button"
+                                *hasPermission="'promo.create'"
+                                (click)="edit(p)"
+                              >
+                                Editar
+                              </button>
+                              @if (p.active) {
+                                <button
+                                  type="button"
+                                  *hasPermission="'promo.approve'"
+                                  (click)="deactivate(p)"
+                                >
+                                  Desactivar
+                                </button>
+                              } @else {
+                                <button
+                                  type="button"
+                                  *hasPermission="'promo.approve'"
+                                  (click)="activate(p)"
+                                >
+                                  Activar
+                                </button>
+                              }
+                              <button
+                                type="button"
+                                *hasPermission="'promo.create'"
+                                (click)="remove(p)"
+                              >
+                                Borrar
+                              </button>
+                            </ui-menu>
+                          </div>
+                        </td>
+                      </tr>
+                    }
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            <div class="promo-table-mobile">
+              @for (p of promos(); track p.promoId) {
+                <a [routerLink]="['/promociones', p.promoId]" class="promo-card-mobile">
+                  <div class="promo-card-mobile-head">
+                    <span class="promo-card-mobile-name"
+                      >{{ p.name }}
+                      @if (p.featured) {
+                        <span class="promo-name__star">
+                          <span class="material-icons" aria-hidden="true">star</span>
+                          Destacada
+                        </span>
+                      }
+                    </span>
+                    <ui-status [label]="p.statusLabel || ''" [tone]="statusTone(p)" />
+                  </div>
+                  <div class="promo-card-mobile-scope">{{ rowMeta(p) }}</div>
+                  <div class="promo-card-mobile-benefit">
+                    {{ p.benefitSummary }}
+                    @if (p.repeats) {
+                      <span class="promo-benefit__repeats">Se repite</span>
+                    }
+                  </div>
+                  <div class="promo-card-mobile-vigencia">{{ validity(p).range }}</div>
+                </a>
+              }
+            </div>
+          </ui-table>
+
+          @if (!loading() && !error() && promos().length) {
+            @if (grouped()) {
+              <div class="promo-table-foot">Mostrando {{ shownCount() }}</div>
+            } @else {
+              <ui-paginator
+                class="promo-table-foot"
+                [page]="page()"
+                (pageChange)="setPage($event)"
+                [size]="pageSize"
+                [total]="total()"
+              />
+            }
+          }
+        </ui-card>
       </div>
     </section>
   `,
@@ -509,83 +603,158 @@ const HIGHLIGHT_MS = 2000;
           grid-template-columns: 1fr;
         }
       }
-      .promo-name-link {
-        font-weight: 800;
-        text-decoration: none;
-        color: var(--ink);
+      .promo-table-card__alert {
+        display: block;
+        margin-bottom: var(--sp-3);
       }
-      .promo-name-link:hover {
-        color: var(--accent);
-      }
-      .promo-type-sub {
-        margin-top: 2px;
-        font-size: 12px;
+      .promo-table-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: var(--sp-3);
+        margin-bottom: var(--sp-2);
+        font-size: 13px;
         color: var(--ink-muted);
       }
-      .promo-featured-badge {
+      .promo-table-summary b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      .promo-table-summary__tools {
+        display: flex;
+        gap: 4px;
+      }
+      .promo-table-summary__tools .material-icons {
+        font-size: 18px;
+      }
+      .promo-table {
+        table-layout: fixed;
+        min-width: 960px;
+      }
+      .promo-col-name {
+        width: 24%;
+      }
+      .promo-col-scope {
+        width: 17%;
+      }
+      .promo-col-benefit {
+        width: 150px;
+      }
+      .promo-col-validity {
+        width: 150px;
+      }
+      .promo-col-reach {
+        width: 170px;
+      }
+      .promo-col-status {
+        width: 112px;
+      }
+      .promo-col-actions {
+        width: 124px;
+      }
+      .promo-row {
+        cursor: pointer;
+      }
+      .promo-table td {
+        border-bottom: 1px solid var(--hairline);
+      }
+      .promo-name {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+      }
+      .promo-name__link {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-weight: 600;
+        color: var(--ink);
+        text-decoration: none;
+      }
+      .promo-name__link:hover {
+        color: var(--accent-ink);
+      }
+      .promo-name__star {
+        flex: none;
         display: inline-flex;
         align-items: center;
-        gap: 3px;
-        margin-left: 8px;
-        vertical-align: middle;
-      }
-      .promo-featured-badge .material-icons {
-        font-size: 13px;
-      }
-      .promo-reward-badge {
-        display: inline-block;
-        padding: 3px 10px;
-        font-weight: 800;
-        font-size: 13px;
-        color: var(--accent-ink);
-        background: color-mix(in srgb, var(--accent) 12%, transparent);
-        border-radius: var(--radius-pill);
-      }
-      .promo-badge-repeats {
-        display: inline-block;
-        margin-left: 8px;
-        padding: 2px 8px;
+        gap: 2px;
+        height: 20px;
+        padding: 0 7px;
+        border-radius: 6px;
+        background: var(--highlight-wash);
+        color: var(--highlight);
         font-size: 11px;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.04em;
-        border: 1px solid var(--accent);
-        color: var(--accent-ink);
+        font-weight: 600;
       }
-      .promo-cell-muted {
-        color: var(--ink-muted);
-        font-variant-numeric: var(--tnum);
+      .promo-name__star .material-icons {
+        font-size: 13px;
       }
-      .promo-vigencia-cell {
-        font-variant-numeric: var(--tnum);
-        min-width: 150px;
-      }
-      .promo-vigencia-hint {
+      .promo-name__meta {
         margin-top: 2px;
+        overflow: hidden;
+        text-overflow: ellipsis;
         font-size: 12px;
         color: var(--ink-muted);
       }
-      .promo-vigencia-hint-alert {
+      .promo-cell-scope {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        color: var(--ink);
+      }
+      .promo-benefit {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+      .promo-benefit__chip {
+        display: inline-block;
+        min-width: 0;
+        max-width: 100%;
+        height: 24px;
+        padding: 0 9px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 24px;
+        border-radius: 7px;
+        background: var(--accent-wash);
         color: var(--accent-ink);
+        font-size: 12px;
         font-weight: 700;
       }
-      .promo-vigencia-track {
-        margin-top: 6px;
-        width: 100px;
-        height: 4px;
-        background: var(--faint);
+      .promo-benefit__repeats {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 5px;
+        border: 1px solid var(--accent-ink);
+        color: var(--accent-ink);
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
       }
-      .promo-vigencia-fill {
-        height: 100%;
-        background: var(--success);
-      }
-      .promo-channel-chips {
+      .promo-reach {
         display: flex;
         flex-wrap: wrap;
         gap: 4px;
       }
+      .promo-reach__scope {
+        max-width: 100%;
+        margin-top: 4px;
+      }
+      .promo-reach__text {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
       .promo-row-actions {
-        white-space: nowrap;
+        text-align: right;
       }
       .promo-actions-inner {
         display: flex;
@@ -593,27 +762,32 @@ const HIGHLIGHT_MS = 2000;
         justify-content: flex-end;
         gap: 6px;
       }
-      .promo-table-desktop {
-        table-layout: fixed;
-        width: 100%;
-      }
-      .promo-table-desktop th,
-      .promo-table-desktop td {
-        vertical-align: middle;
-      }
-      .promo-table-desktop thead th {
-        position: sticky;
-        top: 0;
-        background: var(--bg);
-        z-index: 1;
-      }
-      .promo-menu-hint {
-        margin-top: 28px;
-        padding: 16px 18px;
-        border: 1px solid var(--hairline);
-        background: var(--faint);
+      .promo-table-foot {
+        display: block;
+        margin-top: 14px;
         font-size: 13px;
         color: var(--ink-muted);
+      }
+      .promo-sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+      }
+      @container content (max-width: 1100px) {
+        /* Prioridad baja (DESIGN.md §12): la columna se colapsa entera. */
+        .promo-table col[data-priority='low'] {
+          width: 0;
+          visibility: collapse;
+        }
+        .promo-table {
+          min-width: 760px;
+        }
+        .promo-col-name {
+          width: auto;
+        }
       }
       .promo-table-mobile {
         display: none;
@@ -692,7 +866,7 @@ export class PromoListPage implements OnInit, OnDestroy {
     'Qué debe comprar',
     'Qué gana',
     'Vigencia',
-    'Canal',
+    'Canal y alcance',
     'Estado',
     '',
   ];
@@ -718,6 +892,14 @@ export class PromoListPage implements OnInit, OnDestroy {
   /** Lo que se escribe en Buscar; pasa a `filters.name` con 300 ms de pausa. */
   protected nameInput = signal(this.filters().name);
   private listParams = computed(() => toListFilters(this.filters()));
+
+  /** "Agrupar por marca" (md 107 §6.4): encendido por defecto, vive con la pantalla. */
+  protected grouped = signal(true);
+  /** Página (desde 0) cuando no se agrupa. */
+  protected page = signal(0);
+  protected readonly pageSize = PAGE_SIZE;
+  protected total = signal(0);
+  protected overLimit = computed(() => this.grouped() && this.total() > GROUPED_SIZE);
   protected filtersActive = computed(() => hasActiveFilters(this.filters()));
 
   /** `undefined` = cargando; `null` = falló (contadores en "—"). */
@@ -792,14 +974,51 @@ export class PromoListPage implements OnInit, OnDestroy {
   protected loadedPromos = signal<PromoSummary[]>([]);
   /** Orden del backend (md 107 §6.4). */
   protected promos = computed(() => this.loadedPromos());
+  private today = signal(todayIso());
+  protected groups = computed(() =>
+    this.grouped() ? groupByBrand(this.loadedPromos(), this.today()) : [],
+  );
+
+  /**
+   * Grupos abiertos — md 107 §6.4: cerrados por defecto; con algún filtro
+   * activo se abren todos solos y, al quitarlos, vuelven al estado manual.
+   * Mientras se filtra, lo que el usuario cierre se guarda aparte.
+   */
+  private openGroups = signal<ReadonlySet<string>>(new Set());
+  private closedWhileFiltering = signal<ReadonlySet<string>>(new Set());
+  protected isOpen = (key: string) =>
+    this.filtersActive() ? !this.closedWhileFiltering().has(key) : this.openGroups().has(key);
+
+  protected tableItems = computed<PromoTableItem[]>(() => {
+    if (!this.grouped()) {
+      return this.loadedPromos().map((p) => ({ id: `p${p.promoId}`, promo: p }));
+    }
+    const items: PromoTableItem[] = [];
+    for (const g of this.groups()) {
+      items.push({ id: `g${g.key}`, group: g });
+      if (this.isOpen(g.key)) {
+        for (const p of g.rows) items.push({ id: `p${p.promoId}`, promo: p });
+      }
+    }
+    return items;
+  });
+
+  protected shownCount = computed(() => this.loadedPromos().length);
+  /** Con grupos: el contador de la vista (de `/counts`); sin grupos, el total de la consulta. */
+  protected ofCount = computed(() => {
+    const c = this.counts();
+    if (!this.grouped() || !c) return this.total();
+    return c[viewDef(this.filters().view).count];
+  });
   protected loading = signal(true);
   protected error = signal(false);
   private countsLoading = signal(false);
   protected refreshing = computed(() => this.loading() || this.countsLoading());
   protected lastLoadedAt = signal<Date | null>(null);
-  protected vigencia = (p: PromoSummary) => vigenciaText(p.startDate, p.endDate);
-  protected vigenciaHint = (p: PromoSummary) => vigenciaHintText(p);
-  protected vigenciaPct = (p: PromoSummary) => vigenciaPercent(p.startDate, p.endDate);
+  protected validity = (p: PromoSummary): PromoValidity => promoValidity(p, this.today());
+  protected reach = reachChip;
+  protected statusTone = (p: PromoSummary): UiStatusTone =>
+    STATUS_TONES[p.statusLabel ?? ''] ?? 'neutral';
   protected timeText = (d: Date) =>
     d.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' });
 
@@ -824,17 +1043,30 @@ export class PromoListPage implements OnInit, OnDestroy {
         if (name !== this.filters().name) this.patch({ name });
       });
     // Un solo origen de parámetros; switchMap cancela la petición anterior.
-    toObservable(computed(() => ({ params: this.listParams(), tick: this.listTick() })))
+    toObservable(
+      computed(() => ({
+        params: this.listParams(),
+        grouped: this.grouped(),
+        page: this.page(),
+        tick: this.listTick(),
+      })),
+    )
       .pipe(
         tap(() => {
           this.loading.set(true);
           this.error.set(false);
         }),
-        switchMap(({ params }) =>
-          this.promoSvc.list({ ...params, page: 0, size: 500 }).pipe(
-            map((page) => ({ ok: true as const, rows: page.content ?? [] })),
-            catchError(() => of({ ok: false as const, rows: [] as PromoSummary[] })),
-          ),
+        switchMap(({ params, grouped, page }) =>
+          this.promoSvc
+            .list({ ...params, page: grouped ? 0 : page, size: grouped ? GROUPED_SIZE : PAGE_SIZE })
+            .pipe(
+              map((res) => ({
+                ok: true as const,
+                rows: res.content ?? [],
+                total: res.totalElements ?? res.content?.length ?? 0,
+              })),
+              catchError(() => of({ ok: false as const, rows: [] as PromoSummary[], total: 0 })),
+            ),
         ),
         takeUntilDestroyed(),
       )
@@ -844,7 +1076,9 @@ export class PromoListPage implements OnInit, OnDestroy {
           this.error.set(true);
           return;
         }
+        this.today.set(todayIso());
         this.loadedPromos.set(r.rows);
+        this.total.set(r.total);
         this.lastLoadedAt.set(new Date());
         this.applyHighlight();
       });
@@ -950,13 +1184,22 @@ export class PromoListPage implements OnInit, OnDestroy {
     const id = this.pendingHighlight;
     if (id === null) return;
     this.pendingHighlight = null;
+    // Con grupos, se abre el de la marca de la promoción guardada.
+    const promo = this.loadedPromos().find((p) => p.promoId === id);
+    if (promo && this.grouped() && !this.filtersActive()) {
+      const key = brandGroupKey(promo);
+      this.openGroups.update((set) => new Set(set).add(key));
+    }
     this.highlightId.set(id);
     if (this.highlightTimer) clearTimeout(this.highlightTimer);
     this.highlightTimer = setTimeout(() => this.highlightId.set(null), HIGHLIGHT_MS);
-    requestAnimationFrame(() => {
-      const row = document.querySelector(`tr[data-promo-id="${id}"]`);
-      row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    });
+    // Tras pintar el grupo recién abierto.
+    setTimeout(() =>
+      requestAnimationFrame(() => {
+        const row = document.querySelector(`tr[data-promo-id="${id}"]`);
+        row?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      }),
+    );
   }
 
   /** Puerta del regreso de foco — doc 98, parte 3.4: solo si ya pasaron 2 min desde la última carga. */
@@ -999,16 +1242,76 @@ export class PromoListPage implements OnInit, OnDestroy {
 
   private setFilters(f: PromoFilterState) {
     this.filters.set(f);
+    this.page.set(0);
+    this.closedWhileFiltering.set(new Set());
     this.nameInput.set(f.name);
   }
 
   /** Cambiar de vista conserva los filtros. */
   protected setView(view: PromoView) {
     this.filters.update((f) => ({ ...f, view }));
+    this.page.set(0);
   }
 
   protected patch(change: Partial<PromoFilterState>) {
     this.filters.update((f) => ({ ...f, ...change }));
+    this.page.set(0);
+    // Un filtro nuevo vuelve a abrir todos los grupos.
+    this.closedWhileFiltering.set(new Set());
+  }
+
+  // ---- Tabla: grupos y páginas ----
+
+  protected setGrouped(on: boolean) {
+    this.grouped.set(on);
+    this.page.set(0);
+  }
+
+  protected setPage(page: number) {
+    this.page.set(page);
+    document.querySelector('.promo-table-card')?.scrollIntoView({ block: 'start' });
+  }
+
+  protected toggleGroup(key: string) {
+    const target = this.filtersActive() ? this.closedWhileFiltering : this.openGroups;
+    target.update((set) => {
+      const next = new Set(set);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  protected openAll() {
+    if (this.filtersActive()) this.closedWhileFiltering.set(new Set());
+    else this.openGroups.set(new Set(this.groups().map((g) => g.key)));
+  }
+
+  protected closeAll() {
+    const all = new Set(this.groups().map((g) => g.key));
+    if (this.filtersActive()) this.closedWhileFiltering.set(all);
+    else this.openGroups.set(new Set());
+  }
+
+  /** "Una línea meta": con grupos el tipo; sin grupos, antepone la marca. */
+  protected rowMeta(p: PromoSummary): string {
+    const type = p.promoTypeName || p.promoType || '';
+    return !this.grouped() && p.brandName ? `${p.brandName} · ${type}` : type;
+  }
+
+  protected reachColor(kind: 'salespeople' | 'segment' | 'customers'): string {
+    return kind === 'salespeople'
+      ? 'var(--chart-series-2)'
+      : kind === 'segment'
+        ? 'var(--chart-series-5)'
+        : 'var(--ink-muted)';
+  }
+
+  /** Clic en la fila (fuera de enlaces, botones y menú) abre el detalle. */
+  protected onRowClick(ev: MouseEvent, p: PromoSummary) {
+    const target = ev.target as HTMLElement | null;
+    if (target?.closest('a, button, ui-menu, [role="menu"]')) return;
+    this.goToDetail(p);
   }
 
   protected removeChip(key: PromoFilterKey) {
