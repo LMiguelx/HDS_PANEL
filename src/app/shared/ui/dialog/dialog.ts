@@ -126,7 +126,9 @@ export class UiDialogService {
   template: `
     <div cdkTrapFocus cdkTrapFocusAutoCapture="true">
       <h2 class="ui-dialog-title">{{ data.title }}</h2>
-      <p class="ui-dialog-message">{{ data.message }}</p>
+      @if (data.message) {
+        <p class="ui-dialog-message">{{ data.message }}</p>
+      }
       <div class="ui-dialog-actions">
         <button uiButton variant="secondary" (click)="ref.close(false)">
           {{ data.cancelLabel || 'Cancelar' }}

@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { debounceTime, filter } from 'rxjs';
+import { debounceTime, filter, finalize } from 'rxjs';
 import { format, parseISO } from 'date-fns';
 import { UiAlert } from '../../shared/ui/alert/alert';
 import { UiButton } from '../../shared/ui/button/button';
@@ -16,13 +16,11 @@ import { UiStatus } from '../../shared/ui/status/status';
 import { UiTag } from '../../shared/ui/tag/tag';
 import { UiDialogService } from '../../shared/ui/dialog/dialog';
 import { ToastService } from '../../core/ui/toast';
-import { downloadBlob, fileNameFromDisposition } from '../../shared/utils/export/download';
 import { formatInt } from '../../shared/utils/number-format';
 import { SegmentAdminService } from './segment-admin';
 import { SegmentView } from './segment.models';
 import { NewSegmentDialog } from './ui/new-segment-dialog';
-import { ImportMembersDialog, ImportMembersDialogResult } from './ui/import-members-dialog';
-import { RenameSegmentDialog, RenameSegmentDialogData } from './ui/rename-segment-dialog';
+import { SegmentActions } from './segment-actions';
 import {
   DEFAULT_SEGMENT_FILTERS,
   STATE_OPTIONS,
@@ -427,6 +425,7 @@ export class SegmentListPage {
   private segmentSvc = inject(SegmentAdminService);
   private dialog = inject(UiDialogService);
   private toast = inject(ToastService);
+  private actions = inject(SegmentActions);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
 
@@ -569,75 +568,28 @@ export class SegmentListPage {
   }
 
   protected rename(s: SegmentView) {
-    this.dialog
-      .open<RenameSegmentDialog, RenameSegmentDialogData, SegmentView | null>(RenameSegmentDialog, {
-        width: '440px',
-        data: { segmentId: s.segmentId, name: s.name },
-      })
-      .afterClosed()
-      .subscribe((segment) => {
-        if (!segment) return;
-        this.toast.success('Nombre actualizado.');
-        this.load();
-      });
+    this.actions.rename(s).subscribe(() => this.load());
   }
 
-  /** Hasta la Fase 3 abre el diálogo de importación de hoy. */
   protected addClients(s: SegmentView) {
-    this.dialog
-      .open<ImportMembersDialog, { segmentId: number }, ImportMembersDialogResult>(
-        ImportMembersDialog,
-        { width: '560px', data: { segmentId: s.segmentId } },
-      )
-      .afterClosed()
-      .subscribe((res) => {
-        if (res) this.load();
-      });
+    this.actions.addClients(s).subscribe(() => this.load());
   }
 
   protected exportClients(s: SegmentView) {
     if (s.memberCount === 0 || this.exportingId() !== null) return;
     this.exportingId.set(s.segmentId);
-    this.segmentSvc.exportMembers(s.segmentId).subscribe({
-      next: (res) => {
-        this.exportingId.set(null);
-        if (!res.body) return;
-        const name = fileNameFromDisposition(
-          res.headers.get('Content-Disposition'),
-          `segmento-${s.code}.csv`,
-        );
-        downloadBlob(res.body, name);
-      },
-      error: () => {
-        this.exportingId.set(null);
-        this.toast.error('No se pudo exportar los clientes.');
-      },
-    });
+    this.actions
+      .exportMembers(s)
+      .pipe(finalize(() => this.exportingId.set(null)))
+      .subscribe();
   }
 
   protected archive(s: SegmentView) {
-    this.dialog
-      .confirm({
-        title: `¿Archivar «${s.name}»?`,
-        message:
-          'Dejará de aparecer para promociones nuevas. Las promociones que ya lo usan no cambian. No podrás modificar sus clientes hasta reactivarlo.',
-        confirmLabel: 'Archivar',
-        cancelLabel: 'Cancelar',
-      })
-      .subscribe((ok) => {
-        if (!ok) return;
-        this.segmentSvc.archive(s.segmentId).subscribe(() => {
-          this.toast.success('Segmento archivado.');
-          this.load();
-        });
-      });
+    this.actions.archive(s).subscribe(() => this.load());
   }
 
   protected activate(s: SegmentView) {
-    this.segmentSvc.activate(s.segmentId).subscribe(() => {
-      this.toast.success('Segmento reactivado.');
-      this.load();
-    });
+    this.actions.activate(s).subscribe(() => this.load());
   }
 
   protected remove(s: SegmentView, ev: MouseEvent) {
