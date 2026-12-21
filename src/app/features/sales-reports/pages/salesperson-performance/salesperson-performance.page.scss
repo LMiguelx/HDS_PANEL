@@ -63,3 +63,12 @@
   border: var(--border-hair);
   border-radius: var(--radius-card);
 }
+.sp-sk-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-6);
+  background: var(--surface);
+  border: var(--border-hair);
+  border-radius: var(--radius-card);
+}

@@ -15,6 +15,7 @@ import {
   DetailSortKey,
   alertChips,
   dayGroups,
+  effectiveDetailSort,
   detailColumns,
   detailSubtitle,
   distinctSellers,
@@ -479,7 +480,7 @@ export class SellerDetailTable {
 
   /** Si la columna del orden no está en esta vista ("Días trab."), vuelve a #. */
   protected readonly activeSort = computed(() =>
-    this.columns().some((c) => c.key === this.sort().key) ? this.sort() : DEFAULT_DETAIL_SORT,
+    effectiveDetailSort(this.sort(), this.multiDay(), this.view()),
   );
 
   protected readonly rows = computed(() => {

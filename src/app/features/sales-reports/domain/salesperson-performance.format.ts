@@ -105,12 +105,17 @@ export function performanceMetaLine(
   r: SalespersonPerformanceReport,
   period: PerformancePeriod,
 ): string {
+  return `${periodLabel(r.from, r.to, period)} · comparado con ${comparisonText(r)} · sin anulados`;
+}
+
+/** "el sábado 12/12" o "06/12 – 12/12", más " hasta las HH:mm" si el rango termina hoy. */
+export function comparisonText(r: SalespersonPerformanceReport): string {
   const until = r.comparedUntil ? ` hasta las ${hhmm(r.comparedUntil)}` : '';
   const comparison =
     r.from === r.to
       ? `el ${weekdayShortDateText(r.comparisonFrom)}`
       : `${dm(r.comparisonFrom)} – ${dm(r.comparisonTo)}`;
-  return `${periodLabel(r.from, r.to, period)} · comparado con ${comparison}${until} · sin anulados`;
+  return comparison + until;
 }
 
 /** "13/12 – 19/12/2026", para el chip de 7 días y Este mes. */

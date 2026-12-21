@@ -5,6 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, map, of } from 'rxjs';
 import { ToastService } from '../../../../core/ui/toast';
 import { blockResource } from '../../../../shared/data-access/block-resource';
+import { UiButton } from '../../../../shared/ui/button/button';
 import { UiCard } from '../../../../shared/ui/card/card';
 import { UiEmpty } from '../../../../shared/ui/empty/empty';
 import { UiMetric } from '../../../../shared/ui/metric/metric';
@@ -17,6 +18,7 @@ import { formatInt } from '../../../../shared/utils/number-format';
 import { salesChannelOptions } from '../../../../shared/utils/sales-channels';
 import { LookupService } from '../../../promos/lookup';
 import { ReportTabMemory } from '../../data-access/report-tab-memory';
+import { SalespersonPerformanceReport } from '../../domain/salesperson-performance.models';
 import {
   PerformanceQuery,
   SalespersonPerformanceApi,
@@ -24,12 +26,21 @@ import {
 } from '../../data-access/salesperson-performance.api';
 import { brandsExportTable } from '../../domain/salesperson-panel.format';
 import {
+  PerformanceExportContext,
+  detailExportRows,
+  performanceFileName,
+  performanceSellersSheet,
+  performanceSummarySheet,
+} from '../../domain/salesperson-performance.export';
+import {
   DEFAULT_DETAIL_SORT,
   DetailGroup,
   DetailSort,
 } from '../../domain/salesperson-detail.format';
 import {
+  PERFORMANCE_ORIGINS,
   PerformanceFilters,
+  comparisonText,
   comparisonVs,
   filtersFromParams,
   filtersToParams,
@@ -59,6 +70,7 @@ import { VisitBar } from '../../ui/visit-bar';
     SellerDetailTable,
     SellerPanel,
     SellerTopCard,
+    UiButton,
     UiCard,
     UiEmpty,
     UiMetric,
@@ -80,6 +92,8 @@ export class SalespersonPerformancePage {
 
   protected readonly today = todayIso();
   protected readonly skeletonKpis = [1, 2, 3, 4, 5];
+  protected readonly skeletonTop = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  protected readonly skeletonTable = [1, 2, 3, 4, 5, 6, 7, 8];
   protected readonly formatInt = formatInt;
 
   private readonly params = toSignal(this.route.queryParams, { initialValue: {} });
@@ -222,6 +236,13 @@ export class SalespersonPerformancePage {
     () => this.brandsReport.state().status === 'error' && this.brandsError()?.status !== 404,
   );
   protected readonly exportingBrands = signal(false);
+  protected readonly exporting = signal(false);
+
+  /** Sin pedidos en el periodo: KPIs en 0 y la tarjeta de vacío (§7). */
+  protected readonly empty = computed(() => {
+    const d = this.data();
+    return !!d && d.rows.length === 0;
+  });
 
   protected readonly kpis = computed(() => {
     const d = this.data();
@@ -274,6 +295,54 @@ export class SalespersonPerformancePage {
       this.toast.error(err instanceof Error ? err.message : 'No se pudo generar el archivo.');
     } finally {
       this.exportingBrands.set(false);
+    }
+  }
+
+  /** Textos de la pantalla para el encabezado del Excel. */
+  private exportContext(d: SalespersonPerformanceReport): PerformanceExportContext {
+    const f = this.filters();
+    return {
+      periodText: this.periodText(),
+      comparisonText: comparisonText(d),
+      vs: this.vs(),
+      channel:
+        f.channelId === null
+          ? 'Todos'
+          : (this.channels().find((c) => c.id === f.channelId)?.name ?? String(f.channelId)),
+      origin: PERFORMANCE_ORIGINS.find((o) => o.value === f.origin)?.label ?? 'Todos',
+      salesperson: d.salespersonName ?? 'Todos',
+    };
+  }
+
+  /** Excel con hojas Resumen y Vendedores, en el orden y la vista actuales de la tabla (§6.7). */
+  protected async exportExcel(): Promise<void> {
+    const d = this.data();
+    if (!d || this.exporting()) return;
+    const view = this.multiDay() ? this.detailGroup() : 'seller';
+    const dayRows = this.dayRows();
+    if (view === 'day' && !dayRows) return;
+    this.exporting.set(true);
+    try {
+      const ctx = this.exportContext(d);
+      const rows = detailExportRows(
+        d,
+        dayRows,
+        view,
+        this.detailSort(),
+        this.onlyAlerts(),
+        this.multiDay(),
+      );
+      await this.exporter.exportWorkbook(
+        [
+          performanceSummarySheet(d, ctx),
+          performanceSellersSheet(d, rows, view, this.multiDay(), ctx),
+        ],
+        performanceFileName(d),
+      );
+    } catch (err) {
+      this.toast.error(err instanceof Error ? err.message : 'No se pudo generar el archivo.');
+    } finally {
+      this.exporting.set(false);
     }
   }
 

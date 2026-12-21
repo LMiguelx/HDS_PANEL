@@ -1,10 +1,18 @@
 <app-sales-report-module-tabs />
 <div class="page sp">
-  <ui-page-head
-    eyebrow="Reportes de ventas"
-    title="Liquidación de vendedores"
-    [meta]="metaLine()"
-  />
+  <ui-page-head eyebrow="Reportes de ventas" title="Liquidación de vendedores" [meta]="metaLine()">
+    <button
+      uiButton
+      variant="secondary"
+      type="button"
+      [disabled]="!data() || empty() || (detailGroup() === 'day' && multiDay() && !dayRows())"
+      [loading]="exporting()"
+      (click)="exportExcel()"
+    >
+      <span class="material-icons" aria-hidden="true">download</span>
+      Exportar
+    </button>
+  </ui-page-head>
 
   <div class="sp-blocks">
     <app-performance-filters
@@ -53,7 +61,16 @@
           </ui-metric>
         }
       </div>
-      @if (d.rows.length) {
+      @if (empty()) {
+        <ui-card variant="block">
+          <ui-empty
+            icon="badge"
+            compact
+            title="Sin pedidos en este periodo"
+            body="La liquidación aparece con el primer pedido de los vendedores."
+          />
+        </ui-card>
+      } @else {
         <app-seller-top-card
           [report]="d"
           [vs]="vs()"
@@ -111,6 +128,21 @@
             <ui-skeleton [height]="28" width="70%" />
             <ui-skeleton [height]="14" width="60%" />
           </div>
+        }
+      </div>
+      <div class="sp-sk-card" aria-hidden="true">
+        <ui-skeleton [height]="18" width="200px" />
+        <ui-skeleton [height]="12" width="320px" />
+        @for (i of skeletonTop; track i) {
+          <ui-skeleton [height]="16" />
+        }
+      </div>
+      <div class="sp-sk-card" aria-hidden="true">
+        <ui-skeleton [height]="18" width="180px" />
+        <ui-skeleton [height]="12" width="360px" />
+        <ui-skeleton [height]="32" />
+        @for (i of skeletonTable; track i) {
+          <ui-skeleton [height]="40" />
         }
       </div>
     }

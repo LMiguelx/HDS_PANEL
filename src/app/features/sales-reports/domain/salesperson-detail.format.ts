@@ -74,6 +74,17 @@ export function detailColumns(multiDay: boolean, group: DetailGroup): DetailColu
   ];
 }
 
+/** Si la columna del orden no está en esta vista ("Días trab."), vuelve a #. */
+export function effectiveDetailSort(
+  sort: DetailSort,
+  multiDay: boolean,
+  group: DetailGroup,
+): DetailSort {
+  return detailColumns(multiDay, group).some((c) => c.key === sort.key)
+    ? sort
+    : DEFAULT_DETAIL_SORT;
+}
+
 /** Minutos de jornada por día trabajado (en un día, los del día); `null` sin datos. */
 export function workdayMinutesPerDay(r: SalespersonPerformanceRow): number | null {
   if (r.workdayMinutes === null) return null;
