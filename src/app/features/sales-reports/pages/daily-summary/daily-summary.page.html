@@ -42,6 +42,7 @@
       @if (data(); as d) {
         @if (d.brands.length) {
           <app-brand-reach-card [report]="d" (brandSelect)="openBrand($event)" />
+          <app-brand-detail-table [report]="d" (brandSelect)="openBrand($event)" />
         }
       }
     </div>

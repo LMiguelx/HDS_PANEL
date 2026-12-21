@@ -152,6 +152,48 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
+  // Cabecera ordenable: el botón ocupa la celda; la flecha va en --accent-ink.
+  .ui-th-sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ui-th-sort:hover,
+  .ui-th-sort.active {
+    color: var(--ink);
+  }
+  .ui-th-sort .material-icons {
+    font-size: var(--sp-4);
+    color: var(--accent-ink);
+  }
+  .ui-th-sort:focus-visible {
+    outline: var(--border-focus);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  // Fila de totales: fija abajo cuando la tabla tiene alto máximo.
+  tfoot td {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    font-weight: 700;
+    background: var(--surface-sunk);
+    border-top: 1px solid var(--divider);
+    border-bottom: 0;
+  }
+  tfoot td:first-child {
+    z-index: 2;
+    background: var(--surface-sunk);
+  }
 }
 // Con poco ancho de contenido (≈1093 px) las celdas se compactan.
 @container content (max-width: 1100px) {

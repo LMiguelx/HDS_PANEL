@@ -206,3 +206,104 @@ export function reachInsights(r: DailySalesReport): ReachInsight[] {
   }
   return out;
 }
+
+// ---- Detalle por marca (§6.4) ----
+
+export type BrandSortKey =
+  | 'brandName'
+  | 'orders'
+  | 'units'
+  | 'grossAmount'
+  | 'discountAmount'
+  | 'netAmount'
+  | 'share'
+  | 'averageTicket'
+  | 'bonusOrders'
+  | 'bonusUnits'
+  | 'variation';
+
+export interface BrandSort {
+  key: BrandSortKey;
+  dir: 'asc' | 'desc';
+}
+
+export interface BrandColumn {
+  key: BrandSortKey;
+  label: string;
+  numeric: boolean;
+}
+
+export const BRAND_COLUMNS: readonly BrandColumn[] = [
+  { key: 'brandName', label: 'Marca', numeric: false },
+  { key: 'orders', label: 'Pedidos', numeric: true },
+  { key: 'units', label: 'Unid. vendidas', numeric: true },
+  { key: 'grossAmount', label: 'Bruto', numeric: true },
+  { key: 'discountAmount', label: 'Descuento', numeric: true },
+  { key: 'netAmount', label: 'Neto', numeric: true },
+  { key: 'share', label: '% venta', numeric: true },
+  { key: 'averageTicket', label: 'Ticket', numeric: true },
+  { key: 'bonusOrders', label: 'Pedidos c/ bonif.', numeric: true },
+  { key: 'bonusUnits', label: 'Unid. bonif.', numeric: true },
+  { key: 'variation', label: 'vs sem. ant.', numeric: true },
+];
+
+/** Por defecto: Neto de mayor a menor. */
+export const DEFAULT_BRAND_SORT: BrandSort = { key: 'netAmount', dir: 'desc' };
+
+/** Otro clic en la misma columna invierte; una nueva: Marca A→Z, las numéricas de mayor a menor. */
+export function nextBrandSort(current: BrandSort, key: BrandSortKey): BrandSort {
+  if (current.key === key) return { key, dir: current.dir === 'asc' ? 'desc' : 'asc' };
+  return { key, dir: key === 'brandName' ? 'asc' : 'desc' };
+}
+
+/** Variación del neto contra la semana pasada; `null` si la marca no vendió entonces. */
+export function brandVariation(b: BrandDailySalesRow): number | null {
+  return percentChange(b.netAmount, b.previousNetAmount);
+}
+
+/** Ordena sin tocar el arreglo original; "sin comparación" siempre al final. */
+export function sortBrandRows(brands: BrandDailySalesRow[], sort: BrandSort): BrandDailySalesRow[] {
+  const sign = sort.dir === 'asc' ? 1 : -1;
+  if (sort.key === 'brandName') {
+    return [...brands].sort((a, b) => sign * a.brandName.localeCompare(b.brandName, 'es'));
+  }
+  const value = (b: BrandDailySalesRow): number | null =>
+    sort.key === 'variation'
+      ? brandVariation(b)
+      : b[sort.key as Exclude<BrandSortKey, 'brandName' | 'variation'>];
+  return [...brands].sort((a, b) => {
+    const x = value(a);
+    const y = value(b);
+    if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+    return sign * (x - y);
+  });
+}
+
+export interface BrandTotals {
+  units: number;
+  grossAmount: number;
+  discountAmount: number;
+  netAmount: number;
+  bonusUnits: number;
+}
+
+/** Sumas de las filas (Pedidos NO: el total del día es `current.orders`). */
+export function brandTotals(brands: BrandDailySalesRow[]): BrandTotals {
+  return brands.reduce<BrandTotals>(
+    (t, b) => ({
+      units: t.units + b.units,
+      grossAmount: t.grossAmount + b.grossAmount,
+      discountAmount: t.discountAmount + b.discountAmount,
+      netAmount: t.netAmount + b.netAmount,
+      bonusUnits: t.bonusUnits + b.bonusUnits,
+    }),
+    { units: 0, grossAmount: 0, discountAmount: 0, netAmount: 0, bonusUnits: 0 },
+  );
+}
+
+/** Añadido de la nota cuando hay bonificación sin promoción asignada. */
+export function unattributedNote(units: number): string {
+  return units > 0
+    ? ` ${formatInt(units)} u. bonificadas no tienen promoción asignada y no se reparten a ninguna marca.`
+    : '';
+}

@@ -1,6 +1,12 @@
 import { formatSoles } from '../../../shared/pipes/money';
 import { BrandDailySalesRow, DailySalesReport, DailySalesTotals } from './daily-summary.models';
 import {
+  BrandSort,
+  DEFAULT_BRAND_SORT,
+  brandTotals,
+  nextBrandSort,
+  sortBrandRows,
+  unattributedNote,
   maxBrandOrders,
   reachInsights,
   reachRows,
@@ -162,5 +168,64 @@ describe('venta vs alcance', () => {
       'payments',
       'groups',
     ]);
+  });
+});
+
+describe('detalle por marca', () => {
+  const rows = [
+    brand('Beta', {
+      netAmount: 100,
+      previousNetAmount: 50,
+      orders: 5,
+      units: 10,
+      grossAmount: 110,
+      discountAmount: 10,
+      bonusUnits: 2,
+    }),
+    brand('alfa', { netAmount: 300, previousNetAmount: 0, orders: 2, units: 4, grossAmount: 300 }),
+    brand('Ñandú', {
+      netAmount: 200,
+      previousNetAmount: 400,
+      orders: 9,
+      units: 1,
+      grossAmount: 200,
+      bonusUnits: 3,
+    }),
+  ];
+  const names = (s: BrandSort) => sortBrandRows(rows, s).map((b) => b.brandName);
+
+  it('ordena por neto por defecto y por marca A→Z', () => {
+    expect(names(DEFAULT_BRAND_SORT)).toEqual(['alfa', 'Ñandú', 'Beta']);
+    expect(names({ key: 'brandName', dir: 'asc' })).toEqual(['alfa', 'Beta', 'Ñandú']);
+  });
+  it('variación: sin comparación al final en los dos sentidos', () => {
+    expect(names({ key: 'variation', dir: 'desc' })).toEqual(['Beta', 'Ñandú', 'alfa']);
+    expect(names({ key: 'variation', dir: 'asc' })).toEqual(['Ñandú', 'Beta', 'alfa']);
+  });
+  it('el clic alterna; una columna nueva empieza según su tipo', () => {
+    expect(nextBrandSort(DEFAULT_BRAND_SORT, 'netAmount')).toEqual({
+      key: 'netAmount',
+      dir: 'asc',
+    });
+    expect(nextBrandSort(DEFAULT_BRAND_SORT, 'brandName')).toEqual({
+      key: 'brandName',
+      dir: 'asc',
+    });
+    expect(nextBrandSort(DEFAULT_BRAND_SORT, 'orders')).toEqual({ key: 'orders', dir: 'desc' });
+  });
+  it('totales suman las filas', () => {
+    expect(brandTotals(rows)).toEqual({
+      units: 15,
+      grossAmount: 610,
+      discountAmount: 10,
+      netAmount: 600,
+      bonusUnits: 5,
+    });
+  });
+  it('nota de bonificación sin promoción', () => {
+    expect(unattributedNote(0)).toBe('');
+    expect(unattributedNote(12)).toBe(
+      ' 12 u. bonificadas no tienen promoción asignada y no se reparten a ninguna marca.',
+    );
   });
 });

@@ -12,6 +12,7 @@ import { todayIso, weekdayDateText } from '../../../../shared/utils/date';
 import { DailySummaryApi } from '../../data-access/daily-summary.api';
 import { ReportDayMemory } from '../../data-access/report-day-memory';
 import { summaryKpis, summaryMetaLine } from '../../domain/daily-summary.format';
+import { BrandDetailTable } from '../../ui/brand-detail-table';
 import { BrandReachCard } from '../../ui/brand-reach-card';
 import { SalesReportModuleTabs } from '../../ui/module-tabs';
 
@@ -26,6 +27,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
   selector: 'app-daily-summary-page',
   imports: [
     RouterLink,
+    BrandDetailTable,
     BrandReachCard,
     HasPermissionDirective,
     SalesReportModuleTabs,
