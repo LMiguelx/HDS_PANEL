@@ -86,6 +86,17 @@ const dm = (d: string) => format(parseISO(d), 'dd/MM');
 const dmy = (d: string) => format(parseISO(d), 'dd/MM/yyyy');
 
 /**
+ * Periodo en texto: "sábado 19/12/2026" o "13/12 – 19/12/2026 · 7 días"
+ * (cabecera y panel del vendedor).
+ */
+export function periodLabel(from: string, to: string, period: PerformancePeriod): string {
+  if (from === to) return weekdayDateText(from);
+  const label =
+    period === '7dias' ? '7 días' : period === 'mes' ? 'este mes' : `${rangeDays(from, to)} días`;
+  return `${dm(from)} – ${dmy(to)} · ${label}`;
+}
+
+/**
  * Línea meta (§6.1): "sábado 19/12/2026 · comparado con el sábado 12/12 ·
  * sin anulados" o "13/12 – 19/12/2026 · 7 días · comparado con 06/12 –
  * 12/12 · sin anulados". La comparación es la que devuelve el backend.
@@ -95,22 +106,11 @@ export function performanceMetaLine(
   period: PerformancePeriod,
 ): string {
   const until = r.comparedUntil ? ` hasta las ${hhmm(r.comparedUntil)}` : '';
-  if (r.from === r.to) {
-    return (
-      `${weekdayDateText(r.from)} · comparado con el ` +
-      `${weekdayShortDateText(r.comparisonFrom)}${until} · sin anulados`
-    );
-  }
-  const label =
-    period === '7dias'
-      ? '7 días'
-      : period === 'mes'
-        ? 'este mes'
-        : `${rangeDays(r.from, r.to)} días`;
-  return (
-    `${dm(r.from)} – ${dmy(r.to)} · ${label} · comparado con ` +
-    `${dm(r.comparisonFrom)} – ${dm(r.comparisonTo)}${until} · sin anulados`
-  );
+  const comparison =
+    r.from === r.to
+      ? `el ${weekdayShortDateText(r.comparisonFrom)}`
+      : `${dm(r.comparisonFrom)} – ${dm(r.comparisonTo)}`;
+  return `${periodLabel(r.from, r.to, period)} · comparado con ${comparison}${until} · sin anulados`;
 }
 
 /** "13/12 – 19/12/2026", para el chip de 7 días y Este mes. */

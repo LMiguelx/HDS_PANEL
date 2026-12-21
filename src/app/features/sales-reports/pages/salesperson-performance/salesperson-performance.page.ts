@@ -12,6 +12,7 @@ import { UiPageHead } from '../../../../shared/ui/page-head/page-head';
 import { UiSkeleton } from '../../../../shared/ui/skeleton/skeleton';
 import { UiLookupItem } from '../../../../shared/ui/typeahead/typeahead';
 import { todayIso } from '../../../../shared/utils/date';
+import { TableExporter } from '../../../../shared/utils/export/table-exporter.service';
 import { formatInt } from '../../../../shared/utils/number-format';
 import { salesChannelOptions } from '../../../../shared/utils/sales-channels';
 import { LookupService } from '../../../promos/lookup';
@@ -19,7 +20,9 @@ import { ReportTabMemory } from '../../data-access/report-tab-memory';
 import {
   PerformanceQuery,
   SalespersonPerformanceApi,
+  SellerBrandsQuery,
 } from '../../data-access/salesperson-performance.api';
+import { brandsExportTable } from '../../domain/salesperson-panel.format';
 import {
   DEFAULT_DETAIL_SORT,
   DetailGroup,
@@ -32,12 +35,14 @@ import {
   filtersToParams,
   performanceKpis,
   performanceMetaLine,
+  periodLabel,
   periodRange,
   rangeDays,
 } from '../../domain/salesperson-performance.format';
 import { PerformanceFiltersCard } from '../../ui/performance-filters';
 import { SalesReportModuleTabs } from '../../ui/module-tabs';
 import { SellerDetailTable } from '../../ui/seller-detail-table';
+import { SellerPanel } from '../../ui/seller-panel';
 import { SellerTopCard } from '../../ui/seller-top-card';
 import { VisitBar } from '../../ui/visit-bar';
 
@@ -52,6 +57,7 @@ import { VisitBar } from '../../ui/visit-bar';
     PerformanceFiltersCard,
     SalesReportModuleTabs,
     SellerDetailTable,
+    SellerPanel,
     SellerTopCard,
     UiCard,
     UiEmpty,
@@ -70,6 +76,7 @@ export class SalespersonPerformancePage {
   private memory = inject(ReportTabMemory);
   private toast = inject(ToastService);
   private lookup = inject(LookupService);
+  private exporter = inject(TableExporter);
 
   protected readonly today = todayIso();
   protected readonly skeletonKpis = [1, 2, 3, 4, 5];
@@ -180,11 +187,41 @@ export class SalespersonPerformancePage {
   });
   protected readonly vs = computed(() => comparisonVs(this.filters().period));
 
-  /**
-   * Vendedor del panel lateral (§6.6). El evento queda listo aquí; el
-   * panel se agrega en la Fase 4.
-   */
+  /** Vendedor del panel lateral (§6.6); se abre desde el Top 10 y la tabla. */
   protected readonly selectedSellerId = signal<number | null>(null);
+  /** Su fila del reporte por vendedor (KPIs, visitas y origen del panel). */
+  protected readonly selectedRow = computed(() => {
+    const id = this.selectedSellerId();
+    return id === null ? null : (this.data()?.rows.find((r) => r.salespersonId === id) ?? null);
+  });
+  protected readonly periodText = computed(() => {
+    const d = this.data();
+    return d ? periodLabel(d.from, d.to, this.filters().period) : '';
+  });
+
+  /** `/brands` al abrir el panel, con los mismos `from`, `to` y `originCode` (§4.1). */
+  private readonly brandsQuery = computed<SellerBrandsQuery | null>(() => {
+    const row = this.selectedRow();
+    const q = this.query();
+    if (!row || !q) return null;
+    return { salespersonId: row.salespersonId, from: q.from, to: q.to, originCode: q.originCode };
+  });
+  protected readonly brandsReport = blockResource(this.brandsQuery, (q) => this.api.brands(q));
+  protected readonly brands = computed(() => {
+    const s = this.brandsReport.state();
+    const q = this.brandsQuery();
+    if (!s.data || !q || s.status === 'loading') return null;
+    const d = s.data;
+    return d.salespersonId === q.salespersonId && d.from === q.from && d.to === q.to ? d : null;
+  });
+  private readonly brandsError = computed(() => {
+    const s = this.brandsReport.state();
+    return s.status === 'error' && s.error instanceof HttpErrorResponse ? s.error : null;
+  });
+  protected readonly brandsFailed = computed(
+    () => this.brandsReport.state().status === 'error' && this.brandsError()?.status !== 404,
+  );
+  protected readonly exportingBrands = signal(false);
 
   protected readonly kpis = computed(() => {
     const d = this.data();
@@ -207,10 +244,37 @@ export class SalespersonPerformancePage {
         untracked(() => this.toast.error(e.error?.detail ?? 'No se encontró el vendedor.'));
       }
     });
+    // 404 del panel (vendedor que ya no existe): toast y se cierra.
+    effect(() => {
+      const e = this.brandsError();
+      if (e?.status === 404) {
+        untracked(() => {
+          this.toast.error(e.error?.detail ?? 'No se encontró el vendedor.');
+          this.selectedSellerId.set(null);
+        });
+      }
+    });
   }
 
   protected openSeller(salespersonId: number): void {
     this.selectedSellerId.set(salespersonId);
+  }
+
+  protected closeSeller(): void {
+    this.selectedSellerId.set(null);
+  }
+
+  protected async exportBrands(): Promise<void> {
+    const b = this.brands();
+    if (!b || this.exportingBrands()) return;
+    this.exportingBrands.set(true);
+    try {
+      await this.exporter.export(brandsExportTable(b, this.periodText()), 'xlsx');
+    } catch (err) {
+      this.toast.error(err instanceof Error ? err.message : 'No se pudo generar el archivo.');
+    } finally {
+      this.exportingBrands.set(false);
+    }
   }
 
   protected setFilters(f: PerformanceFilters): void {

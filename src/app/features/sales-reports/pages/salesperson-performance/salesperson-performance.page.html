@@ -74,6 +74,23 @@
           (dayRetry)="dayReport.reload()"
         />
       }
+      @if (selectedRow(); as row) {
+        <app-seller-panel
+          [row]="row"
+          [medians]="d.medians"
+          [vs]="vs()"
+          [periodText]="periodText()"
+          [from]="d.from"
+          [to]="d.to"
+          [originCode]="d.originCode"
+          [brands]="brands()"
+          [brandsFailed]="brandsFailed()"
+          [exporting]="exportingBrands()"
+          (closed)="closeSeller()"
+          (brandsRetry)="brandsReport.reload()"
+          (exportBrands)="exportBrands()"
+        />
+      }
     } @else if (loadFailed()) {
       <ui-card variant="block">
         <ui-empty
