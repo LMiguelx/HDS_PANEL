@@ -12,6 +12,7 @@ import { todayIso, weekdayDateText } from '../../../../shared/utils/date';
 import { DailySummaryApi } from '../../data-access/daily-summary.api';
 import { ReportDayMemory } from '../../data-access/report-day-memory';
 import { summaryKpis, summaryMetaLine } from '../../domain/daily-summary.format';
+import { BrandReachCard } from '../../ui/brand-reach-card';
 import { SalesReportModuleTabs } from '../../ui/module-tabs';
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -25,6 +26,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
   selector: 'app-daily-summary-page',
   imports: [
     RouterLink,
+    BrandReachCard,
     HasPermissionDirective,
     SalesReportModuleTabs,
     UiButton,
@@ -61,7 +63,7 @@ export class DailySummaryPage {
   protected readonly state = this.report.state;
 
   /** Solo el informe de la fecha elegida (no el de la anterior mientras carga). */
-  private readonly data = computed(() => {
+  protected readonly data = computed(() => {
     const d = this.state().data;
     return d && d.date === this.date() ? d : null;
   });
@@ -80,6 +82,13 @@ export class DailySummaryPage {
 
   constructor() {
     effect(() => this.memory.date.set(this.date() === this.today ? null : this.date()));
+  }
+
+  /** Marcas y productos con esa marca y la fecha como rango (md 105 §6.3). */
+  protected openBrand(brandId: number): void {
+    this.router.navigate(['/reportes-ventas/marcas-productos'], {
+      queryParams: { brandId, from: this.date(), to: this.date() },
+    });
   }
 
   protected setDate(date: string): void {

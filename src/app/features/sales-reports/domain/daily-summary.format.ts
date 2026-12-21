@@ -6,7 +6,8 @@ import {
   percentChange,
   pointsChange,
 } from '../../../shared/utils/number-format';
-import { DailySalesReport } from './daily-summary.models';
+import { BrandDailySalesRow, DailySalesReport } from './daily-summary.models';
+import { ReachInsight, ReachRow } from './reach-chart.models';
 
 /**
  * Línea meta de la cabecera (md 105 §6.1):
@@ -95,4 +96,113 @@ export function summaryKpis(r: DailySalesReport): SummaryKpi[] {
       extra: '',
     },
   ];
+}
+
+// ---- Venta vs alcance por marca (§6.3) ----
+
+export type ReachOrder = 'net' | 'orders';
+
+/** Filas visibles del gráfico: el resto va junto en "Otras k marcas". */
+export const REACH_TOP = 10;
+/** "Promoción más activa" solo entre marcas con al menos estos pedidos. */
+export const REACH_MIN_ORDERS = 20;
+
+/** Marcas ordenadas por venta neta o por pedidos, de mayor a menor (estable). */
+export function sortBrands(brands: BrandDailySalesRow[], by: ReachOrder): BrandDailySalesRow[] {
+  const key = (b: BrandDailySalesRow) => (by === 'net' ? b.netAmount : b.orders);
+  return [...brands].sort((a, b) => key(b) - key(a));
+}
+
+/** Top 10 según el orden elegido + una fila "Otras {k} marcas" si sobran. */
+export function reachRows(r: DailySalesReport, by: ReachOrder): ReachRow[] {
+  const sorted = sortBrands(r.brands, by);
+  const rows: ReachRow[] = sorted.slice(0, REACH_TOP).map((b) => ({
+    id: b.brandId,
+    name: b.brandName,
+    value: b.netAmount,
+    valueText: formatSoles(b.netAmount),
+    shareText: formatPct(b.share),
+    secondary: b.orders,
+    secondaryText: formatInt(b.orders),
+    bonus:
+      b.bonusOrders > 0
+        ? {
+            count: formatInt(b.bonusOrders),
+            percent: b.bonusOrdersPercentage,
+            percentText: formatPct(b.bonusOrdersPercentage),
+          }
+        : null,
+  }));
+  const rest = sorted.slice(REACH_TOP);
+  if (rest.length) {
+    const net = rest.reduce((a, b) => a + b.netAmount, 0);
+    const orders = rest.reduce((a, b) => a + b.orders, 0);
+    const day = r.current.netAmount;
+    rows.push({
+      id: null,
+      name: `Otras ${rest.length} marcas`,
+      value: net,
+      valueText: formatSoles(net),
+      shareText: formatPct(day ? (net / day) * 100 : 0),
+      secondary: null,
+      secondaryText: `${formatInt(orders)} pedidos en total`,
+      bonus: null,
+    });
+  }
+  return rows;
+}
+
+/** El mayor `orders` de TODAS las marcas: escala de la barra de pedidos. */
+export function maxBrandOrders(r: DailySalesReport): number {
+  return Math.max(0, ...r.brands.map((b) => b.orders));
+}
+
+function topBy(
+  brands: BrandDailySalesRow[],
+  key: (b: BrandDailySalesRow) => number,
+): BrandDailySalesRow | null {
+  return brands.reduce<BrandDailySalesRow | null>(
+    (best, b) => (best === null || key(b) > key(best) ? b : best),
+    null,
+  );
+}
+
+/**
+ * Tarjetas de lectura (§6.3): más venta, mayor alcance y promoción más
+ * activa (entre las de 20 pedidos o más que ganaron alguna bonificación;
+ * si ninguna califica, no va).
+ */
+export function reachInsights(r: DailySalesReport): ReachInsight[] {
+  const out: ReachInsight[] = [];
+  const net = topBy(r.brands, (b) => b.netAmount);
+  if (net) {
+    out.push({
+      icon: 'payments',
+      name: net.brandName,
+      text:
+        `Más venta: ${formatSoles(net.netAmount)} en ${formatInt(net.orders)} pedidos ` +
+        `(ticket ${formatSoles(net.averageTicket)})`,
+    });
+  }
+  const reach = topBy(r.brands, (b) => b.orders);
+  if (reach) {
+    const pct = r.current.orders ? (reach.orders / r.current.orders) * 100 : 0;
+    out.push({
+      icon: 'groups',
+      name: reach.brandName,
+      text: `Mayor alcance: en ${formatInt(reach.orders)} pedidos, ${formatPct(pct)} de los del día`,
+    });
+  }
+  const promo = topBy(
+    r.brands.filter((b) => b.orders >= REACH_MIN_ORDERS && b.bonusOrders > 0),
+    (b) => b.bonusOrdersPercentage,
+  );
+  if (promo) {
+    out.push({
+      icon: 'redeem',
+      name: promo.brandName,
+      text: `Promoción más activa: ${formatPct(promo.bonusOrdersPercentage)} de sus pedidos ganaron bonificación`,
+    });
+  }
+  return out;
 }

@@ -39,6 +39,11 @@
           />
         }
       </div>
+      @if (data(); as d) {
+        @if (d.brands.length) {
+          <app-brand-reach-card [report]="d" (brandSelect)="openBrand($event)" />
+        }
+      }
     </div>
   } @else if (state().status === 'error') {
     <ui-empty

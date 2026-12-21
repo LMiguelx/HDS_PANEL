@@ -1,5 +1,12 @@
-import { DailySalesReport, DailySalesTotals } from './daily-summary.models';
-import { summaryKpis, summaryMetaLine } from './daily-summary.format';
+import { formatSoles } from '../../../shared/pipes/money';
+import { BrandDailySalesRow, DailySalesReport, DailySalesTotals } from './daily-summary.models';
+import {
+  maxBrandOrders,
+  reachInsights,
+  reachRows,
+  summaryKpis,
+  summaryMetaLine,
+} from './daily-summary.format';
 
 const totals = (o: Partial<DailySalesTotals>): DailySalesTotals => ({
   orders: 0,
@@ -77,5 +84,83 @@ describe('summaryKpis', () => {
     expect(k[0].extra).toBe('');
     expect(k[0].delta?.value).toBeNull();
     expect(k[4].delta?.value).toBeNull();
+  });
+});
+
+const brand = (name: string, o: Partial<BrandDailySalesRow>): BrandDailySalesRow => ({
+  brandId: name.length,
+  brandName: name,
+  orders: 0,
+  units: 0,
+  grossAmount: 0,
+  discountAmount: 0,
+  netAmount: 0,
+  share: 0,
+  averageTicket: 0,
+  bonusOrders: 0,
+  bonusOrdersPercentage: 0,
+  bonusUnits: 0,
+  previousNetAmount: 0,
+  ...o,
+});
+
+describe('venta vs alcance', () => {
+  const many = Array.from({ length: 12 }, (_, i) =>
+    brand(`M${String(i).padStart(2, '0')}`, {
+      brandId: i + 1,
+      netAmount: 1000 - i * 50,
+      orders: 10 + i * 3,
+      share: 5,
+    }),
+  );
+  const r = report({
+    brands: many,
+    current: { ...report().current, netAmount: 10000, orders: 100 },
+  });
+
+  it('Top 10 + "Otras k marcas" con la suma del neto y de pedidos', () => {
+    const rows = reachRows(r, 'net');
+    expect(rows).toHaveLength(11);
+    expect(rows[0].name).toBe('M00');
+    const other = rows[10];
+    expect(other.id).toBeNull();
+    expect(other.name).toBe('Otras 2 marcas');
+    expect(other.value).toBe(1000 - 10 * 50 + 1000 - 11 * 50);
+    expect(other.secondary).toBeNull();
+    expect(other.secondaryText).toBe(`${10 + 30 + 10 + 33} pedidos en total`);
+    expect(other.shareText).toBe('9.5\u00a0%');
+  });
+  it('por pedidos cambia el orden; sin "Otras" con 10 o menos', () => {
+    expect(reachRows(r, 'orders')[0].name).toBe('M11');
+    expect(reachRows(report({ brands: many.slice(0, 3) }), 'net')).toHaveLength(3);
+  });
+  it('la escala de pedidos usa todas las marcas', () => {
+    expect(maxBrandOrders(r)).toBe(43);
+  });
+  it('tarjetas de lectura; la de promoción solo con 20 pedidos o más', () => {
+    const brands = [
+      brand('A', {
+        netAmount: 5000,
+        orders: 30,
+        averageTicket: 166.67,
+        bonusOrders: 3,
+        bonusOrdersPercentage: 10,
+      }),
+      brand('B', { netAmount: 900, orders: 60, bonusOrders: 30, bonusOrdersPercentage: 50 }),
+      brand('C', { netAmount: 100, orders: 5, bonusOrders: 5, bonusOrdersPercentage: 100 }),
+    ];
+    const ins = reachInsights(report({ brands, current: { ...report().current, orders: 120 } }));
+    expect(ins.map((i) => i.name)).toEqual(['A', 'B', 'B']);
+    expect(ins[0].text).toBe(
+      `Más venta: ${formatSoles(5000)} en 30 pedidos (ticket ${formatSoles(166.67)})`,
+    );
+    expect(ins[1].text).toBe('Mayor alcance: en 60 pedidos, 50.0\u00a0% de los del día');
+    expect(ins[2].text).toBe(
+      'Promoción más activa: 50.0\u00a0% de sus pedidos ganaron bonificación',
+    );
+    expect(reachInsights(report({ brands: [brands[2]] })).map((i) => i.icon)).toEqual([
+      'payments',
+      'groups',
+    ]);
   });
 });
