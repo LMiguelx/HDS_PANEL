@@ -86,3 +86,34 @@ export function summarizeDay(batches: BatchSummary[]): DeliveryDaySummary {
 export function loadedBatchesText(n: number): string {
   return n === 1 ? '1 planilla cargada por el ERP' : `${n} planillas cargadas por el ERP`;
 }
+
+// ---- Carriles (§6.3) ----
+
+/** Tono del chip de estado de una planilla (DESIGN.md §5.3). */
+export const BATCH_STATUS_TONE: Record<string, 'info' | 'progress' | 'ok'> = {
+  OPEN: 'info',
+  IN_ROUTE: 'progress',
+  SETTLED: 'ok',
+};
+
+const LANE_ORDER: Record<string, number> = { IN_ROUTE: 0, OPEN: 1, SETTLED: 2 };
+
+/** Planillas con carril: solo con equipo; en ruta → abiertas → liquidadas, y por número. */
+export function laneBatches(batches: BatchSummary[]): BatchSummary[] {
+  return batches
+    .filter(hasTeam)
+    .sort(
+      (a, b) =>
+        (LANE_ORDER[a.statusCode] ?? 3) - (LANE_ORDER[b.statusCode] ?? 3) || a.number - b.number,
+    );
+}
+
+/**
+ * Dónde va el camión, de 0 (almacén) a 1 (meta): una abierta espera en el
+ * almacén, una liquidada está junto a la meta y una en ruta va según su avance.
+ */
+export function truckPosition(b: BatchSummary): number {
+  if (b.statusCode === 'OPEN') return 0;
+  if (b.statusCode === 'SETTLED') return 1;
+  return batchProgress(b);
+}

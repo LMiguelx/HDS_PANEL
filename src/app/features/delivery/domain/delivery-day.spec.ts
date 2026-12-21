@@ -4,6 +4,8 @@ import {
   batchLabel,
   batchProgress,
   isHighReturn,
+  laneBatches,
+  truckPosition,
   loadedBatchesText,
   returnRatio,
   summarizeDay,
@@ -90,5 +92,22 @@ describe('delivery-day', () => {
     expect(batchLabel({ series: 1, number: 1246 })).toBe('1-1246');
     expect(loadedBatchesText(1)).toBe('1 planilla cargada por el ERP');
     expect(loadedBatchesText(12)).toBe('12 planillas cargadas por el ERP');
+  });
+
+  it('carriles: solo con equipo, en ruta → abiertas → liquidadas y por número', () => {
+    const lanes = laneBatches([
+      batch({ batchId: 1, number: 9, statusCode: 'SETTLED' }),
+      batch({ batchId: 2, number: 5, statusCode: 'OPEN' }),
+      batch({ batchId: 3, number: 7, statusCode: 'IN_ROUTE' }),
+      batch({ batchId: 4, number: 3, statusCode: 'IN_ROUTE' }),
+      batch({ batchId: 5, number: 1, statusCode: 'OPEN', deliveryTeamId: null }),
+    ]);
+    expect(lanes.map((b) => b.batchId)).toEqual([4, 3, 2, 1]);
+  });
+
+  it('posición del camión', () => {
+    expect(truckPosition(batch({ statusCode: 'OPEN' }))).toBe(0);
+    expect(truckPosition(batch({ statusCode: 'SETTLED' }))).toBe(1);
+    expect(truckPosition(batch())).toBe(0.6);
   });
 });

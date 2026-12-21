@@ -94,6 +94,16 @@
   --bp-dot-almacen: var(--brand-green);
   --bp-title-accent: linear-gradient(90deg, var(--brand-magenta), var(--brand-orange));
 
+  // ---- Inicio de reparto: camión de los carriles (md 104 §6.3) --------------
+  // Valores del prototipo, iguales en claro y oscuro.
+  --truck-wheel: #2b2933;
+  --truck-hub: #a6a2b8;
+  --truck-cab: color-mix(in srgb, var(--accent) 78%, #000);
+  --truck-window: color-mix(in srgb, #fff 75%, var(--accent));
+  --truck-warehouse: var(--brand-indigo); // almacén: índigo del logo
+  --truck-tag-bg: var(--topbar-bg);
+  --truck-tag-ink: var(--topbar-ink);
+
   // ---- 4.6 Marca (login, splash, instalador) ---------------------------------
   // Colores del logo. Nunca en controles ni estados.
   --brand-magenta: #e2207d;

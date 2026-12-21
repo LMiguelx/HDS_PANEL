@@ -109,6 +109,8 @@
           />
         </div>
 
+        <app-delivery-lanes [batches]="sortedBatches()" (open)="goToBatch($event)" />
+
         <!-- Provisional hasta la Fase 3 (Comprobantes del día) y la Fase 4 (Planillas de hoy). -->
         <section class="dh-legacy">
           <h2 class="dh-legacy-title">Comprobantes del día</h2>
@@ -139,7 +141,7 @@
               </thead>
               <tbody>
                 @for (b of sortedBatches(); track b.batchId) {
-                  <tr class="dh-legacy-row" (click)="goToBatch(b)">
+                  <tr class="dh-legacy-row" (click)="goToBatch(b.batchId)">
                     <td class="dh-legacy-strong">{{ batchLabel(b) }}</td>
                     <td [class.dh-legacy-noteam]="!hasTeam(b)">
                       @if (hasTeam(b)) {

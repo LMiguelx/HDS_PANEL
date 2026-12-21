@@ -1,0 +1,238 @@
+// Planillas en camino (md 104 §6.3). Medidas del prototipo.
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.dl-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: var(--fs-meta);
+  color: var(--ink-muted);
+}
+.dl-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dl-legend i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.ok {
+  background: var(--tone-ok);
+}
+.warn {
+  background: var(--tone-warn);
+}
+.danger {
+  background: var(--tone-danger);
+}
+.pending {
+  background: var(--divider);
+}
+
+.dl-lanes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dl-lane {
+  display: grid;
+  grid-template-columns: minmax(190px, 240px) minmax(0, 1fr) 150px;
+  align-items: center;
+  gap: 18px;
+  padding: 10px var(--sp-3);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-standard);
+}
+.dl-lane:hover {
+  background: var(--surface-sunk);
+}
+.dl-lane:focus-visible {
+  outline: var(--border-focus);
+  outline-offset: 2px;
+}
+
+// ---- Izquierda ----
+.dl-who {
+  min-width: 0;
+}
+.dl-who b {
+  display: block;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.dl-team {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-meta);
+  color: var(--ink-muted);
+}
+.dl-who ui-status {
+  display: inline-block;
+  margin-top: var(--sp-1);
+}
+
+// ---- Ruta ----
+.dl-road {
+  position: relative;
+  height: 44px;
+}
+.dl-base {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, var(--divider) 0 8px, transparent 8px 14px);
+}
+.dl-trail {
+  position: absolute;
+  left: 22px;
+  top: 50%;
+  display: flex;
+  height: 6px;
+  margin-top: -3px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.dl-trail span {
+  flex-basis: 0;
+  height: 100%;
+}
+.dl-warehouse,
+.dl-goal {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-top: -14px;
+  border-radius: var(--radius-sm-control);
+}
+.dl-warehouse {
+  left: 0;
+  background: var(--truck-warehouse);
+  color: var(--on-accent);
+}
+.dl-goal {
+  right: 0;
+  background: var(--surface-sunk);
+  border: 1px solid var(--hairline);
+  color: var(--ink-muted);
+}
+.dl-goal.done {
+  background: color-mix(in srgb, var(--tone-ok) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--tone-ok) 40%, transparent);
+  color: var(--tone-ok);
+}
+.dl-warehouse .material-icons,
+.dl-goal .material-icons {
+  font-size: var(--sp-4);
+}
+.dl-truck {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 46px;
+  height: 30px;
+  margin: -24px 0 0 -23px;
+}
+.dl-tag {
+  position: absolute;
+  left: 50%;
+  top: -20px;
+  transform: translateX(-50%);
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--truck-tag-bg);
+  color: var(--truck-tag-ink);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-standard);
+}
+.dl-lane:hover .dl-tag,
+.dl-lane:focus-visible .dl-tag {
+  opacity: 1;
+}
+.dl-puff {
+  position: absolute;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--divider);
+  opacity: 0;
+}
+.dl-puff.on {
+  animation: dl-puff 700ms ease-out infinite;
+}
+@keyframes dl-puff {
+  0% {
+    opacity: 0.7;
+    transform: translate(0, 0) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-14px, -6px) scale(1.4);
+  }
+}
+// El viaje: solo mientras dura (al redimensionar no hay transición).
+.traveling .dl-truck,
+.traveling .dl-puff {
+  transition: left 1300ms var(--ease-standard);
+}
+.traveling .dl-trail {
+  transition: width 1300ms var(--ease-standard);
+}
+
+// ---- Derecha ----
+.dl-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.dl-num b {
+  font-weight: 700;
+}
+.dl-num span {
+  display: block;
+  font-size: var(--fs-meta);
+  color: var(--ink-muted);
+}
+.dl-num .dl-high {
+  color: var(--tone-warn);
+}
+
+// Contenido < 900 px: una columna (datos, ruta y números en una línea).
+@container content (max-width: 900px) {
+  .dl-lane {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .dl-num {
+    display: flex;
+    align-items: baseline;
+    gap: var(--sp-3);
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-puff.on {
+    animation: none;
+  }
+}

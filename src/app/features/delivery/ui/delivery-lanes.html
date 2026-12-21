@@ -1,0 +1,84 @@
+<ui-card
+  variant="block"
+  title="Planillas en camino"
+  subtitle="Cada camión avanza según los comprobantes atendidos"
+>
+  <div cardActions class="dl-legend" aria-hidden="true">
+    <span><i class="ok"></i>Entregado</span>
+    <span><i class="warn"></i>Parcial</span>
+    <span><i class="danger"></i>Rechazado</span>
+    <span><i class="pending"></i>Pendiente</span>
+  </div>
+
+  @if (lanes().length) {
+    <div class="dl-lanes" [class.traveling]="traveling()">
+      @for (l of lanes(); track l.id) {
+        <div
+          class="dl-lane"
+          role="link"
+          tabindex="0"
+          [attr.aria-label]="
+            'Planilla ' +
+            l.label +
+            ', ' +
+            l.statusName +
+            ', ' +
+            l.attended +
+            ' de ' +
+            l.total +
+            ' atendidos'
+          "
+          (click)="open.emit(l.id)"
+          (keydown)="onKey($event, l.id)"
+        >
+          <div class="dl-who">
+            <b>{{ l.label }}</b>
+            <span class="dl-team" [title]="l.who">{{ l.who }}</span>
+            <ui-status [label]="l.statusName" [tone]="l.tone" />
+          </div>
+
+          <div class="dl-road" #road aria-hidden="true">
+            <div class="dl-base"></div>
+            <div class="dl-trail" [style.width.px]="trailWidth(l.id)">
+              <span class="ok" [style.flex-grow]="l.delivered"></span>
+              <span class="warn" [style.flex-grow]="l.partial"></span>
+              <span class="danger" [style.flex-grow]="l.rejected"></span>
+            </div>
+            <span class="dl-warehouse" title="Almacén">
+              <span class="material-icons">warehouse</span>
+            </span>
+            <span class="dl-goal" [class.done]="l.truck === 'parked'" title="Liquidada">
+              <span class="material-icons">{{ l.truck === 'parked' ? 'check' : 'flag' }}</span>
+            </span>
+            <div class="dl-truck" [style.left.px]="truckLeft(l.id)">
+              <app-delivery-truck
+                [state]="l.truck"
+                [moving]="moving().has(l.id)"
+                [sway]="l.truck === 'route'"
+              />
+              <span class="dl-tag">{{ l.attended }}/{{ l.total }}</span>
+            </div>
+            <span
+              class="dl-puff"
+              [class.on]="moving().has(l.id)"
+              [style.left.px]="truckLeft(l.id) - 30"
+            ></span>
+          </div>
+
+          <div class="dl-num">
+            <b>{{ l.attended }}/{{ l.total }}</b>
+            <span>{{ l.secondLine }}</span>
+            <span [class.dl-high]="l.highReturn">{{ l.thirdLine }}</span>
+          </div>
+        </div>
+      }
+    </div>
+  } @else {
+    <ui-empty
+      compact
+      icon="local_shipping"
+      title="Ninguna planilla tiene equipo todavía"
+      body="Asigna el equipo para que salgan a ruta."
+    />
+  }
+</ui-card>

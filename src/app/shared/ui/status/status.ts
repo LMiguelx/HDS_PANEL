@@ -42,6 +42,8 @@ const NORMALIZED_MAP: Record<string, string> = {
   'no otorgado': 'pending',
 };
 
+export type UiStatusTone = 'neutral' | 'info' | 'progress' | 'ok' | 'warn' | 'danger';
+
 function normalize(text: string): string {
   return text.toLowerCase().trim();
 }
@@ -55,10 +57,17 @@ function normalize(text: string): string {
 @Component({
   selector: 'ui-status',
   template: `
-    <span class="ui-status">
-      <span class="ui-status-dot" [style.background]="dotColor()"></span>
-      {{ label() }}
-    </span>
+    @if (tone(); as t) {
+      <span class="ui-status-v2" [style.--tone]="'var(--tone-' + t + ')'">
+        <span class="ui-status-v2-dot"></span>
+        {{ label() }}
+      </span>
+    } @else {
+      <span class="ui-status">
+        <span class="ui-status-dot" [style.background]="dotColor()"></span>
+        {{ label() }}
+      </span>
+    }
   `,
   styles: [
     `
@@ -75,12 +84,35 @@ function normalize(text: string): string {
         height: 8px;
         flex: none;
       }
+      /* v2 (DESIGN.md §11.4): alto --chip-h, punto de 6 px, texto en el tono y fondo en su lavado. */
+      .ui-status-v2 {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: var(--chip-h);
+        padding: 0 var(--sp-2);
+        border-radius: var(--radius-pill);
+        font-size: var(--fs-label);
+        font-weight: 600;
+        white-space: nowrap;
+        color: var(--tone);
+        background: color-mix(in srgb, var(--tone) 12%, var(--surface));
+      }
+      .ui-status-v2-dot {
+        width: 6px;
+        height: 6px;
+        flex: none;
+        border-radius: 50%;
+        background: var(--tone);
+      }
     `,
   ],
 })
 export class UiStatus {
   label = input.required<string>();
   status = input<string>('');
+  /** Aspecto v2 (DESIGN.md §5.3): chip con el tono. Sin `tone`, el aspecto anterior. */
+  tone = input<UiStatusTone | null>(null);
 
   protected dotColor = computed(() => {
     const key = normalize(this.status() || this.label());
