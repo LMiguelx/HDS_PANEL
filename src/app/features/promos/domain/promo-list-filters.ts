@@ -81,6 +81,27 @@ export function viewFromLanding(v: PromoLandingView): PromoView {
   return v === 'CURRENT' ? 'vigentes' : v === 'DRAFT' ? 'borradores' : 'todas';
 }
 
+/**
+ * Vacío de una vista sin filtros — md 107 §8. Vigentes, Vencen y Borradores
+ * llevan el texto del md; Destacadas y Vencidas siguen el mismo patrón.
+ */
+export function emptyViewState(view: PromoView): { title: string; icon: string; action: boolean } {
+  switch (view) {
+    case 'vigentes':
+      return { title: 'No hay promociones vigentes hoy', icon: 'check_circle', action: true };
+    case 'vencen':
+      return { title: 'Ninguna promoción vence esta semana', icon: 'schedule', action: false };
+    case 'borradores':
+      return { title: 'No hay borradores', icon: 'edit_note', action: false };
+    case 'destacadas':
+      return { title: 'No hay promociones destacadas', icon: 'star', action: false };
+    case 'vencidas':
+      return { title: 'No hay promociones vencidas', icon: 'history', action: false };
+    default:
+      return { title: 'Todavía no hay promociones', icon: 'sell', action: true };
+  }
+}
+
 // ---- Filtros (§6.3) ----
 
 export interface PromoFilterState {

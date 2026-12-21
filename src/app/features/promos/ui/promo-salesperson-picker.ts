@@ -44,7 +44,11 @@ import { SalespersonMode, filterSalespeople, otherChannelsText } from '../domain
           después también la tendrán.
         </span>
       </ui-option-card>
-      <ui-option-card [selected]="mode() === 'some'" (pick)="mode.set('some')">
+      <ui-option-card
+        [selected]="mode() === 'some'"
+        [disabled]="eligible()?.length === 0"
+        (pick)="mode.set('some')"
+      >
         <span class="psp-opt-title">Solo algunos vendedores</span>
         <span class="psp-opt-text">
           La promoción se aplica solo en los pedidos de los vendedores elegidos.

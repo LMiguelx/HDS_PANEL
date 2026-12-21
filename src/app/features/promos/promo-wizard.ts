@@ -3855,7 +3855,10 @@ export class PromoWizardPage {
   /** Desmarca solos a los que ya no se pueden elegir y avisa. */
   private reconcileSellers() {
     const eligible = this.eligibleSalespeople();
-    if (!eligible || !this.salespersonIds().length) return;
+    if (!eligible) return;
+    // Sin vendedores activos en estos canales solo se puede elegir "Todos" (§8).
+    if (!eligible.length && this.sellerMode() === 'some') this.sellerMode.set('all');
+    if (!this.salespersonIds().length) return;
     const { kept, removed } = reconcileSelection(
       this.salespersonIds(),
       eligible,

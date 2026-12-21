@@ -26,7 +26,7 @@ import {
 } from 'rxjs';
 import { UiButton } from '../../shared/ui/button/button';
 import { UiField } from '../../shared/ui/field/field';
-import { UiTable } from '../../shared/ui/table/table';
+import { UiSkeleton } from '../../shared/ui/skeleton/skeleton';
 import { UiStatus, UiStatusTone } from '../../shared/ui/status/status';
 import { UiEmpty } from '../../shared/ui/empty/empty';
 import { UiMenu } from '../../shared/ui/menu/menu';
@@ -61,6 +61,7 @@ import {
   PromoFilterState,
   PromoView,
   viewDef,
+  emptyViewState,
   clearFilters,
   filterChips,
   filtersFromParams,
@@ -100,7 +101,7 @@ const HIGHLIGHT_MS = 2000;
     RouterLink,
     UiButton,
     UiField,
-    UiTable,
+    UiSkeleton,
     UiStatus,
     UiEmpty,
     UiMenu,
@@ -263,55 +264,80 @@ const HIGHLIGHT_MS = 2000;
               filtros para acotar.
             </ui-alert>
           }
-          <div class="promo-table-summary">
-            <span class="promo-table-summary__text">
+          @if (!loading() && !error() && promos().length) {
+            <div class="promo-table-summary">
+              <span class="promo-table-summary__text">
+                @if (grouped()) {
+                  <b>{{ shownCount() }}</b> de {{ ofCount() }} promociones en
+                  <b>{{ groups().length }}</b> {{ groups().length === 1 ? 'marca' : 'marcas' }}
+                } @else {
+                  <b>{{ shownCount() }}</b> de {{ ofCount() }} promociones
+                }
+              </span>
               @if (grouped()) {
-                <b>{{ shownCount() }}</b> de {{ ofCount() }} promociones en
-                <b>{{ groups().length }}</b> {{ groups().length === 1 ? 'marca' : 'marcas' }}
-              } @else {
-                <b>{{ shownCount() }}</b> de {{ ofCount() }} promociones
-              }
-            </span>
-            @if (grouped()) {
-              <div class="promo-table-summary__tools">
-                <button type="button" uiButton variant="ghost" size="sm" (click)="openAll()">
-                  <span class="material-icons" aria-hidden="true">unfold_more</span>
-                  Abrir todas
-                </button>
-                <button type="button" uiButton variant="ghost" size="sm" (click)="closeAll()">
-                  <span class="material-icons" aria-hidden="true">unfold_less</span>
-                  Cerrar todas
-                </button>
-              </div>
-            }
-          </div>
-
-          <ui-table
-            [columns]="columns"
-            [loading]="loading()"
-            [error]="error()"
-            errorMessage="No pudimos cargar las promociones."
-            [empty]="!loading() && !error() && promos().length === 0"
-            (retry)="reloadList()"
-          >
-            <div empty>
-              @if (filtersActive()) {
-                <ui-empty
-                  title="Tus filtros no encontraron nada"
-                  body="Prueba con otro nombre o quita algún filtro."
-                  actionLabel="Limpiar filtros"
-                  (action)="clearAll()"
-                />
-              } @else {
-                <ui-empty
-                  title="Todavía no hay promociones"
-                  body="Crea la primera campaña para empezar a premiar a tus clientes."
-                  actionLabel="Nueva promoción"
-                  (action)="goToWizard()"
-                />
+                <div class="promo-table-summary__tools">
+                  <button type="button" uiButton variant="ghost" size="sm" (click)="openAll()">
+                    <span class="material-icons" aria-hidden="true">unfold_more</span>
+                    Abrir todas
+                  </button>
+                  <button type="button" uiButton variant="ghost" size="sm" (click)="closeAll()">
+                    <span class="material-icons" aria-hidden="true">unfold_less</span>
+                    Cerrar todas
+                  </button>
+                </div>
               }
             </div>
+          }
 
+          <!-- md 107 §8: cargando, error y vacíos dentro de la tarjeta de la tabla. -->
+          @if (loading()) {
+            <div class="promo-skeleton" role="status" aria-label="Cargando promociones">
+              @if (grouped()) {
+                @for (i of [1, 2, 3, 4]; track i) {
+                  <div class="promo-skeleton__group">
+                    <ui-skeleton width="28%" [height]="12" />
+                    <ui-skeleton width="90px" [height]="12" />
+                  </div>
+                }
+              } @else {
+                @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+                  <div class="promo-skeleton__row">
+                    <ui-skeleton width="26%" [height]="12" />
+                    <ui-skeleton width="16%" [height]="12" />
+                    <ui-skeleton width="14%" [height]="12" />
+                    <ui-skeleton width="12%" [height]="12" />
+                    <ui-skeleton width="10%" [height]="12" />
+                  </div>
+                }
+              }
+            </div>
+          } @else if (error()) {
+            <ui-empty
+              variant="error"
+              icon="error_outline"
+              title="No se pudo cargar las promociones"
+              actionLabel="Reintentar"
+              (action)="reloadList()"
+            />
+          } @else if (!promos().length) {
+            @if (filtersActive()) {
+              <ui-empty
+                variant="sin-resultados"
+                icon="filter_alt_off"
+                title="Ninguna promoción con estos filtros"
+                actionLabel="Limpiar filtros"
+                (action)="clearAll()"
+              />
+            } @else {
+              <ui-empty
+                variant="sin-resultados"
+                [icon]="emptyView().icon"
+                [title]="emptyView().title"
+                [actionLabel]="emptyView().action ? 'Nueva promoción' : ''"
+                (action)="goToWizard()"
+              />
+            }
+          } @else {
             <div class="ui-table-scroll promo-table-desktop">
               <table class="ui-table-grid ui-table-v2 promo-table">
                 <colgroup>
@@ -500,7 +526,7 @@ const HIGHLIGHT_MS = 2000;
                 </a>
               }
             </div>
-          </ui-table>
+          }
 
           @if (!loading() && !error() && promos().length) {
             @if (grouped()) {
@@ -602,6 +628,21 @@ const HIGHLIGHT_MS = 2000;
         .promo-filters__grid {
           grid-template-columns: 1fr;
         }
+      }
+      .promo-skeleton__group,
+      .promo-skeleton__row {
+        display: flex;
+        align-items: center;
+        gap: var(--sp-4);
+        padding: 0 var(--sp-3);
+        border-bottom: 1px solid var(--hairline);
+      }
+      .promo-skeleton__group {
+        height: 44px;
+        background: var(--surface-sunk);
+      }
+      .promo-skeleton__row {
+        height: 64px;
       }
       .promo-table-card__alert {
         display: block;
@@ -861,15 +902,6 @@ export class PromoListPage implements OnInit, OnDestroy {
   private dialog = inject(UiDialogService);
   private toast = inject(ToastService);
   private destroyRef = inject(DestroyRef);
-  protected columns = [
-    'Promoción',
-    'Qué debe comprar',
-    'Qué gana',
-    'Vigencia',
-    'Canal y alcance',
-    'Estado',
-    '',
-  ];
   protected readonly benefitOptions = [
     { value: '', label: 'Todos' },
     ...BENEFIT_TYPE_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
@@ -901,6 +933,8 @@ export class PromoListPage implements OnInit, OnDestroy {
   protected total = signal(0);
   protected overLimit = computed(() => this.grouped() && this.total() > GROUPED_SIZE);
   protected filtersActive = computed(() => hasActiveFilters(this.filters()));
+  /** Vacío de la vista sin filtros (md 107 §8). */
+  protected emptyView = computed(() => emptyViewState(this.filters().view));
 
   /** `undefined` = cargando; `null` = falló (contadores en "—"). */
   protected counts = signal<PromoCounts | null | undefined>(undefined);

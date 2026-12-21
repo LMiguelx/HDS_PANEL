@@ -119,3 +119,18 @@ describe('promo-list-filters', () => {
     expect(viewFromLanding('ALL')).toBe('todas');
   });
 });
+
+describe('emptyViewState', () => {
+  it('textos del md para vigentes, vencen y borradores', async () => {
+    const { emptyViewState } = await import('./promo-list-filters');
+    expect(emptyViewState('vigentes')).toMatchObject({
+      title: 'No hay promociones vigentes hoy',
+      action: true,
+    });
+    expect(emptyViewState('vencen').title).toBe('Ninguna promoción vence esta semana');
+    expect(emptyViewState('borradores')).toMatchObject({
+      title: 'No hay borradores',
+      action: false,
+    });
+  });
+});
