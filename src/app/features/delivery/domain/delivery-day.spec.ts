@@ -1,5 +1,6 @@
 import { BatchSummary } from '../../../shared/models/delivery.models';
 import {
+  attentionItems,
   attendedItems,
   batchLabel,
   batchProgress,
@@ -109,5 +110,50 @@ describe('delivery-day', () => {
     expect(truckPosition(batch({ statusCode: 'OPEN' }))).toBe(0);
     expect(truckPosition(batch({ statusCode: 'SETTLED' }))).toBe(1);
     expect(truckPosition(batch())).toBe(0.6);
+  });
+
+  it('atención: sin equipo, devolución alta y rechazados, en ese orden', () => {
+    const soles = (n: number) => `S/ ${n}`;
+    const pct = (n: number) => `${n.toFixed(1)} %`;
+    const items = attentionItems(
+      [
+        batch({
+          batchId: 1,
+          number: 20,
+          returnedAmount: 80,
+          statusCounts: { pending: 4, delivered: 4, partial: 0, rejected: 2 },
+        }),
+        batch({
+          batchId: 2,
+          number: 10,
+          statusCode: 'OPEN',
+          deliveryTeamId: null,
+          driverName: null,
+        }),
+        batch({
+          batchId: 3,
+          number: 30,
+          statusCounts: { pending: 8, delivered: 1, partial: 0, rejected: 1 },
+        }),
+      ],
+      soles,
+      pct,
+    );
+    expect(items.map((i) => i.kind)).toEqual(['no-team', 'high-return', 'rejected']);
+    expect(items[0].title).toBe('1-10 sin equipo');
+    expect(items[0].detail).toBe('10 comprobantes · S/ 1000');
+    expect(items[1].title).toBe('1-20 con 8.0 % devuelto');
+    expect(items[1].detail).toBe('S/ 80 · Luis Ramos');
+    expect(items[2]).toEqual(
+      expect.objectContaining({
+        title: '3 comprobantes rechazados',
+        detail: 'En 2 planillas',
+        batchId: null,
+      }),
+    );
+  });
+
+  it('atención vacía: todo en orden', () => {
+    expect(attentionItems([batch()], String, String)).toEqual([]);
   });
 });

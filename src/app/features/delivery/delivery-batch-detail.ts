@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { UiButton } from '../../shared/ui/button/button';
@@ -1113,6 +1113,14 @@ export class DeliveryBatchDetailPage {
   protected error = signal(false);
   protected settling = signal(false);
   protected view = signal<'items' | 'team' | 'map' | 'returns'>('items');
+
+  /** md 104 §6.4: `?vista=devoluciones` abre directo la pestaña Devoluciones (la que pide `delivery.manage`). */
+  vista = input('');
+  private seedViewEffect = effect(() => {
+    if (this.vista() === 'devoluciones' && this.canAssignTeam()) {
+      untracked(() => this.view.set('returns'));
+    }
+  });
   protected itemStatusFilter = signal('');
   /** '' = todos, UNATTENDED_FILTER_VALUE = sin atender, o el registeredByUserId como texto. */
   protected attendedByFilter = signal('');

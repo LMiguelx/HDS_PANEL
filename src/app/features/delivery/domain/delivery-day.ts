@@ -117,3 +117,64 @@ export function truckPosition(b: BatchSummary): number {
   if (b.statusCode === 'SETTLED') return 1;
   return batchProgress(b);
 }
+
+// ---- Necesitan atención (§6.4) ----
+
+export type AttentionKind = 'no-team' | 'high-return' | 'rejected';
+
+export interface AttentionItem {
+  kind: AttentionKind;
+  tone: 'warn' | 'danger';
+  icon: string;
+  title: string;
+  detail: string;
+  /** Planilla a la que lleva la acción; `null` en el resumen de rechazados. */
+  batchId: number | null;
+}
+
+/**
+ * Lo que conviene resolver ahora, en este orden: cada planilla sin equipo,
+ * cada planilla con devolución alta y, si hay, los rechazados del día.
+ * `money` formatea montos (S/ …).
+ */
+export function attentionItems(
+  batches: BatchSummary[],
+  money: (n: number) => string,
+  percent: (n: number) => string,
+): AttentionItem[] {
+  const byNumber = [...batches].sort((a, b) => a.number - b.number);
+  const items: AttentionItem[] = [];
+  for (const b of byNumber.filter((x) => !hasTeam(x))) {
+    items.push({
+      kind: 'no-team',
+      tone: 'warn',
+      icon: 'group_off',
+      title: `${batchLabel(b)} sin equipo`,
+      detail: `${b.totalItems} comprobantes · ${money(b.totalAmount)}`,
+      batchId: b.batchId,
+    });
+  }
+  for (const b of byNumber.filter(isHighReturn)) {
+    items.push({
+      kind: 'high-return',
+      tone: 'danger',
+      icon: 'assignment_return',
+      title: `${batchLabel(b)} con ${percent(returnRatio(b) * 100)} devuelto`,
+      detail: [money(b.returnedAmount), b.driverName].filter(Boolean).join(' · '),
+      batchId: b.batchId,
+    });
+  }
+  const withRejected = batches.filter((b) => b.statusCounts.rejected > 0);
+  const rejected = withRejected.reduce((a, b) => a + b.statusCounts.rejected, 0);
+  if (rejected > 0) {
+    items.push({
+      kind: 'rejected',
+      tone: 'danger',
+      icon: 'block',
+      title: `${rejected} comprobantes rechazados`,
+      detail: `En ${withRejected.length} planillas`,
+      batchId: null,
+    });
+  }
+  return items;
+}

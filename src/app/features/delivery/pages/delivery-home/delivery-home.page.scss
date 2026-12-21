@@ -37,34 +37,24 @@
   border-radius: var(--radius-card);
 }
 
-// ---- Provisional hasta las Fases 3 y 4 (estilo anterior, sin cambios) ----
+// ---- Necesitan atención (1.7fr) + Comprobantes (1fr); una columna < 1100 px ----
+.dh-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: var(--sp-5);
+  align-items: start;
+}
+@container content (max-width: 1100px) {
+  .dh-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// ---- Provisional hasta la Fase 4 (estilo anterior, sin cambios) ----
 .dh-legacy-title {
   margin: var(--sp-2) 0 14px;
   font-size: 15px;
   font-weight: 700;
-}
-.dh-legacy-bar-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-bottom: var(--sp-4);
-}
-.dh-legacy-label {
-  font-size: var(--fs-meta);
-  color: var(--ink-muted);
-  white-space: nowrap;
-}
-.dh-legacy-bar {
-  flex: 1;
-  min-width: 160px;
-  height: 10px;
-  background: var(--faint);
-  border: 1px solid var(--hairline);
-}
-.dh-legacy-bar-fill {
-  height: 100%;
-  background: var(--st-delivered);
 }
 .dh-legacy-strong {
   font-weight: 700;

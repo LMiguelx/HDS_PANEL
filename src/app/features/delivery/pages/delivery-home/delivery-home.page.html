@@ -111,19 +111,16 @@
 
         <app-delivery-lanes [batches]="sortedBatches()" (open)="goToBatch($event)" />
 
-        <!-- Provisional hasta la Fase 3 (Comprobantes del día) y la Fase 4 (Planillas de hoy). -->
-        <section class="dh-legacy">
-          <h2 class="dh-legacy-title">Comprobantes del día</h2>
-          <div class="dh-legacy-bar-row">
-            <span class="dh-legacy-label dh-legacy-strong">Entregados {{ s.items.delivered }}</span>
-            <div class="dh-legacy-bar">
-              <div class="dh-legacy-bar-fill" [style.width.%]="deliveredPercent()"></div>
-            </div>
-            <span class="dh-legacy-label">Parciales {{ s.items.partial }}</span>
-            <span class="dh-legacy-label">Rechazados {{ s.items.rejected }}</span>
-            <span class="dh-legacy-label">Pendientes {{ s.items.pending }}</span>
-          </div>
+        <div class="dh-row">
+          <app-delivery-attention
+            [batches]="sortedBatches()"
+            (assignTeam)="openAssignTeam($event)"
+          />
+          <app-delivery-vouchers [summary]="s" />
+        </div>
 
+        <!-- Provisional hasta la Fase 4 (Planillas de hoy). -->
+        <section class="dh-legacy">
           <h2 class="dh-legacy-title">Planillas de hoy</h2>
           <ui-table>
             <table class="ui-table-grid">
@@ -164,7 +161,7 @@
                           uiButton
                           variant="secondary"
                           size="sm"
-                          (click)="openAssignTeam($event, b)"
+                          (click)="$event.stopPropagation(); openAssignTeam(b.batchId)"
                         >
                           Asignar equipo
                         </button>

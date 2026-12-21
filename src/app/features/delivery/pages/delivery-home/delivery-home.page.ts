@@ -19,7 +19,9 @@ import { DeliveryHomeStore } from '../../data-access/delivery-home.store';
 import { batchStatusName } from '../../delivery-format';
 import { attendedItems, batchLabel, hasTeam, loadedBatchesText } from '../../domain/delivery-day';
 import { AssignTeamDialog } from '../../ui/assign-team-dialog';
+import { DeliveryAttention } from '../../ui/delivery-attention';
 import { DeliveryLanes } from '../../ui/delivery-lanes';
+import { DeliveryVouchers } from '../../ui/delivery-vouchers';
 
 /** Orden de la tabla (md 104 §6.6): sin equipo, abiertas, en ruta y liquidadas; luego por número. */
 const STATUS_RANK: Record<string, number> = { OPEN: 1, IN_ROUTE: 2, SETTLED: 3 };
@@ -30,9 +32,8 @@ function sortRank(b: BatchSummary): number {
 /**
  * Inicio de reparto v2, "Planillas en camino" (md 104). Se ve en
  * `/inicio-reparto` y dentro de la pestaña Reparto del Inicio
- * (`embedded`). Fases 1–2: datos, cabecera, KPIs y carriles. Debajo siguen, de forma
- * provisional, la barra de comprobantes y la tabla anteriores, hasta que
- * las reemplacen las Fases 3 y 4. El mapa del día ya no se muestra aquí
+ * (`embedded`). Fases 1–3: datos, cabecera, KPIs, carriles, atención y comprobantes.
+ * Debajo sigue, de forma provisional, la tabla anterior hasta la Fase 4. El mapa del día ya no se muestra aquí
  * (`RepartoDayMap` queda en el código para otro md).
  */
 @Component({
@@ -40,7 +41,9 @@ function sortRank(b: BatchSummary): number {
   host: { '[class.embedded]': 'embedded()' },
   imports: [
     RouterLink,
+    DeliveryAttention,
     DeliveryLanes,
+    DeliveryVouchers,
     UiButton,
     UiEmpty,
     UiField,
@@ -99,21 +102,14 @@ export class DeliveryHomePage {
     [...(this.state().data ?? [])].sort((a, b) => sortRank(a) - sortRank(b) || a.number - b.number),
   );
 
-  /** Provisional (hasta la Fase 3): % entregado para la barra de comprobantes. */
-  protected readonly deliveredPercent = computed(() => {
-    const s = this.summary();
-    return s && s.totalItems > 0 ? (s.items.delivered / s.totalItems) * 100 : 0;
-  });
-
   protected goToBatch(batchId: number): void {
     this.router.navigate(['/reparto', batchId]);
   }
 
   /** Reutiliza la acción de Planillas (md 104 §4.1); al asignar, refresca. */
-  protected openAssignTeam(ev: Event, b: BatchSummary): void {
-    ev.stopPropagation();
+  protected openAssignTeam(batchId: number): void {
     this.dialog
-      .open(AssignTeamDialog, { data: { batchId: b.batchId }, width: '420px' })
+      .open(AssignTeamDialog, { data: { batchId }, width: '420px' })
       .afterClosed()
       .subscribe((assigned) => {
         if (assigned) {
