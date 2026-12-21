@@ -12,6 +12,17 @@
       (valueChange)="setDate($event)"
     />
     <button
+      uiButton
+      variant="secondary"
+      type="button"
+      [disabled]="!data()"
+      [loading]="exporting()"
+      (click)="exportExcel()"
+    >
+      <span class="material-icons" aria-hidden="true">download</span>
+      Exportar
+    </button>
+    <button
       *hasPermission="'order.view_all'"
       uiButton
       variant="secondary"
@@ -24,10 +35,10 @@
     </button>
   </ui-page-head>
 
-  @if (kpis(); as list) {
+  @if (data(); as d) {
     <div class="ds-blocks">
       <div class="ds-kpis">
-        @for (k of list; track k.key) {
+        @for (k of kpis(); track k.key) {
           <ui-metric
             dense
             [label]="k.label"
@@ -39,30 +50,60 @@
           />
         }
       </div>
-      @if (data(); as d) {
-        @if (d.brands.length) {
-          <app-brand-reach-card [report]="d" (brandSelect)="openBrand($event)" />
-          <app-brand-detail-table [report]="d" (brandSelect)="openBrand($event)" />
-        }
+      @if (d.brands.length) {
+        <app-brand-reach-card [report]="d" (brandSelect)="openBrand($event)" />
+        <app-brand-detail-table
+          [report]="d"
+          [(sort)]="brandSort"
+          (brandSelect)="openBrand($event)"
+        />
+      } @else {
+        <ui-card variant="block">
+          <ui-empty
+            icon="bar_chart"
+            compact
+            title="Sin ventas en esta fecha"
+            body="El resumen por marca aparece con el primer pedido del día."
+          />
+        </ui-card>
       }
     </div>
   } @else if (state().status === 'error') {
-    <ui-empty
-      variant="error"
-      title="No se pudo cargar el resumen"
-      body="Intenta de nuevo en unos segundos."
-      actionLabel="Reintentar"
-      (action)="report.reload()"
-    />
+    <ui-card variant="block">
+      <ui-empty
+        variant="error"
+        icon="error"
+        compact
+        title="No se pudo cargar el resumen"
+        body="Intenta de nuevo en unos segundos."
+        actionLabel="Reintentar"
+        (action)="report.reload()"
+      />
+    </ui-card>
   } @else {
-    <div class="ds-kpis" role="status" aria-label="Cargando">
-      @for (i of skeletonKpis; track i) {
-        <div class="ds-sk-kpi">
-          <ui-skeleton [height]="12" width="80px" />
-          <ui-skeleton [height]="28" width="70%" />
-          <ui-skeleton [height]="14" width="60%" />
-        </div>
-      }
+    <div class="ds-blocks" role="status" aria-label="Cargando">
+      <div class="ds-kpis">
+        @for (i of skeletonKpis; track i) {
+          <div class="ds-sk-card ds-sk-kpi">
+            <ui-skeleton [height]="12" width="80px" />
+            <ui-skeleton [height]="28" width="70%" />
+            <ui-skeleton [height]="14" width="60%" />
+          </div>
+        }
+      </div>
+      <div class="ds-sk-card">
+        <ui-skeleton [height]="18" width="220px" />
+        @for (i of skeletonChart; track i) {
+          <ui-skeleton [height]="16" />
+        }
+      </div>
+      <div class="ds-sk-card">
+        <ui-skeleton [height]="18" width="160px" />
+        <ui-skeleton [height]="32" />
+        @for (i of skeletonTable; track i) {
+          <ui-skeleton [height]="36" />
+        }
+      </div>
     </div>
   }
 </div>

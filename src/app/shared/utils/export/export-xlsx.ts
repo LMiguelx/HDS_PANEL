@@ -3,7 +3,7 @@
 // inicial. Se importa el build de navegador (`dist/exceljs.min.js`, UMD)
 // en vez del entrypoint de Node (`main`), que usa `fs`/`stream` y no
 // resuelve con esbuild — ver `exceljs-browser.d.ts` para sus tipos.
-import type { CellValue } from 'exceljs';
+import type { CellValue, Workbook } from 'exceljs';
 import { format, parseISO } from 'date-fns';
 import { ExportColumn, ExportTable } from './export.models';
 import { columnScreenText, isEmptyZero, rawColumnValue, toFiniteNumber } from './export-values';
@@ -77,6 +77,16 @@ function columnWidth<T>(column: ExportColumn<T>, screenTexts: string[]): number 
 }
 
 export async function buildXlsx<T>(table: ExportTable<T>): Promise<Blob> {
+  return buildXlsxBook<[T]>([table]);
+}
+
+/**
+ * Un libro con una hoja por tabla, en el orden dado (md 105 §6.5: hojas
+ * "Resumen" y "Marcas"). Cada hoja sale igual que con `buildXlsx`.
+ */
+export async function buildXlsxBook<Rows extends unknown[]>(tables: {
+  [K in keyof Rows]: ExportTable<Rows[K]>;
+}): Promise<Blob> {
   let ExcelJS: typeof import('exceljs');
   try {
     ExcelJS = (await import('exceljs/dist/exceljs.min.js')).default;
@@ -86,6 +96,15 @@ export async function buildXlsx<T>(table: ExportTable<T>): Promise<Blob> {
 
   const workbook = new ExcelJS.Workbook();
   workbook.created = new Date();
+  for (const table of tables) addTableSheet(workbook, table);
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  return new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+}
+
+function addTableSheet<T>(workbook: Workbook, table: ExportTable<T>): void {
   const sheet = workbook.addWorksheet(safeSheetName(table.sheetName ?? table.title));
 
   let rowNumber = 0;
@@ -196,11 +215,6 @@ export async function buildXlsx<T>(table: ExportTable<T>): Promise<Blob> {
   sheet.columns = table.columns.map((col, i) => ({
     width: columnWidth(col, screenTextsByColumn[i]),
   }));
-
-  const buffer = await workbook.xlsx.writeBuffer();
-  return new Blob([buffer], {
-    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  });
 }
 
 function screenNow(): string {

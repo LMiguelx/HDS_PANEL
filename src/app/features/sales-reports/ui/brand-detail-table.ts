@@ -1,4 +1,4 @@
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, model, output } from '@angular/core';
 import { formatSoles } from '../../../shared/pipes/money';
 import { UiCard } from '../../../shared/ui/card/card';
 import { UiDelta } from '../../../shared/ui/delta/delta';
@@ -188,7 +188,8 @@ export class BrandDetailTable {
   readonly brandSelect = output<number>();
 
   protected readonly columns = BRAND_COLUMNS;
-  protected readonly sort = signal<BrandSort>(DEFAULT_BRAND_SORT);
+  /** Orden actual; la página lo usa también para la hoja "Marcas" del Excel. */
+  readonly sort = model<BrandSort>(DEFAULT_BRAND_SORT);
   protected readonly int = formatInt;
   protected readonly pct = formatPct;
   protected readonly soles = formatSoles;

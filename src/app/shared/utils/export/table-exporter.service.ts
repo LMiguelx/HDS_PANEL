@@ -23,10 +23,28 @@ export class TableExporter {
     downloadBlob(blob, fileName);
   }
 
+  /** Excel con varias hojas (una por tabla). `fileName` sin extensión. */
+  async exportWorkbook<Rows extends unknown[]>(
+    tables: { [K in keyof Rows]: ExportTable<Rows[K]> },
+    fileName: string,
+  ): Promise<void> {
+    const blob = await this.xlsxSafe(async () => {
+      const { buildXlsxBook } = await import('./export-xlsx');
+      return buildXlsxBook<Rows>(tables);
+    });
+    downloadBlob(blob, `${fileName}.xlsx`);
+  }
+
   private async buildXlsxSafe<T>(table: ExportTable<T>): Promise<Blob> {
-    try {
+    return this.xlsxSafe(async () => {
       const { buildXlsx } = await import('./export-xlsx');
-      return await buildXlsx(table);
+      return buildXlsx(table);
+    });
+  }
+
+  private async xlsxSafe(build: () => Promise<Blob>): Promise<Blob> {
+    try {
+      return await build();
     } catch (err) {
       if (err instanceof Error && err.message === 'EXCELJS_LOAD_FAILED') {
         throw new Error(

@@ -29,12 +29,18 @@
     grid-column: span 3;
   }
 }
-.ds-sk-kpi {
+
+// ---- Esqueletos (§7): 5 KPIs, 8 filas del gráfico y la tabla ----
+.ds-sk-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 18px var(--sp-5);
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-6);
   background: var(--surface);
   border: var(--border-hair);
   border-radius: var(--radius-card);
+}
+.ds-sk-kpi {
+  gap: 10px;
+  padding: 18px var(--sp-5);
 }
