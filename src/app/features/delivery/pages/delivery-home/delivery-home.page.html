@@ -1,8 +1,12 @@
 <div class="page dh">
-  <ui-page-head eyebrow="Inicio" title="Reparto del día" [meta]="metaLine()">
+  <ui-page-head
+    [eyebrow]="toolsOnly() ? '' : 'Inicio'"
+    [title]="toolsOnly() ? '' : 'Reparto del día'"
+    [meta]="toolsOnly() ? '' : metaLine()"
+  >
     @if (store.canSeeBatches) {
       @if (updatedText(); as time) {
-        <ui-updated-stamp [time]="time" [live]="store.isToday()" />
+        <ui-updated-stamp [time]="time" [live]="store.isToday()" [failed]="store.refreshFailed()" />
       }
       <button
         uiButton
@@ -24,10 +28,12 @@
         [value]="store.date()"
         (valueChange)="store.setDate($event)"
       />
-      <button uiButton variant="secondary" type="button" routerLink="/reparto">
-        <span class="material-icons" aria-hidden="true">list_alt</span>
-        Ver planillas
-      </button>
+      @if (!toolsOnly()) {
+        <button uiButton variant="secondary" type="button" routerLink="/reparto">
+          <span class="material-icons" aria-hidden="true">list_alt</span>
+          Ver planillas
+        </button>
+      }
     }
   </ui-page-head>
 
@@ -38,14 +44,57 @@
       body="Pide a un administrador el permiso de Planillas de reparto."
     />
   } @else if (!state().data && state().status !== 'error') {
-    <div class="dh-kpis" role="status" aria-label="Cargando">
-      @for (i of skeletonKpis; track i) {
-        <div class="dh-kpi-skeleton">
-          <ui-skeleton [height]="12" width="90px" />
-          <ui-skeleton [height]="30" width="60%" />
-          <ui-skeleton [height]="14" width="70%" />
+    <div class="dh-blocks" role="status" aria-label="Cargando">
+      <div class="dh-kpis">
+        @for (i of skeletonKpis; track i) {
+          <div class="dh-sk-card dh-sk-kpi">
+            <ui-skeleton [height]="12" width="90px" />
+            <ui-skeleton [height]="30" width="60%" />
+            <ui-skeleton [height]="14" width="70%" />
+          </div>
+        }
+      </div>
+      <div class="dh-sk-card">
+        <ui-skeleton [height]="18" width="200px" />
+        @for (i of skeletonLanes; track i) {
+          <div class="dh-sk-lane">
+            <div class="dh-sk-stack">
+              <ui-skeleton [height]="14" width="70%" />
+              <ui-skeleton [height]="12" width="90%" />
+            </div>
+            <ui-skeleton [height]="6" />
+            <div class="dh-sk-stack">
+              <ui-skeleton [height]="14" width="60px" />
+              <ui-skeleton [height]="12" width="90px" />
+            </div>
+          </div>
+        }
+      </div>
+      <div class="dh-row">
+        <div class="dh-sk-card">
+          <ui-skeleton [height]="18" width="180px" />
+          @for (i of skeletonRows; track i) {
+            <ui-skeleton [height]="44" />
+          }
         </div>
-      }
+        <div class="dh-sk-card">
+          <ui-skeleton [height]="18" width="180px" />
+          <div class="dh-sk-ring">
+            <ui-skeleton class="dh-sk-circle" [height]="132" width="132px" />
+            <div class="dh-sk-stack">
+              @for (i of skeletonRows; track i) {
+                <ui-skeleton [height]="14" />
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="dh-sk-card">
+        <ui-skeleton [height]="18" width="160px" />
+        @for (i of skeletonTable; track i) {
+          <ui-skeleton [height]="i === 1 ? 32 : 40" />
+        }
+      </div>
     </div>
   } @else if (!state().data) {
     <ui-empty

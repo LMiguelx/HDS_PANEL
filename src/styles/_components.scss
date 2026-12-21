@@ -153,6 +153,15 @@
     font-variant-numeric: tabular-nums;
   }
 }
+// Con poco ancho de contenido (≈1093 px) las celdas se compactan.
+@container content (max-width: 1100px) {
+  .ui-table-grid.ui-table-v2 {
+    th,
+    td {
+      padding-inline: var(--sp-2);
+    }
+  }
+}
 
 // Glifo de Material Icons. La fuente viene empaquetada con
 // @fontsource/material-icons (angular.json → styles); esta es la clase base.

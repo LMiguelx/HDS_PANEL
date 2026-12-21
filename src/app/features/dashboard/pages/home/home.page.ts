@@ -100,8 +100,14 @@ export class HomePage {
   protected readonly noHome = computed(
     () => !this.isLogisticsHome() && !this.hasSales() && !this.hasDelivery(),
   );
-  /** La cabecera "Resumen del día" es de Supervisión; con las pestañas se ve en las dos. */
-  protected readonly showHeader = computed(() => this.showSupervision() || (this.showTabs() && this.showReparto()));
+  /**
+   * La cabecera "Resumen del día" es de Supervisión; con las pestañas se ve
+   * en las dos, pero sus herramientas y su fecha son solo de Supervisión: en
+   * Reparto las pone la pestaña (md 104 §7).
+   */
+  protected readonly showHeader = computed(
+    () => this.showSupervision() || (this.showTabs() && this.showReparto()),
+  );
 
   protected readonly canSeeOrders = computed(() =>
     this.auth.hasAny('order.view_all', 'order.create', 'order.manage'),
@@ -123,7 +129,10 @@ export class HomePage {
     const at = this.store.updatedAt();
     return at ? timeText(at) : null;
   });
-  protected readonly dayParams = computed(() => ({ from: this.store.date(), to: this.store.date() }));
+  protected readonly dayParams = computed(() => ({
+    from: this.store.date(),
+    to: this.store.date(),
+  }));
 
   constructor() {
     // Nada se pide hasta que Supervisión se muestra por primera vez.

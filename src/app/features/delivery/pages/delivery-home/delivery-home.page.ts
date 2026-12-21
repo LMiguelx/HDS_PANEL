@@ -51,6 +51,11 @@ import { DeliveryVouchers } from '../../ui/delivery-vouchers';
 export class DeliveryHomePage {
   /** Se muestra dentro de otra página (pestaña Reparto del Inicio). */
   readonly embedded = input(false);
+  /**
+   * Sin eyebrow, título ni meta: solo la fila de herramientas a la derecha
+   * (pestaña Reparto del Inicio, que ya tiene su cabecera; md 104 §7).
+   */
+  readonly toolsOnly = input(false);
 
   protected readonly store = inject(DeliveryHomeStore);
   private dialog = inject(UiDialogService);
@@ -61,6 +66,9 @@ export class DeliveryHomePage {
   protected readonly formatSoles = formatSoles;
   protected readonly formatInt = formatInt;
   protected readonly skeletonKpis = [1, 2, 3, 4, 5, 6];
+  protected readonly skeletonLanes = [1, 2, 3, 4];
+  protected readonly skeletonRows = [1, 2, 3];
+  protected readonly skeletonTable = [1, 2, 3, 4, 5, 6];
 
   protected readonly state = this.store.batches.state;
   protected readonly summary = this.store.summary;

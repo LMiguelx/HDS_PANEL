@@ -27,15 +27,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
-.dh-kpi-skeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 18px var(--sp-5);
-  background: var(--surface);
-  border: var(--border-hair);
-  border-radius: var(--radius-card);
-}
 
 // ---- Necesitan atención (1.7fr) + Comprobantes (1fr); una columna < 1100 px ----
 .dh-row {
@@ -46,6 +37,49 @@
 }
 @container content (max-width: 1100px) {
   .dh-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// ---- Esqueletos con la forma de los bloques (§7) ----
+.dh-sk-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  padding: var(--sp-5);
+  background: var(--surface);
+  border: var(--border-hair);
+  border-radius: var(--radius-card);
+}
+.dh-sk-kpi {
+  gap: 10px;
+  padding: 18px var(--sp-5);
+}
+.dh-sk-lane {
+  display: grid;
+  grid-template-columns: minmax(190px, 240px) minmax(0, 1fr) 150px;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-2) 0;
+}
+.dh-sk-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.dh-sk-ring {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-5);
+}
+.dh-sk-circle {
+  flex: none;
+  border-radius: 50%;
+}
+@container content (max-width: 900px) {
+  .dh-sk-lane {
     grid-template-columns: minmax(0, 1fr);
   }
 }

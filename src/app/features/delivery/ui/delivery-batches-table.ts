@@ -105,7 +105,7 @@ function toRow(b: BatchSummary): BatchRow {
                   <td>
                     <b class="dbt-label">{{ r.label }}</b>
                   </td>
-                  <td>
+                  <td class="dbt-team">
                     @if (r.hasTeam) {
                       {{ r.team }}
                       <div class="dbt-muted">{{ r.helpers }}</div>
@@ -166,6 +166,12 @@ function toRow(b: BatchSummary): BatchRow {
       .dbt-num {
         font-weight: 600;
         font-variant-numeric: tabular-nums;
+      }
+      // La única columna que puede partirse en dos líneas cuando falta
+      // ancho (1093 px), para que la tabla entre sin scroll (md 104 §7).
+      .ui-table-v2 td.dbt-team {
+        min-width: 170px;
+        white-space: normal;
       }
       .dbt-muted {
         font-size: var(--fs-meta);

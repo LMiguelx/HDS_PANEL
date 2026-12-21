@@ -37,6 +37,11 @@ export class DeliveryHomeStore {
   /** Hora del último dato bueno, para "Actualizado HH:mm". */
   readonly updatedAt = computed(() => this.batches.state().loadedAt);
   readonly refreshing = computed(() => this.batches.state().status === 'loading');
+  /** Falló un refresco pero quedan los datos anteriores (md 104 §7). */
+  readonly refreshFailed = computed(() => {
+    const s = this.batches.state();
+    return s.status === 'error' && s.data !== null;
+  });
 
   private readonly autoRefresh = autoRefresh(
     DELIVERY_DAY_REFRESH_MS,
