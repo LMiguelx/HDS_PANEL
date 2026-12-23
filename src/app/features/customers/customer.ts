@@ -1,7 +1,7 @@
-﻿import { Injectable, inject } from '@angular/core';
+﻿import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { shareReplay } from 'rxjs/operators';
+import { shareReplay, tap } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
 import { PageResponse } from '../../shared/models/api.models';
 import {
@@ -101,8 +101,14 @@ export class CustomerService {
     return this.http.patch<CustomerDetail>(`${this.adminBase}/${customerId}`, cmd);
   }
 
+  private createdCountSig = signal(0);
+  /** Clientes creados en la sesión: el listado, que queda en caché, se recarga cuando cambia. */
+  readonly createdCount = this.createdCountSig.asReadonly();
+
   /** customer.create — doc 74, sección 2.2: el supervisor hace de ERP, código y secuencia incluidos. */
   create(cmd: CreateCustomerCommand) {
-    return this.http.post<CreateCustomerResult>(this.adminBase, cmd);
+    return this.http
+      .post<CreateCustomerResult>(this.adminBase, cmd)
+      .pipe(tap(() => this.createdCountSig.update((n) => n + 1)));
   }
 }

@@ -13,6 +13,7 @@ import { LocationPicker } from '../../shared/ui/location-picker/location-picker'
 import { UiDialogService } from '../../shared/ui/dialog/dialog';
 import { ToastService } from '../../core/ui/toast';
 import { CustomerService } from './customer';
+import { CUSTOMER_CREATED_STATE_KEY, CustomerCreatedState } from './domain/customer-created';
 import { CatalogLookupService } from '../catalog/catalog-lookup';
 import { LookupService, toUiLookup } from '../promos/lookup';
 import {
@@ -649,14 +650,18 @@ export class NewCustomerPage {
     this.customerSvc.create(this.buildCommand()).subscribe({
       next: (result) => {
         this.saving.set(false);
-        const lines = [`Cliente ${result.customer.code} creado correctamente`];
-        if (result.approvedRequestId != null) {
-          lines.push(`También se aprobó la solicitud de ${result.approvedRequestRequestedByName}`);
-        }
-        this.toast.success(lines.join('\n'));
+        const created: CustomerCreatedState = {
+          customerId: result.customer.customerId,
+          approvedRequestBy:
+            result.approvedRequestId != null ? result.approvedRequestRequestedByName : null,
+        };
         // `replaceUrl` — doc 95, parte 2.3: al volver atrás desde la ficha se
         // vuelve a la lista de Clientes, nunca al formulario ya enviado.
-        this.router.navigate(['/clientes', result.customer.customerId], { replaceUrl: true });
+        // La ficha muestra el aviso de creación.
+        this.router.navigate(['/clientes', created.customerId], {
+          replaceUrl: true,
+          state: { [CUSTOMER_CREATED_STATE_KEY]: created },
+        });
       },
       error: (err) => this.handleError(err),
     });

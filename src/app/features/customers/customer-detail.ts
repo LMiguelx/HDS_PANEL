@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { UiAlert } from '../../shared/ui/alert/alert';
 import { UiButton } from '../../shared/ui/button/button';
 import { UiStatus } from '../../shared/ui/status/status';
 import { UiEmpty } from '../../shared/ui/empty/empty';
@@ -10,6 +11,7 @@ import { ToastService } from '../../core/ui/toast';
 import { formatSoles } from '../../shared/pipes/money';
 import { CustomerService } from './customer';
 import { CustomerDetail, OrderPeriodView } from '../../shared/models/customer.models';
+import { CUSTOMER_CREATED_STATE_KEY, readCustomerCreatedState } from './domain/customer-created';
 import { initials, ratingText } from './customer-format';
 import { RatingDialog, RatingDialogData } from './ui/rating-dialog';
 import { CreateAssignmentDialog } from '../assignments/ui/create-assignment-dialog';
@@ -39,7 +41,7 @@ import { phoneView } from '../../shared/utils/phone-view';
  */
 @Component({
   selector: 'app-customer-detail',
-  imports: [RouterLink, UiButton, UiStatus, UiEmpty, UiBadge],
+  imports: [RouterLink, UiAlert, UiButton, UiStatus, UiEmpty, UiBadge],
   template: `
     <section class="cd-page">
       @if (loading()) {
@@ -53,6 +55,14 @@ import { phoneView } from '../../shared/utils/phone-view';
           (action)="load()"
         />
       } @else if (customer(); as c) {
+        @if (created()?.customerId === c.customerId) {
+          <ui-alert class="cd-created" tone="ok" title="Cliente creado correctamente">
+            {{ c.businessName }} · Cód. {{ c.code }}
+            @if (created()?.approvedRequestBy; as requestedBy) {
+              <br />También se aprobó la solicitud de {{ requestedBy }}.
+            }
+          </ui-alert>
+        }
         <div class="cd-head">
           <div class="cd-head-main">
             <div class="cd-avatar">{{ initials(c.businessName) }}</div>
@@ -316,6 +326,9 @@ import { phoneView } from '../../shared/utils/phone-view';
       .cd-skeleton {
         height: 240px;
         background: var(--faint);
+      }
+      .cd-created {
+        margin-bottom: var(--sp-5);
       }
       .cd-head {
         display: flex;
@@ -663,6 +676,8 @@ export class CustomerDetailPage {
   protected cycleWeeks = [1, 2, 3, 4];
 
   protected customer = signal<CustomerDetail | null>(null);
+  /** Aviso que deja "Nuevo cliente" al llegar acá recién creado. */
+  protected created = signal(readCustomerCreatedState(history.state));
   protected loading = signal(true);
   protected error = signal(false);
 
@@ -687,6 +702,10 @@ export class CustomerDetailPage {
   });
 
   constructor() {
+    // Una sola vez: al volver a esta ficha con Atrás/Adelante ya no se muestra.
+    if (this.created()) {
+      history.replaceState({ ...history.state, [CUSTOMER_CREATED_STATE_KEY]: null }, '');
+    }
     this.customerSvc.orderPeriod().subscribe({
       next: (p) => this.orderPeriod.set(p),
       error: () => this.orderPeriod.set(null),

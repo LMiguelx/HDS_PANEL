@@ -648,6 +648,7 @@ export class CustomerSearchPage {
     const withoutSalesperson = this.withoutSalespersonParam() === 'true';
     const page = this.pageParam() ?? '';
     const size = this.sizeParam() ?? '';
+    this.customerSvc.createdCount(); // tras crear un cliente, la lista en caché se vuelve a pedir
     untracked(() => {
       this.searchDraft.set(q);
       this.statusFilter.set(status);

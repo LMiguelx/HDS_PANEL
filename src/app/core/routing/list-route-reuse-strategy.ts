@@ -19,6 +19,7 @@ import { ActivatedRouteSnapshot, DetachedRouteHandle, RouteReuseStrategy } from 
  */
 const DENY_PATHS = new Set<string>([
   'pedidos/nuevo',
+  'clientes/nuevo',
   'promociones/nueva',
   'promociones/simular',
   'notificaciones/nuevo',
