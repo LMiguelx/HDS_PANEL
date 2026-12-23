@@ -1243,6 +1243,21 @@ export class CounterOrderFormPage implements OnInit {
       (s) => s.salespersonName.toLowerCase().includes(q) || s.salespersonCode.includes(q),
     );
   });
+
+  /**
+   * Vendedor al que va la venta: la vista previa lo envía para evaluar las
+   * mismas promociones que se darán al grabar. Al editar no se envía.
+   */
+  private saleSalespersonId = computed<number | null>(() => {
+    if (this.editMode()) return null;
+    const assignment = this.context()?.salesAssignment;
+    if (this.attributeTo() === 'salesperson' && assignment) return assignment.salespersonId;
+    if (this.attributeTo() === 'other') {
+      return this.selectedOtherSalesperson()?.salespersonId ?? null;
+    }
+    return this.auth.currentUser()?.userId ?? null;
+  });
+
   protected paymentConditions = signal<UiFieldOption[]>([]);
   protected paymentConditionId = signal('');
   protected deliverNow = signal(false);
@@ -1426,6 +1441,7 @@ export class CounterOrderFormPage implements OnInit {
       this.attributeTo();
       this.salesChannelId();
       this.selectedOtherSalesperson();
+      this.saleSalespersonId();
       this.originalOrder();
       untracked(() => this.simTrigger$.next());
     });
@@ -1713,12 +1729,15 @@ export class CounterOrderFormPage implements OnInit {
     if (!customerId || !paymentConditionId || lines.length === 0) return null;
     const salesChannelId = this.resolvedSalesChannelId();
     if (salesChannelId == null) return null;
-    return {
+    const cmd: SimulateOrderCommand = {
       customerId,
       paymentConditionId,
       salesChannelId,
       lines: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
     };
+    const salespersonId = this.saleSalespersonId();
+    if (salespersonId != null) cmd.salespersonId = salespersonId;
+    return cmd;
   }
 
   protected submit() {
