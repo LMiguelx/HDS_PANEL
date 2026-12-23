@@ -243,7 +243,8 @@ import { SalespersonMode, filterSalespeople, otherChannelsText } from '../domain
       }
       .psp-code {
         flex: none;
-        width: 46px;
+        min-width: 10ch; /* código del ERP: 10 dígitos */
+        white-space: nowrap;
         color: var(--ink-muted);
         font-variant-numeric: tabular-nums;
       }
