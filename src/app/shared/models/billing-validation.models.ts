@@ -65,6 +65,9 @@ export interface OrderBillingValidation {
   nextAction: BillingAction | null;
   /** doc 65, sección 1.4 — todas las acciones, en orden de prioridad; [] si es válido. `actions[0]` siempre es `nextAction`. */
   actions: BillingAction[];
+  adjusted: boolean; // md 109 — ajustado por supervisión
+  fullDeliveryOnly: boolean; // md 109 — venta cerrada
+  notes: string[]; // md 109 — avisos, no motivos; nunca null
 }
 
 /** `POST /orders/billing/recalculate` — doc 55, sección 6. De 1 a 100 ids, sin repetir. */

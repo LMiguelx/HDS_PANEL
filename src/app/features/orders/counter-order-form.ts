@@ -57,6 +57,19 @@ import { quantityText } from '../sales-reports/sales-report-format';
 import { dateText, dateTimeText, timeText } from '../assignments/assignment-format';
 import { originName } from './order-format';
 import { isWholeQuantity, toWholeQuantity } from '../../shared/utils/quantity';
+import { PERMISSIONS } from '../../core/auth/permissions';
+import { openAdjustmentEditor } from './adjustments/adjustment-editor-dialog';
+import { baselineFromSimulation } from './adjustments/adjustment-preview-rows';
+import {
+  AdjustmentRule,
+  SoldProduct,
+  effectText,
+  ruleSlot,
+  scopeWithReason,
+  toCommand,
+  withoutLineRules,
+} from './adjustments/adjustment-rules';
+import { SoldProductStore } from './adjustments/sold-product-store';
 
 interface AllocationRow {
   allocationId: number;
@@ -508,6 +521,54 @@ function inputNumber(input: HTMLInputElement): number {
                   </div>
                 }
               </ui-card>
+
+              @if (canAdjust()) {
+                <!-- Provisional (md 109, Fase 1): solo para probar el modal. La Fase 2
+                     pone aquí la tarjeta de §7.1 y el registro con ajustes. -->
+                <ui-card title="Ajustes de supervisión">
+                  <button
+                    uiButton
+                    cardActions
+                    variant="secondary"
+                    size="sm"
+                    [disabled]="!simulationOrder()"
+                    [title]="simulationOrder() ? '' : summaryHelp()"
+                    (click)="openAdjustment()"
+                  >
+                    Agregar ajuste
+                  </button>
+                  @for (rule of adjustmentRules(); track ruleSlot(rule)) {
+                    <div class="cof-line-row">
+                      <span class="cof-line-name">
+                        {{ effectText(rule) }}
+                        <span class="cof-muted">{{ scopeWithReason(rule) }}</span>
+                      </span>
+                      <button
+                        uiButton
+                        variant="ghost"
+                        size="sm"
+                        [disabled]="!simulationOrder()"
+                        (click)="openAdjustment(rule)"
+                      >
+                        Editar
+                      </button>
+                      <button
+                        uiButton
+                        variant="icon"
+                        title="Quitar"
+                        (click)="removeAdjustment(rule)"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  } @empty {
+                    <p class="cof-muted">
+                      Sin ajustes. El pedido se calcula con la lista de precios del cliente y sus
+                      promociones.
+                    </p>
+                  }
+                </ui-card>
+              }
 
               @if (showAllocationBlock()) {
                 <ui-card
@@ -1185,6 +1246,7 @@ export class CounterOrderFormPage implements OnInit {
   private dialog = inject(UiDialogService);
   private toast = inject(ToastService);
   private router = inject(Router);
+  private soldProductStore = inject(SoldProductStore);
 
   protected routeStore = inject(RouteStore);
   protected counterSession = inject(CounterSessionStore);
@@ -1271,6 +1333,29 @@ export class CounterOrderFormPage implements OnInit {
   protected availablePromosLoading = signal(false);
   protected availablePromosError = signal(false);
   private availablePromosFeaturedOnly = false;
+
+  // — Ajustes de supervisión (md 109) — solo al registrar y con el permiso.
+  protected canAdjust = computed(() => !this.editMode() && this.auth.has(PERMISSIONS.ORDER_ADJUST));
+  protected adjustmentRules = signal<AdjustmentRule[]>([]);
+  protected effectText = effectText;
+  protected scopeWithReason = scopeWithReason;
+  protected ruleSlot = ruleSlot;
+  private soldProducts = computed<SoldProduct[]>(() => {
+    const info = this.soldProductStore.info();
+    return this.lines().map((l) => ({
+      productId: l.productId,
+      name: l.productName,
+      code: info.get(l.productId)?.code ?? null,
+      brandId: info.get(l.productId)?.brandId ?? null,
+      brandName: info.get(l.productId)?.brandName ?? null,
+    }));
+  });
+  private adjustmentBaseline = computed(() => {
+    const sim = this.simResult();
+    return sim ? baselineFromSimulation(sim) : null;
+  });
+  /** El pedido a simular, sin ajustes; `null` mientras falte algo para calcular. */
+  protected simulationOrder = computed(() => this.buildSimulateCommand());
 
   protected simResult = signal<OrderSimulationView | null>(null);
   protected simulating = signal(false);
@@ -1422,8 +1507,10 @@ export class CounterOrderFormPage implements OnInit {
       .pipe(
         debounceTime(400),
         switchMap(() => {
-          const cmd = this.buildSimulateCommand();
-          if (!cmd) return of(null);
+          const order = this.simulationOrder();
+          if (!order) return of(null);
+          const rules = this.adjustmentRules();
+          const cmd = rules.length > 0 ? { ...order, adjustments: rules.map(toCommand) } : order;
           this.simulating.set(true);
           return this.simulationSvc.simulateOrder(cmd).pipe(catchError(() => of(null)));
         }),
@@ -1443,7 +1530,16 @@ export class CounterOrderFormPage implements OnInit {
       this.selectedOtherSalesperson();
       this.saleSalespersonId();
       this.originalOrder();
+      this.adjustmentRules();
       untracked(() => this.simTrigger$.next());
+    });
+
+    // Código y marca de lo vendido: los pide el modal de ajustes.
+    effect(() => {
+      const warehouseId = this.counterSession.warehouseId();
+      const productIds = this.lines().map((l) => l.productId);
+      if (!this.canAdjust() || warehouseId == null) return;
+      untracked(() => this.soldProductStore.ensure(productIds, warehouseId));
     });
   }
 
@@ -1505,6 +1601,7 @@ export class CounterOrderFormPage implements OnInit {
   protected canSubmit(): boolean {
     return (
       !this.submitting() &&
+      this.adjustmentRules().length === 0 && // Provisional (md 109, Fase 1)
       !!this.customer() &&
       !!this.context()?.canCreateOrder &&
       !!this.paymentConditionId() &&
@@ -1530,6 +1627,10 @@ export class CounterOrderFormPage implements OnInit {
     }
     if (!this.paymentConditionId()) return 'Elige la condición de pago';
     if (this.lines().length === 0) return 'Agrega productos';
+    // Provisional (md 109, Fase 1): registrar aún no envía los ajustes.
+    if (this.adjustmentRules().length > 0) {
+      return 'Quita los ajustes para registrar: todavía no se envían con el pedido.';
+    }
     return '';
   });
 
@@ -1539,6 +1640,7 @@ export class CounterOrderFormPage implements OnInit {
 
   protected onCustomerPicked(item: UiLookupItem) {
     this.lines.set([]);
+    this.adjustmentRules.set([]);
     this.simResult.set(null);
     this.note.set('');
     this.deliverNow.set(false);
@@ -1709,6 +1811,33 @@ export class CounterOrderFormPage implements OnInit {
 
   protected removeLine(line: CartLine) {
     this.lines.update((list) => list.filter((l) => l.productId !== line.productId));
+    const remaining = withoutLineRules(this.adjustmentRules(), line.productId);
+    if (remaining.length === this.adjustmentRules().length) return;
+    this.adjustmentRules.set(remaining);
+    this.toast.info(`Se quitó también el ajuste de ${line.productName}.`);
+  }
+
+  /** Abre el modal de ajustes; al guardar queda la lista completa y se recalcula. */
+  protected openAdjustment(editing?: AdjustmentRule) {
+    const order = this.simulationOrder();
+    if (!order) return;
+    openAdjustmentEditor(this.dialog, {
+      context: 'new',
+      customerName: this.customer()?.name ?? '',
+      customerTypeId: this.context()?.customerTypeId ?? null,
+      customerTypeName: this.context()?.customerTypeName ?? null,
+      order,
+      products: this.soldProducts,
+      rules: this.adjustmentRules(),
+      editing,
+      baseline: this.adjustmentBaseline,
+    }).subscribe((rules) => {
+      if (rules) this.adjustmentRules.set(rules);
+    });
+  }
+
+  protected removeAdjustment(rule: AdjustmentRule) {
+    this.adjustmentRules.update((list) => list.filter((r) => r !== rule));
   }
 
   private resolvedSalesChannelId(): number | null {

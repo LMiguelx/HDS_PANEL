@@ -1,0 +1,253 @@
+@let d = draft();
+<ui-modal
+  [title]="isEditing ? 'Editar ajuste' : 'Nuevo ajuste'"
+  [subtitle]="'Pedido de ' + data.customerName"
+  maxWidth="720px"
+  (close)="ref.requestClose()"
+>
+  <div class="adj-editor">
+    <div class="adj-editor__types">
+      @for (t of types; track t.value) {
+        <ui-option-card [plain]="true" [selected]="d.type === t.value" (pick)="setType(t.value)">
+          <span class="adj-editor__type">
+            <span class="material-icons" aria-hidden="true">{{ t.icon }}</span>
+            <b>{{ t.label }}</b>
+            <span class="adj-editor__help">{{ t.help }}</span>
+          </span>
+        </ui-option-card>
+      }
+    </div>
+
+    @if (d.type !== 'BONUS') {
+      <div class="adj-editor__group">
+        <span class="adj-editor__label">¿A qué aplica?</span>
+        <ui-segmented
+          ariaLabel="¿A qué aplica?"
+          [options]="scopes"
+          [value]="d.scope"
+          (valueChange)="patch({ scope: $event })"
+        />
+      </div>
+
+      @if (d.scope === 'BRAND') {
+        <ui-field
+          label="Marca"
+          type="select"
+          [compact]="true"
+          [options]="brandOptions()"
+          [value]="'' + (d.brandId ?? '')"
+          (valueChange)="patch({ brandId: +$event })"
+        />
+      } @else if (d.scope === 'LINE') {
+        <div class="adj-editor__group">
+          <span class="adj-editor__label" id="adj-editor-product">Producto del pedido</span>
+          <div class="adj-editor__products" role="group" aria-labelledby="adj-editor-product">
+            @for (p of data.products(); track p.productId) {
+              <button
+                type="button"
+                class="adj-editor__product"
+                [class.adj-editor__product--on]="p.productId === d.productId"
+                [attr.aria-pressed]="p.productId === d.productId"
+                (click)="patch({ productId: p.productId })"
+              >
+                <span>{{ p.name }}</span>
+                <span class="adj-editor__help">{{ p.code }}</span>
+              </button>
+            }
+          </div>
+        </div>
+      }
+    }
+
+    @switch (d.type) {
+      @case ('PRICE') {
+        <div class="adj-editor__group" role="radiogroup" aria-label="Precio">
+          <span class="adj-editor__label">Precio</span>
+
+          <div
+            class="adj-editor__mode"
+            [class.adj-editor__mode--on]="d.priceMode === 'CUSTOMER_TYPE'"
+            [class.adj-editor__mode--off]="customerTypesFailed()"
+            (click)="setPriceMode('CUSTOMER_TYPE')"
+          >
+            <input
+              id="adj-editor-list"
+              type="radio"
+              name="adj-editor-price-mode"
+              [checked]="d.priceMode === 'CUSTOMER_TYPE'"
+              [disabled]="customerTypesFailed()"
+              (change)="setPriceMode('CUSTOMER_TYPE')"
+            />
+            <label for="adj-editor-list">
+              <b>Lista de otro tipo de cliente</b>
+              <span class="adj-editor__help">
+                @if (customerTypesFailed()) {
+                  No se pudieron cargar las listas
+                } @else {
+                  La lista del cliente es {{ data.customerTypeName || '—' }}
+                }
+              </span>
+            </label>
+            <ui-field
+              label="Lista de precios"
+              type="select"
+              [hideLabel]="true"
+              [compact]="true"
+              [disabled]="d.priceMode !== 'CUSTOMER_TYPE' || customerTypesFailed()"
+              [options]="customerTypeOptions()"
+              [value]="'' + (d.customerTypeId ?? '')"
+              (valueChange)="patch({ customerTypeId: +$event })"
+            />
+          </div>
+
+          <div
+            class="adj-editor__mode"
+            [class.adj-editor__mode--on]="d.priceMode === 'MANUAL'"
+            (click)="setPriceMode('MANUAL')"
+          >
+            <input
+              id="adj-editor-manual"
+              type="radio"
+              name="adj-editor-price-mode"
+              [checked]="d.priceMode === 'MANUAL'"
+              (change)="setPriceMode('MANUAL')"
+            />
+            <label for="adj-editor-manual">
+              <b>Precio manual</b>
+              <span class="adj-editor__help">Precio unitario fijo</span>
+            </label>
+            <ui-field
+              label="Precio unitario"
+              placeholder="S/ 0.00"
+              inputmode="decimal"
+              autocomplete="off"
+              [hideLabel]="true"
+              [compact]="true"
+              [disabled]="d.priceMode !== 'MANUAL'"
+              [value]="d.priceMode === 'MANUAL' ? d.value : ''"
+              (valueChange)="patch({ value: $event })"
+            />
+          </div>
+
+          <div
+            class="adj-editor__mode"
+            [class.adj-editor__mode--on]="d.priceMode === 'PERCENT'"
+            (click)="setPriceMode('PERCENT')"
+          >
+            <input
+              id="adj-editor-percent"
+              type="radio"
+              name="adj-editor-price-mode"
+              [checked]="d.priceMode === 'PERCENT'"
+              (change)="setPriceMode('PERCENT')"
+            />
+            <label for="adj-editor-percent">
+              <b>% sobre la lista</b>
+              <span class="adj-editor__help">Negativo baja el precio (−5 = 5 % menos)</span>
+            </label>
+            <ui-field
+              label="% sobre la lista"
+              placeholder="−5"
+              autocomplete="off"
+              [hideLabel]="true"
+              [compact]="true"
+              [disabled]="d.priceMode !== 'PERCENT'"
+              [value]="d.priceMode === 'PERCENT' ? d.value : ''"
+              (valueChange)="patch({ value: $event })"
+            />
+          </div>
+        </div>
+      }
+      @case ('DISCOUNT') {
+        <div class="adj-editor__group">
+          <span class="adj-editor__label">Descuento</span>
+          <div class="adj-editor__discount">
+            <ui-segmented
+              ariaLabel="Tipo de descuento"
+              [options]="discountModes"
+              [value]="d.discountMode"
+              (valueChange)="patch({ discountMode: $event })"
+            />
+            <ui-field
+              class="adj-editor__short"
+              label="Descuento"
+              inputmode="decimal"
+              autocomplete="off"
+              [hideLabel]="true"
+              [compact]="true"
+              [placeholder]="d.discountMode === 'PERCENT' ? '3' : '50.00'"
+              [value]="d.value"
+              (valueChange)="patch({ value: $event })"
+            />
+          </div>
+          <span class="adj-editor__help">{{ discountHelp() }}</span>
+        </div>
+      }
+      @case ('BONUS') {
+        <div class="adj-editor__group">
+          @if (d.bonus; as b) {
+            <span class="adj-editor__label">Producto a bonificar</span>
+            <div class="adj-editor__bonus">
+              <span class="adj-editor__bonus-icon material-icons" aria-hidden="true">redeem</span>
+              <span class="adj-editor__bonus-text">
+                <b>{{ b.name }}</b>
+                <span class="adj-editor__help">{{ bonusMeta() }}</span>
+              </span>
+              <button uiButton variant="ghost" size="sm" (click)="patch({ bonus: null })">
+                Cambiar
+              </button>
+            </div>
+          } @else {
+            <app-bonus-product-search (picked)="patch({ bonus: $event })" />
+          }
+          <span class="adj-editor__help">
+            Solo códigos de bonificación (precio 0): no cambian el total, solo descuentan stock. Si
+            no hay stock, queda pendiente (un negativo más).
+          </span>
+        </div>
+        <ui-field
+          class="adj-editor__short"
+          label="Cantidad"
+          placeholder="1"
+          inputmode="decimal"
+          autocomplete="off"
+          [compact]="true"
+          [value]="d.value"
+          (valueChange)="patch({ value: $event })"
+        />
+      }
+    }
+
+    <ui-field
+      label="Motivo (opcional)"
+      placeholder="Ej.: negociación por volumen"
+      [compact]="true"
+      [maxlength]="maxReason"
+      [value]="d.reason"
+      (valueChange)="patch({ reason: $event })"
+    />
+
+    <app-adjustment-preview
+      [state]="preview()"
+      [replaces]="replaces()"
+      [brandScope]="brandScope()"
+    />
+    @if (data.context === 'detail') {
+      <span class="adj-editor__help">
+        Vista previa con la lista de precios de hoy. Al guardar, las líneas que no cambias conservan
+        el precio de lista del día del ajuste.
+      </span>
+    }
+  </div>
+
+  <ng-container modalFooter>
+    <span class="adj-editor__author">
+      <span class="material-icons" aria-hidden="true">person</span>
+      Quedará como ajustado por ti
+    </span>
+    <button uiButton variant="secondary" (click)="ref.requestClose()">Cancelar</button>
+    <button uiButton variant="primary" [disabled]="!!problem()" (click)="save()">
+      {{ isEditing ? 'Guardar cambios' : 'Agregar ajuste' }}
+    </button>
+  </ng-container>
+</ui-modal>

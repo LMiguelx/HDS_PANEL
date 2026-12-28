@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { SKIP_ERROR_TOAST } from '../../core/http/error-interceptor';
 import { environment } from '../../../environments/environment';
 import { PageResponse } from '../../shared/models/api.models';
 import {
@@ -35,9 +36,11 @@ export class ProductAdminService {
     });
   }
 
-  detail(productId: number, warehouseId: number) {
+  /** `quiet`: dato secundario, su fallo no muestra el toast genérico. */
+  detail(productId: number, warehouseId: number, quiet = false) {
     return this.http.get<ProductView>(`${this.base}/${productId}`, {
       params: { warehouseId },
+      context: new HttpContext().set(SKIP_ERROR_TOAST, quiet),
     });
   }
 

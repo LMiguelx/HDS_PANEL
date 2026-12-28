@@ -3,6 +3,8 @@
 // "Venta para" del doc 44 (atribución a otro vendedor y estado de ruta).
 // Escritos a mano: son endpoints nuevos que api.ts (generado) todavía no incluye.
 
+import { AdjustmentCommand } from './order-adjustment.models';
+
 // ---- Jornada de mostrador (RouteController, /api/routes) ----
 
 export interface RouteView {
@@ -80,6 +82,7 @@ export interface CreateCounterOrderCommand {
   catalogItems: OrderItemCommand[];
   predictedItems: OrderItemCommand[];
   salespersonId?: number; // doc 44 — opción 3: dar la venta a otro vendedor activo
+  adjustments?: AdjustmentCommand[] | null; // md 109 — solo con el permiso de ajustes
 }
 
 export interface OrderCreatedResult {

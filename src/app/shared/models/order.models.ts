@@ -1,6 +1,8 @@
 // Contratos de Pedidos (/orders). Ver doc 27 (listado/detalle/reportes) y
 // doc 30 (pedido de mostrador, origen, editar/entregar/facturar/anular).
 
+import { AdjustmentCommand, OrderAdjustmentView } from './order-adjustment.models';
+
 export interface OrderSummary {
   orderId: number;
   customerId: number;
@@ -106,6 +108,13 @@ export interface OrderDetail {
   salesChannelName: string | null;
   erpUploaded: boolean; // NUEVO (doc 32, sección 9.3)
   erpUploadedAt: string | null; // null si facturación aún no lo recibió
+  // — Ajustes de supervisión: md 109, sección 4.2 —
+  updatedAt: string | null; // se devuelve tal cual en expectedUpdatedAt
+  adjusted: boolean; // lo ajustó supervisión, aunque hoy no tenga reglas
+  adjustedByName: string | null; // último ajuste
+  adjustedAt: string | null;
+  fullDeliveryOnly: boolean; // venta cerrada
+  adjustment: OrderAdjustmentView | null; // null si no está ajustado
 }
 
 /** PATCH /orders/{orderId}/items — doc 30, sección 8.2. Solo pedidos OPEN. */
@@ -122,9 +131,13 @@ export interface AllocationEditCommand {
 
 export interface UpdateOrderCommand {
   paymentConditionId?: number | null; // null/omitido = no cambia
-  catalogItems: OrderItemEditCommand[];
-  predictedItems: OrderItemEditCommand[];
+  catalogItems?: OrderItemEditCommand[] | null;
+  predictedItems?: OrderItemEditCommand[] | null;
   allocationItems?: AllocationEditCommand[]; // NUEVO (doc 36) — dotaciones del vendedor que cambian
+  /** md 109 §4.1 — ausente/null = no cambian; una lista = reemplaza todos; [] = los quita. */
+  adjustments?: AdjustmentCommand[] | null;
+  /** md 109 §4.1 — el `updatedAt` del detalle que se abrió; si cambió mientras tanto, 409. */
+  expectedUpdatedAt?: string | null;
 }
 
 // — Bonificaciones sin stock — doc 51, secciones 5 a 8. Reemplaza al viejo

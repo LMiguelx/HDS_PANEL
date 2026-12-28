@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, booleanAttribute, input, output } from '@angular/core';
 
 /**
  * Tarjeta tipo radio (ver DESIGN.md): una de varias opciones excluyentes,
@@ -13,11 +13,14 @@ import { Component, input, output } from '@angular/core';
       type="button"
       class="ui-option-card"
       [class.selected]="selected()"
+      [class.plain]="plain()"
       [attr.aria-pressed]="selected()"
       [disabled]="disabled()"
       (click)="pick.emit()"
     >
-      <span class="ui-option-dot" aria-hidden="true"></span>
+      @if (!plain()) {
+        <span class="ui-option-dot" aria-hidden="true"></span>
+      }
       <span class="ui-option-body">
         <ng-content></ng-content>
       </span>
@@ -80,6 +83,16 @@ import { Component, input, output } from '@angular/core';
         background: var(--accent-soft);
         font-weight: 700;
       }
+      .ui-option-card.plain {
+        height: 100%;
+        align-items: flex-start;
+        border-width: 1px;
+        border-radius: var(--radius-md);
+      }
+      .ui-option-card.plain.selected {
+        background: var(--accent-wash);
+        font-weight: inherit;
+      }
       .ui-option-card.selected .ui-option-dot {
         border-color: var(--accent);
       }
@@ -92,5 +105,7 @@ import { Component, input, output } from '@angular/core';
 export class UiOptionCard {
   selected = input(false);
   disabled = input(false);
+  /** Sin el punto de radio: tarjeta con ícono propio (md 109 §6.1). */
+  plain = input(false, { transform: booleanAttribute });
   pick = output<void>();
 }

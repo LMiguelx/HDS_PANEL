@@ -59,6 +59,7 @@ export interface BatchItemView {
   registeredAt: string | null; // ISO datetime
   chargeAmount: number; // doc 53 — 0 si el cliente no perdió descuento
   amountToCollect: number; // doc 53 — netAmount + chargeAmount
+  fullDeliveryOnly: boolean; // md 109 — venta cerrada: solo entrega o rechazo total
 }
 
 /**
@@ -125,6 +126,7 @@ export interface BatchCustomerView {
   registeredAt: string | null; // ISO datetime
   chargeAmount: number; // doc 53
   amountToCollect: number; // doc 53
+  fullDeliveryOnly: boolean; // md 109 — venta cerrada: solo entrega o rechazo total
 }
 
 export interface AssignTeamCommand {

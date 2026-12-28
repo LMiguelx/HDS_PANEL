@@ -5,6 +5,8 @@
 // sección 9.2 — reemplaza a la lista `MobilePromoView[]` que había antes.
 // Escritos a mano: OrderSimulationController es nuevo.
 
+import { AdjustmentCommand, SimulatedAdjustmentView } from './order-adjustment.models';
+
 export interface MobileConditionView {
   scope: string; // PRODUCT | FAMILY | BRAND
   scopeName: string; // mostrar: Producto | Familia | Marca
@@ -105,6 +107,7 @@ export interface SimulateOrderCommand {
   lines: SimulateLineCommand[];
   promoId?: number; // doc 44 — promoción en prueba: se evalúa aunque esté apagada o fuera de fecha
   salespersonId?: number | null; // md 107 §4.2 — simular como ese vendedor (opcional)
+  adjustments?: AdjustmentCommand[] | null; // md 109 §4.1 — solo con el permiso de ajustes
 }
 
 export interface SimulatedLineView {
@@ -188,4 +191,5 @@ export interface OrderSimulationView {
   appliedPromos: SimulatedPromoView[];
   nearPromos: MobilePromoProgressView[];
   testedPromo: TestedPromoView | null; // doc 44 — null si no se envió promoId
+  adjustment: SimulatedAdjustmentView | null; // md 109 — null si no se enviaron ajustes
 }

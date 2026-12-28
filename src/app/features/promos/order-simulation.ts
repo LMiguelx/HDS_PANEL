@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { SKIP_ERROR_TOAST } from '../../core/http/error-interceptor';
 import { environment } from '../../../environments/environment';
 import {
   MobilePromoCatalogView,
@@ -27,7 +28,10 @@ export class OrderSimulationService {
     return this.http.get<MobilePromoCatalogView>(`${this.base}/available`, { params });
   }
 
-  simulateOrder(cmd: SimulateOrderCommand) {
-    return this.http.post<OrderSimulationView>(`${this.base}/simulate-order`, cmd);
+  /** `quiet`: quien llama muestra el error en su zona, sin el toast genérico. */
+  simulateOrder(cmd: SimulateOrderCommand, quiet = false) {
+    return this.http.post<OrderSimulationView>(`${this.base}/simulate-order`, cmd, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, quiet),
+    });
   }
 }

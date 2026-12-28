@@ -14,6 +14,7 @@ export const PERMISSIONS = {
   ORDER_CREATE: 'order.create',
   ORDER_EDIT: 'order.edit',
   ORDER_MANAGE: 'order.manage',
+  ORDER_ADJUST: 'order.adjust',
   ORDER_CANCEL: 'order.cancel',
   ORDER_SEND_TO_BILLING: 'order.send_to_billing',
   PROMO_CREATE: 'promo.create',

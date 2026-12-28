@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { SKIP_ERROR_TOAST } from '../../core/http/error-interceptor';
 import { environment } from '../../../environments/environment';
 import { PageResponse } from '../../shared/models/api.models';
 import {
@@ -9,6 +10,7 @@ import {
   OrderSummary,
   UpdateOrderCommand,
 } from '../../shared/models/order.models';
+import { BonusProductOptionView } from '../../shared/models/order-adjustment.models';
 
 /**
  * OrderController, /api/orders. Consulta, edición y las acciones del
@@ -52,7 +54,21 @@ export class OrderAdminService {
     return this.http.get<OrderDetail>(`${this.base}/${orderId}`);
   }
 
-  /** Solo pedidos OPEN. Se envían solo los productos que cambian. */
+  /**
+   * Códigos de bonificación (precio 0) por nombre o código — md 109, sección
+   * 4.1. `order.adjust`; `limit` máx. 50. El error lo muestra el buscador.
+   */
+  bonusProducts(q: string, limit = 30) {
+    return this.http.get<BonusProductOptionView[]>(`${this.base}/adjustments/bonus-products`, {
+      params: { q, limit },
+      context: new HttpContext().set(SKIP_ERROR_TOAST, true),
+    });
+  }
+
+  /**
+   * Solo pedidos OPEN. Se envían solo los productos que cambian y, si aplica,
+   * `adjustments` (puede ir solo) y `expectedUpdatedAt` — md 109, sección 4.1.
+   */
   updateItems(orderId: number, cmd: UpdateOrderCommand) {
     return this.http.patch<OrderDetail>(`${this.base}/${orderId}/items`, cmd);
   }
