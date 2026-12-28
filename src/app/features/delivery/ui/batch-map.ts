@@ -18,6 +18,7 @@ import { BatchCustomerView } from '../../../shared/models/delivery.models';
 import { formatSoles } from '../../../shared/pipes/money';
 import { itemStatusName } from '../delivery-format';
 import { timeText } from '../../assignments/assignment-format';
+import { ClosedSaleTag } from './closed-sale-tag';
 
 const DEFAULT_CENTER: [number, number] = [-16.409, -71.537];
 
@@ -27,6 +28,12 @@ const ITEM_STATUS_COLOR_VAR: Record<string, string> = {
   PARTIAL: '--st-partial',
   REJECTED: '--st-rejected',
 };
+
+/** El mismo chip que ClosedSaleTag: el popup de Leaflet es HTML suelto, sin componentes ni estilos propios. */
+const CLOSED_SALE_POPUP_CHIP = `
+  <span title="Venta de supervisión: solo se entrega o se rechaza completa"
+    style="display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px;border-radius:6px;font-size:11px;font-weight:600;color:var(--tone-warn);background:color-mix(in srgb, var(--tone-warn) 14%, var(--surface));">
+    <span class="material-icons" style="font-size:14px;" aria-hidden="true">lock</span>Venta cerrada</span>`;
 
 function resolveCssVar(varName: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
@@ -57,7 +64,7 @@ function toValidCoord(value: unknown): number | null {
  */
 @Component({
   selector: 'app-batch-map',
-  imports: [RouterLink],
+  imports: [ClosedSaleTag, RouterLink],
   template: `
     <div class="bm-legend">
       @for (opt of legendEntries; track opt.code) {
@@ -77,7 +84,12 @@ function toValidCoord(value: unknown): number | null {
         <div class="bm-unlocated-list">
           @for (c of unlocated(); track c.customerId) {
             <div class="bm-unlocated-row">
-              <span class="bm-unlocated-name">{{ c.businessName }}</span>
+              <span class="bm-unlocated-name">
+                {{ c.businessName }}
+                @if (c.fullDeliveryOnly) {
+                  <app-closed-sale-tag />
+                }
+              </span>
               @if (canViewInvoice()) {
                 <a [routerLink]="['/factura', c.invoiceId]" class="bm-unlocated-link">{{
                   c.invoiceId
@@ -246,9 +258,10 @@ export class BatchMap implements AfterViewInit, OnChanges, OnDestroy {
     const attendedLine = c.registeredByName
       ? `<br>Atendido por ${escapeHtml(c.registeredByName)} · ${timeText(c.registeredAt)}`
       : '';
+    const closedSaleLine = c.fullDeliveryOnly ? `<br>${CLOSED_SALE_POPUP_CHIP}` : '';
     return `
       <strong>${escapeHtml(c.businessName)}</strong> · ${escapeHtml(c.code)}<br>
-      ${escapeHtml(c.invoiceId)} · ${escapeHtml(itemStatusName(c.itemStatusCode))}<br>
+      ${escapeHtml(c.invoiceId)} · ${escapeHtml(itemStatusName(c.itemStatusCode))}${closedSaleLine}<br>
       Monto ${formatSoles(c.amount)} · Devuelto ${formatSoles(c.returnedAmount)}
       ${chargeLine}<br>
       <strong>A cobrar ${formatSoles(c.amountToCollect)}</strong>

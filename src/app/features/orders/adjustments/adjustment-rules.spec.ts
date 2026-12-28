@@ -11,6 +11,7 @@ import {
   parseAmount,
   replacedRule,
   ruleFromDraft,
+  rulesForProducts,
   scopeWithReason,
   toCommand,
   winningRule,
@@ -178,5 +179,17 @@ describe('números y comandos', () => {
     for (const rule of [listPrice, manualPrice, brandDiscount, orderDiscount, bonus]) {
       expect(ruleFromDraft(draftFromRule(rule), NAMES)).toEqual(rule);
     }
+  });
+});
+
+describe('rulesForProducts', () => {
+  const rules = [listPrice, manualPrice, brandDiscount, bonus];
+
+  it('quita la regla de "Un producto" si el producto salió del pedido', () => {
+    expect(rulesForProducts(rules, [101])).toEqual([listPrice, brandDiscount, bonus]);
+  });
+
+  it('conserva todas mientras el producto siga', () => {
+    expect(rulesForProducts(rules, [101, 102])).toEqual(rules);
   });
 });

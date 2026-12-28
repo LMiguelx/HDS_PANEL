@@ -15,6 +15,7 @@ import { DeliveryAdminService } from './delivery-admin';
 import { AssignTeamDialog } from './ui/assign-team-dialog';
 import { ReturnsDialog } from './ui/returns-dialog';
 import { BatchMap } from './ui/batch-map';
+import { ClosedSaleTag } from './ui/closed-sale-tag';
 import { PromoInsightsDialog, PromoInsightsDialogData } from './ui/promo-insights-dialog';
 import {
   BatchCustomerView,
@@ -59,6 +60,7 @@ const UNATTENDED_FILTER_VALUE = '__none__';
     UiEmpty,
     UiCard,
     BatchMap,
+    ClosedSaleTag,
     UiInfoTip,
     HasPermissionDirective,
   ],
@@ -282,6 +284,9 @@ const UNATTENDED_FILTER_VALUE = '__none__';
                     } @else {
                       {{ item.invoiceId }}
                     }
+                    @if (item.fullDeliveryOnly) {
+                      <app-closed-sale-tag class="dbd-closed-sale" />
+                    }
                   </td>
                   <td>{{ item.customerName }}</td>
                   <td class="dbd-muted">
@@ -343,6 +348,9 @@ const UNATTENDED_FILTER_VALUE = '__none__';
                     }}</a>
                   } @else {
                     <span class="dbd-card-mobile-name">{{ item.invoiceId }}</span>
+                  }
+                  @if (item.fullDeliveryOnly) {
+                    <app-closed-sale-tag />
                   }
                   <ui-status [label]="itemStatusText(item.statusCode)" />
                 </div>
@@ -884,6 +892,9 @@ const UNATTENDED_FILTER_VALUE = '__none__';
       }
       .dbd-cell-strong {
         font-weight: 800;
+      }
+      .dbd-closed-sale {
+        margin-left: var(--sp-1);
       }
       .dbd-invoice-link {
         font-weight: 800;

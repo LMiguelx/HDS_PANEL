@@ -3,6 +3,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs/operators';
 import { format, parseISO } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { UiAlert } from '../../shared/ui/alert/alert';
+import { UiTag } from '../../shared/ui/tag/tag';
 import { UiButton } from '../../shared/ui/button/button';
 import { UiField } from '../../shared/ui/field/field';
 import { UiTypeahead, UiLookupItem } from '../../shared/ui/typeahead/typeahead';
@@ -73,12 +75,14 @@ const RECALCULATE_CHUNK = 100;
   selector: 'app-billing-pending-tab',
   imports: [
     RouterLink,
+    UiAlert,
     UiButton,
     UiField,
     UiTypeahead,
     UiEmpty,
     UiCheckbox,
     UiExportMenu,
+    UiTag,
     BillingValidationModuleTabs,
   ],
   template: `
@@ -645,6 +649,11 @@ const RECALCULATE_CHUNK = 100;
                     }}</span>
                     <span class="bpt-cell-strong">{{ o.orderId }}</span>
                   </button>
+                  @if (o.adjusted) {
+                    <ui-tag color="var(--highlight)" icon="tune" title="Ajustado por supervisión">
+                      Ajustado
+                    </ui-tag>
+                  }
                   <div class="bpt-result-customer">
                     <div>{{ o.customerName }}</div>
                     <div class="bpt-checks-sub" [class.fail]="!o.valid">
@@ -802,6 +811,15 @@ const RECALCULATE_CHUNK = 100;
                           }
                         </div>
                       }
+                    }
+
+                    <!-- Avisos, no motivos: no impiden enviar el pedido (md 109 §9). -->
+                    @if (o.notes?.length) {
+                      <ui-alert tone="info" title="Avisos">
+                        @for (note of o.notes; track $index) {
+                          <div>{{ note }}</div>
+                        }
+                      </ui-alert>
                     }
 
                     @if (o.recalculable) {

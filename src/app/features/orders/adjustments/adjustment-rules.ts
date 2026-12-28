@@ -187,6 +187,16 @@ export function withoutLineRules(
   return rules.filter((r) => r.scope !== 'LINE' || r.productId !== productId);
 }
 
+/** Sin las reglas de "Un producto" cuyo producto ya no está en el pedido. */
+export function rulesForProducts(
+  rules: readonly AdjustmentRule[],
+  productIds: readonly number[],
+): AdjustmentRule[] {
+  return rules.filter(
+    (r) => r.scope !== 'LINE' || (r.productId != null && productIds.includes(r.productId)),
+  );
+}
+
 /**
  * La regla que ganó en una línea, según el alcance que devolvió el backend.
  * Si no se conoce la marca del producto, solo se puede afirmar cuál fue

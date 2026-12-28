@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   Component,
   ElementRef,
@@ -11,7 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { Subject, of } from 'rxjs';
+import { Observable, Subject, of } from 'rxjs';
 import { catchError, debounceTime, filter, map, switchMap, tap } from 'rxjs/operators';
 import { UiButton } from '../../shared/ui/button/button';
 import { UiField, UiFieldOption } from '../../shared/ui/field/field';
@@ -70,6 +71,7 @@ import {
   AdjustmentDraft,
   AdjustmentRule,
   SoldProduct,
+  rulesForProducts,
   toCommand,
   withoutLineRules,
 } from './adjustments/adjustment-rules';
@@ -85,6 +87,13 @@ interface AllocationRow {
   originalQuantity: number; // lo que ya tenía el pedido — para el diff al guardar
   max: number;
   stockPending: boolean;
+}
+
+interface SimulationOutcome {
+  sim: OrderSimulationView | null;
+  rules: readonly AdjustmentRule[];
+  /** Solo con ajustes: sin ellos el error lo muestra el toast. */
+  error: string;
 }
 
 interface CartLine {
@@ -691,6 +700,19 @@ function inputNumber(input: HTMLInputElement): number {
                 }
                 @if (simulating()) {
                   <p class="cof-muted">Calculando…</p>
+                } @else if (simError(); as message) {
+                  <ui-alert class="cof-sim-error" tone="danger">
+                    {{ message }}
+                    <button
+                      alertAction
+                      uiButton
+                      variant="secondary"
+                      size="sm"
+                      (click)="retrySimulation()"
+                    >
+                      Reintentar
+                    </button>
+                  </ui-alert>
                 } @else if (simResult(); as s) {
                   <div class="cof-sim-lines">
                     @for (sl of s.lines; track sl.productId) {
@@ -740,6 +762,12 @@ function inputNumber(input: HTMLInputElement): number {
 
                   @if (adjustedTotals(); as totals) {
                     <app-adjusted-totals [totals]="totals" />
+                    @if (editMode()) {
+                      <p class="cof-muted cof-adjusted-note">
+                        Incluye los ajustes de supervisión. Calculado con la lista de precios de
+                        hoy.
+                      </p>
+                    }
                     @if (s.adjustment?.fullDeliveryOnly && !deliverNow()) {
                       <ui-alert
                         class="cof-closed-sale"
@@ -1246,6 +1274,12 @@ function inputNumber(input: HTMLInputElement): number {
       .cof-grid-adjust .cof-left {
         max-width: none;
       }
+      .cof-sim-error {
+        margin-bottom: var(--sp-3);
+      }
+      .cof-adjusted-note {
+        margin: 0 0 var(--sp-3);
+      }
       .cof-closed-sale {
         margin: var(--sp-2) 0 var(--sp-3);
       }
@@ -1385,6 +1419,19 @@ export class CounterOrderFormPage implements OnInit {
   // — Ajustes de supervisión (md 109) — solo al registrar y con el permiso.
   protected canAdjust = computed(() => !this.editMode() && this.auth.has(PERMISSIONS.ORDER_ADJUST));
   protected adjustmentRules = signal<AdjustmentRule[]>([]);
+  /** Los ajustes que ya tiene el pedido que se edita, sin los de productos quitados. */
+  private savedRules = computed<AdjustmentRule[]>(() => {
+    const order = this.originalOrder();
+    if (!order?.adjusted || !this.auth.has(PERMISSIONS.ORDER_ADJUST)) return [];
+    return rulesForProducts(
+      order.adjustment?.rules ?? [],
+      this.lines().map((l) => l.productId),
+    );
+  });
+  /** Las reglas de la vista previa. Al editar no se guardan: el backend las conserva. */
+  private previewRules = computed(() =>
+    this.editMode() ? this.savedRules() : this.adjustmentRules(),
+  );
   /** Las reglas con las que se calculó `simResult`: el carrito dice cuál ganó. */
   private simRules = signal<readonly AdjustmentRule[]>([]);
   /** Paso "Revisar y registrar" (md 109 §3.2); sin el permiso no existe. */
@@ -1433,6 +1480,8 @@ export class CounterOrderFormPage implements OnInit {
 
   protected simResult = signal<OrderSimulationView | null>(null);
   protected simulating = signal(false);
+  /** Por qué falló la vista previa con ajustes (md 109 §11); sin ajustes avisa el toast. */
+  protected simError = signal('');
   protected submitting = signal(false);
 
   // — Dotación del vendedor (doc 36, sección 6; doc 42, sección 9.4) — en
@@ -1590,22 +1639,14 @@ export class CounterOrderFormPage implements OnInit {
     this.simTrigger$
       .pipe(
         debounceTime(400),
-        switchMap(() => {
-          const order = this.simulationOrder();
-          if (!order) return of(null);
-          const rules = this.adjustmentRules();
-          const cmd = rules.length > 0 ? { ...order, adjustments: rules.map(toCommand) } : order;
-          this.simulating.set(true);
-          return this.simulationSvc.simulateOrder(cmd).pipe(
-            tap(() => this.simRules.set(rules)),
-            catchError(() => of(null)),
-          );
-        }),
+        switchMap(() => this.simulate()),
         takeUntilDestroyed(),
       )
-      .subscribe((result) => {
+      .subscribe(({ sim, rules, error }) => {
         this.simulating.set(false);
-        this.simResult.set(result);
+        this.simRules.set(rules);
+        this.simError.set(error);
+        this.simResult.set(sim);
       });
 
     effect(() => {
@@ -1617,7 +1658,7 @@ export class CounterOrderFormPage implements OnInit {
       this.selectedOtherSalesperson();
       this.saleSalespersonId();
       this.originalOrder();
-      this.adjustmentRules();
+      this.previewRules();
       untracked(() => this.simTrigger$.next());
     });
 
@@ -1645,6 +1686,30 @@ export class CounterOrderFormPage implements OnInit {
         ...list.map((i) => ({ value: String(i.id), label: i.name ?? '' })),
       ]);
     });
+  }
+
+  /** Vista previa del pedido como está ahora, con sus ajustes si los tiene. */
+  private simulate(): Observable<SimulationOutcome> {
+    const order = this.simulationOrder();
+    const rules = this.previewRules();
+    if (!order) return of({ sim: null, rules, error: '' });
+    const adjusted = rules.length > 0;
+    const cmd = adjusted ? { ...order, adjustments: rules.map(toCommand) } : order;
+    this.simulating.set(true);
+    return this.simulationSvc.simulateOrder(cmd, adjusted).pipe(
+      map((sim) => ({ sim, rules, error: '' })),
+      catchError((err: HttpErrorResponse) =>
+        of({
+          sim: null,
+          rules,
+          error: adjusted ? err.error?.detail || 'No se pudo calcular la vista previa.' : '',
+        }),
+      ),
+    );
+  }
+
+  protected retrySimulation() {
+    this.simTrigger$.next();
   }
 
   protected retryLoadOrder() {
@@ -1692,6 +1757,8 @@ export class CounterOrderFormPage implements OnInit {
       !!this.context()?.canCreateOrder &&
       !!this.paymentConditionId() &&
       this.lines().length > 0 &&
+      // Con ajustes, primero tiene que salir bien la vista previa (md 109 §11).
+      (this.adjustmentRules().length === 0 || !!this.simResult()) &&
       (this.attributeTo() !== 'other' || !!this.selectedOtherSalesperson())
     );
   }
@@ -1724,6 +1791,7 @@ export class CounterOrderFormPage implements OnInit {
     this.lines.set([]);
     this.adjustmentRules.set([]);
     this.simResult.set(null);
+    this.simError.set('');
     this.note.set('');
     this.deliverNow.set(false);
     this.idempotencyKey.set(newIdempotencyKey());
