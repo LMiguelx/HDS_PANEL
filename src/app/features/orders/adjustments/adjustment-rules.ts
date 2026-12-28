@@ -17,7 +17,8 @@ import { formatSoles } from '../../../shared/pipes/money';
 
 /** Una regla con los nombres para mostrarla. `AdjustmentRuleView` (detalle) también lo es. */
 export type AdjustmentRule = AdjustmentCommand &
-  Pick<AdjustmentRuleView, 'productCode' | 'productName' | 'brandName' | 'customerTypeName'>;
+  Pick<AdjustmentRuleView, 'productCode' | 'productName' | 'brandName' | 'customerTypeName'> &
+  Partial<Pick<AdjustmentRuleView, 'createdByName' | 'createdAt'>>;
 
 /** Producto vendido del pedido; la marca llega aparte del catálogo y puede faltar. */
 export interface SoldProduct {
@@ -203,6 +204,25 @@ export function winningRule(
   if (scope === 'LINE') return candidates.find((r) => r.productId === product.productId) ?? null;
   if (product.brandId == null) return candidates.length === 1 ? candidates[0] : null;
   return candidates.find((r) => r.brandId === product.brandId) ?? null;
+}
+
+/**
+ * La regla vigente más específica para un producto (producto > marca > pedido),
+ * para el pedido guardado, que no dice cuál ganó — md 109, sección 8.3. `null`
+ * si no hay ninguna o si, sin conocer la marca, no se puede afirmar cuál es.
+ */
+export function applicableRule(
+  rules: readonly AdjustmentRule[],
+  type: 'PRICE' | 'DISCOUNT',
+  product: Pick<SoldProduct, 'productId' | 'brandId'>,
+): AdjustmentRule | null {
+  const line = winningRule(rules, type, 'LINE', product);
+  if (line) return line;
+  const brand = winningRule(rules, type, 'BRAND', product);
+  const order = winningRule(rules, type, 'ORDER', product);
+  const unsure =
+    product.brandId == null && !!order && rules.some((r) => r.type === type && r.scope === 'BRAND');
+  return unsure ? null : (brand ?? order);
 }
 
 // ---- Números y validación (md 109 §6.1 y §6.2) ----

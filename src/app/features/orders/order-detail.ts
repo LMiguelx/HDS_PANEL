@@ -1,17 +1,22 @@
-import { Component, computed, effect, inject, input, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
-import { catchError } from 'rxjs/operators';
+import { NgTemplateOutlet } from '@angular/common';
+import { Observable, forkJoin, of } from 'rxjs';
+import { catchError, switchMap, tap } from 'rxjs/operators';
 import { UiButton } from '../../shared/ui/button/button';
 import { UiStatus } from '../../shared/ui/status/status';
 import { UiEmpty } from '../../shared/ui/empty/empty';
 import { UiCard } from '../../shared/ui/card/card';
 import { UiBadge } from '../../shared/ui/badge/badge';
+import { UiAlert } from '../../shared/ui/alert/alert';
+import { UiTag } from '../../shared/ui/tag/tag';
 import { UiMenu } from '../../shared/ui/menu/menu';
 import { UiDialogService } from '../../shared/ui/dialog/dialog';
 import { HasPermissionDirective } from '../../shared/directives/has-permission';
 import { AuthService } from '../../core/auth/auth';
-import { ToastService } from '../../core/ui/toast';
+import { ToastAction, ToastService } from '../../core/ui/toast';
 import { PERMISSIONS } from '../../core/auth/permissions';
 import { OrderAdminService } from './order-admin';
 import { PendingBonusAdminService } from './pending-bonus-admin';
@@ -23,6 +28,7 @@ import {
 import { PromoService } from '../promos/promo';
 import { CatalogLookupService } from '../catalog/catalog-lookup';
 import { OrderDetail, OrderItemView, ReturnedLineView } from '../../shared/models/order.models';
+import { AdjustmentCommand } from '../../shared/models/order-adjustment.models';
 import { ApplicationView, PendingChoiceView } from '../promos/promo.types';
 import { PromoChoiceDialog, PromoChoiceDialogResult } from '../promos/ui/promo-choice-dialog';
 import { quantityText } from '../sales-reports/sales-report-format';
@@ -34,10 +40,28 @@ import {
 import {
   ORDER_LINE_TYPE_COLOR_VAR,
   deliveryStatusName,
+  isOrderChangedError,
   orderLineType,
   orderLineTypeName,
   orderStatusName,
 } from './order-format';
+import { CounterOrderAdminService } from './counter-order-admin';
+import { CounterSessionStore } from './counter-session-store';
+import { openAdjustmentEditor } from './adjustments/adjustment-editor-dialog';
+import { AdjustmentBaseline } from './adjustments/adjustment-preview-rows';
+import {
+  AdjustmentRule,
+  SoldProduct,
+  effectText,
+  ruleSlot,
+  scopeText,
+  toCommand,
+} from './adjustments/adjustment-rules';
+import { AdjustmentsCard } from './adjustments/adjustments-card';
+import { adjustedOrderLines, adjustedOrderTotals } from './adjustments/adjusted-order-lines';
+import { AdjustedOrderTable } from './adjustments/adjusted-order-table';
+import { AdjustedTotals } from './adjustments/adjusted-totals';
+import { SoldProductStore } from './adjustments/sold-product-store';
 import { dateTimeText } from '../assignments/assignment-format';
 import { formatSoles } from '../../shared/pipes/money';
 import { IntakeStatusService } from '../../core/order-intake/intake-status.service';
@@ -47,13 +71,19 @@ import { closedUntilText } from '../../shared/utils/order-intake-closure-text';
 @Component({
   selector: 'app-order-detail',
   imports: [
+    AdjustedOrderTable,
+    AdjustedTotals,
+    AdjustmentsCard,
+    NgTemplateOutlet,
     RouterLink,
+    UiAlert,
     UiButton,
     UiStatus,
     UiEmpty,
     UiCard,
     UiBadge,
     UiMenu,
+    UiTag,
     HasPermissionDirective,
   ],
   template: `
@@ -71,6 +101,7 @@ import { closedUntilText } from '../../shared/utils/order-intake-closure-text';
       } @else if (order(); as o) {
         <div class="od-head">
           <div>
+            <h1>Pedido #{{ o.orderId }}</h1>
             <div class="od-badges">
               <ui-status [label]="statusName(o.statusCode)" />
               @if (o.originCode === 'COUNTER') {
@@ -78,8 +109,20 @@ import { closedUntilText } from '../../shared/utils/order-intake-closure-text';
               } @else if (o.originCode === 'TELESALES') {
                 <span class="od-origin-tag od-origin-telesales">Televentas</span>
               }
+              @if (o.adjusted) {
+                <ui-tag color="var(--highlight)" icon="tune">Ajustado por supervisión</ui-tag>
+              }
+              @if (o.fullDeliveryOnly) {
+                <ui-tag
+                  color="var(--tone-warn)"
+                  [mix]="14"
+                  icon="lock"
+                  title="En reparto solo se entrega o se rechaza completo"
+                >
+                  Venta cerrada
+                </ui-tag>
+              }
             </div>
-            <h1>Pedido #{{ o.orderId }}</h1>
             <p class="od-meta">
               @if (canViewCustomer()) {
                 <a [routerLink]="['/clientes', o.customerId]" class="od-customer-link">{{
@@ -103,14 +146,12 @@ import { closedUntilText } from '../../shared/utils/order-intake-closure-text';
                 uiButton
                 variant="secondary"
                 *hasPermission="['order.edit', 'order.manage']"
-                [class.od-btn-disabled]="recalculatingOrderPromos() || !!blocksMe()"
-                [title]="
-                  blocksMe()
-                    ? 'Toma de pedidos cerrada hasta ' + intakeClosedUntilText(blocksMe()!)
-                    : ''
-                "
+                [disabled]="recalculatingOrderPromos() || !!editBlockedReason()"
+                [title]="editBlockedReason()"
                 [routerLink]="
-                  recalculatingOrderPromos() || blocksMe() ? null : ['/pedidos/editar', o.orderId]
+                  recalculatingOrderPromos() || editBlockedReason()
+                    ? null
+                    : ['/pedidos/editar', o.orderId]
                 "
               >
                 Editar
@@ -120,11 +161,24 @@ import { closedUntilText } from '../../shared/utils/order-intake-closure-text';
                 variant="secondary"
                 *hasPermission="['order.edit', 'order.manage']"
                 [loading]="recalculatingOrderPromos()"
-                [disabled]="recalculatingOrderPromos()"
+                [disabled]="recalculatingOrderPromos() || adjustLocked()"
+                [title]="adjustLocked() ? ADJUSTED_LOCK : ''"
                 (click)="recalculateOrderPromotions(o)"
               >
                 <span class="material-icons" aria-hidden="true">autorenew</span>
                 Recalcular pedido
+              </button>
+            }
+            @if (canAdjust()) {
+              <button
+                uiButton
+                variant="primary"
+                [disabled]="adjustBusy() || !!editBlockedReason()"
+                [title]="editBlockedReason()"
+                (click)="openAdjustment()"
+              >
+                <span class="material-icons" aria-hidden="true">tune</span>
+                Ajustar
               </button>
             }
             @if (canDeliver(o)) {
@@ -158,12 +212,8 @@ import { closedUntilText } from '../../shared/utils/order-intake-closure-text';
                 uiButton
                 variant="secondary"
                 *hasPermission="'order.cancel'"
-                [disabled]="recalculatingOrderPromos() || !!blocksMe()"
-                [title]="
-                  blocksMe()
-                    ? 'Toma de pedidos cerrada hasta ' + intakeClosedUntilText(blocksMe()!)
-                    : ''
-                "
+                [disabled]="recalculatingOrderPromos() || !!editBlockedReason()"
+                [title]="editBlockedReason()"
                 [loading]="cancelling()"
                 (click)="cancelOrder(o)"
               >
@@ -172,6 +222,17 @@ import { closedUntilText } from '../../shared/utils/order-intake-closure-text';
             }
           </div>
         </div>
+
+        @if (o.adjusted) {
+          <ui-alert class="od-adjusted-notice" tone="info" icon="tune" [title]="adjustedTitle(o)">
+            @if (hasAdjustPermission) {
+              El vendedor ya no puede editarlo ni anularlo desde la app. Si cambias las líneas, los
+              ajustes se vuelven a aplicar.
+            } @else {
+              Solo supervisión con permiso de ajustes puede editar, recalcular o anular este pedido.
+            }
+          </ui-alert>
+        }
 
         @if (counterReadonlyNotice(o)) {
           <div class="od-readonly-note">
@@ -198,6 +259,8 @@ import { closedUntilText } from '../../shared/utils/order-intake-closure-text';
                   variant="secondary"
                   size="sm"
                   *hasPermission="'promo.resolve_choice'"
+                  [disabled]="adjustLocked()"
+                  [title]="adjustLocked() ? ADJUSTED_LOCK : ''"
                   (click)="openChoiceDialog(item)"
                 >
                   Resolver
@@ -221,6 +284,8 @@ import { closedUntilText } from '../../shared/utils/order-intake-closure-text';
                 variant="secondary"
                 size="sm"
                 [loading]="recalculating()"
+                [disabled]="adjustLocked()"
+                [title]="adjustLocked() ? ADJUSTED_LOCK : ''"
                 (click)="recalculateAndRevalidate(o)"
               >
                 Reintentar stock
@@ -237,144 +302,164 @@ import { closedUntilText } from '../../shared/utils/order-intake-closure-text';
           </div>
         }
 
-        <div class="od-grid">
+        <!-- Qué hacer con una bonificación pendiente de stock. -->
+        <ng-template #pendingActions let-item>
+          @if (item.allocationId != null) {
+            <span class="od-pending-alloc-hint">Edita la dotación del pedido para resolverla.</span>
+          } @else if (o.statusCode === 'OPEN') {
+            <ui-menu
+              *hasPermission="PERMISSIONS.ORDER_MANAGE"
+              triggerLabel="Resolver"
+              label="Resolver bonificación pendiente"
+            >
+              <button type="button" (click)="openSubstituteForLine(o, item)">Sustituir…</button>
+              <button type="button" (click)="declineLine(o, item)">No otorgar</button>
+            </ui-menu>
+          }
+        </ng-template>
+
+        <div class="od-grid" [class.od-grid--adjusted]="o.adjusted">
           <div class="od-main">
             <ui-card>
               <h2 class="od-section-title">Líneas</h2>
-              <table class="ui-table-grid od-table-desktop">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Producto</th>
-                    <th>Tipo</th>
-                    <th>Cantidad</th>
-                    <th>Precio unit.</th>
-                    <th>Subtotal</th>
-                    <th>Descuento</th>
-                    <th>Neto</th>
-                  </tr>
-                </thead>
-                <tbody>
+              @if (o.adjusted) {
+                <app-adjusted-order-table
+                  [lines]="adjustedLines()"
+                  [pendingActions]="pendingActions"
+                />
+              } @else {
+                <table class="ui-table-grid od-table-desktop">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Producto</th>
+                      <th>Tipo</th>
+                      <th>Cantidad</th>
+                      <th>Precio unit.</th>
+                      <th>Subtotal</th>
+                      <th>Descuento</th>
+                      <th>Neto</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of sortedItems(); track item.lineNumber) {
+                      <tr [class.od-row-pending]="item.stockPending">
+                        <td class="od-muted">{{ item.lineNumber }}</td>
+                        <td>{{ item.productName }}</td>
+                        <td>
+                          @if (lineType(item) === 'SALE') {
+                            Venta
+                          } @else {
+                            <span class="od-type-tag" [style.color]="typeColorVar(item)">{{
+                              lineTypeName(item)
+                            }}</span>
+                          }
+                        </td>
+                        <td class="od-muted">{{ item.quantity }}</td>
+                        <td class="od-muted">
+                          {{ item.bonus ? '—' : formatSoles(item.unitPrice) }}
+                        </td>
+                        <td class="od-muted">
+                          {{ item.bonus ? '—' : formatSoles(item.subtotal) }}
+                        </td>
+                        <td class="od-discount">
+                          {{
+                            item.bonus || !item.discountAmount
+                              ? '—'
+                              : '− ' + formatSoles(item.discountAmount)
+                          }}
+                        </td>
+                        <td class="od-net">
+                          {{ item.bonus ? '—' : formatSoles(item.netSubtotal) }}
+                        </td>
+                      </tr>
+                      @if (item.stockPending) {
+                        <tr class="od-pending-note-row">
+                          <td colspan="8">
+                            <div class="od-pending-note-inner">
+                              <span class="od-pending-note">⚠ Pendiente de stock</span>
+                              <ng-container
+                                [ngTemplateOutlet]="pendingActions"
+                                [ngTemplateOutletContext]="{ $implicit: item }"
+                              />
+                            </div>
+                          </td>
+                        </tr>
+                      }
+                    }
+                  </tbody>
+                  @if (o.discountAmount) {
+                    <tfoot>
+                      <tr class="od-totals-row">
+                        <td colspan="5" class="od-muted">Subtotal</td>
+                        <td class="od-muted">{{ formatSoles(o.totalAmount) }}</td>
+                        <td class="od-discount">− {{ formatSoles(o.discountAmount) }}</td>
+                        <td class="od-net">{{ formatSoles(o.netAmount) }}</td>
+                      </tr>
+                    </tfoot>
+                  }
+                </table>
+
+                <div class="od-cards-mobile">
                   @for (item of sortedItems(); track item.lineNumber) {
-                    <tr [class.od-row-pending]="item.stockPending">
-                      <td class="od-muted">{{ item.lineNumber }}</td>
-                      <td>{{ item.productName }}</td>
-                      <td>
-                        @if (lineType(item) === 'SALE') {
-                          Venta
-                        } @else {
+                    <div class="od-card-mobile">
+                      <div class="od-card-mobile-head">
+                        <span class="od-card-mobile-name">{{ item.productName }}</span>
+                        @if (lineType(item) !== 'SALE') {
                           <span class="od-type-tag" [style.color]="typeColorVar(item)">{{
                             lineTypeName(item)
                           }}</span>
                         }
-                      </td>
-                      <td class="od-muted">{{ item.quantity }}</td>
-                      <td class="od-muted">{{ item.bonus ? '—' : formatSoles(item.unitPrice) }}</td>
-                      <td class="od-muted">{{ item.bonus ? '—' : formatSoles(item.subtotal) }}</td>
-                      <td class="od-discount">
-                        {{
-                          item.bonus || !item.discountAmount
-                            ? '—'
-                            : '− ' + formatSoles(item.discountAmount)
-                        }}
-                      </td>
-                      <td class="od-net">{{ item.bonus ? '—' : formatSoles(item.netSubtotal) }}</td>
-                    </tr>
-                    @if (item.stockPending) {
-                      <tr class="od-pending-note-row">
-                        <td colspan="8">
-                          <div class="od-pending-note-inner">
-                            <span class="od-pending-note">⚠ Pendiente de stock</span>
-                            @if (item.allocationId != null) {
-                              <span class="od-pending-alloc-hint"
-                                >Edita la dotación del pedido para resolverla.</span
-                              >
-                            } @else if (o.statusCode === 'OPEN') {
-                              <ui-menu
-                                *hasPermission="PERMISSIONS.ORDER_MANAGE"
-                                triggerLabel="Resolver"
-                                label="Resolver bonificación pendiente"
-                              >
-                                <button type="button" (click)="openSubstituteForLine(o, item)">
-                                  Sustituir…
-                                </button>
-                                <button type="button" (click)="declineLine(o, item)">
-                                  No otorgar
-                                </button>
-                              </ui-menu>
-                            }
-                          </div>
-                        </td>
-                      </tr>
-                    }
-                  }
-                </tbody>
-                @if (o.discountAmount) {
-                  <tfoot>
-                    <tr class="od-totals-row">
-                      <td colspan="5" class="od-muted">Subtotal</td>
-                      <td class="od-muted">{{ formatSoles(o.totalAmount) }}</td>
-                      <td class="od-discount">− {{ formatSoles(o.discountAmount) }}</td>
-                      <td class="od-net">{{ formatSoles(o.netAmount) }}</td>
-                    </tr>
-                  </tfoot>
-                }
-              </table>
-
-              <div class="od-cards-mobile">
-                @for (item of sortedItems(); track item.lineNumber) {
-                  <div class="od-card-mobile">
-                    <div class="od-card-mobile-head">
-                      <span class="od-card-mobile-name">{{ item.productName }}</span>
-                      @if (lineType(item) !== 'SALE') {
-                        <span class="od-type-tag" [style.color]="typeColorVar(item)">{{
-                          lineTypeName(item)
-                        }}</span>
-                      }
-                    </div>
-                    <div class="od-muted">
-                      {{ item.quantity }}
-                      @if (!item.bonus) {
-                        × {{ formatSoles(item.unitPrice) }} = {{ formatSoles(item.subtotal) }}
-                        @if (item.discountAmount) {
-                          ·
-                          <span class="od-discount">− {{ formatSoles(item.discountAmount) }}</span>
-                          · <span class="od-net">{{ formatSoles(item.netSubtotal) }}</span>
-                        }
-                      }
-                    </div>
-                    @if (item.stockPending) {
-                      <div class="od-pending-note-inner">
-                        <span class="od-pending-note">⚠ Pendiente de stock</span>
-                        @if (item.allocationId != null) {
-                          <span class="od-pending-alloc-hint"
-                            >Edita la dotación del pedido para resolverla.</span
-                          >
-                        } @else if (o.statusCode === 'OPEN') {
-                          <ui-menu
-                            *hasPermission="PERMISSIONS.ORDER_MANAGE"
-                            triggerLabel="Resolver"
-                            label="Resolver bonificación pendiente"
-                          >
-                            <button type="button" (click)="openSubstituteForLine(o, item)">
-                              Sustituir…
-                            </button>
-                            <button type="button" (click)="declineLine(o, item)">No otorgar</button>
-                          </ui-menu>
+                      </div>
+                      <div class="od-muted">
+                        {{ item.quantity }}
+                        @if (!item.bonus) {
+                          × {{ formatSoles(item.unitPrice) }} = {{ formatSoles(item.subtotal) }}
+                          @if (item.discountAmount) {
+                            ·
+                            <span class="od-discount"
+                              >− {{ formatSoles(item.discountAmount) }}</span
+                            >
+                            · <span class="od-net">{{ formatSoles(item.netSubtotal) }}</span>
+                          }
                         }
                       </div>
-                    }
-                  </div>
-                }
-              </div>
+                      @if (item.stockPending) {
+                        <div class="od-pending-note-inner">
+                          <span class="od-pending-note">⚠ Pendiente de stock</span>
+                          <ng-container
+                            [ngTemplateOutlet]="pendingActions"
+                            [ngTemplateOutletContext]="{ $implicit: item }"
+                          />
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
 
-              @if (o.discountAmount) {
-                <p class="od-discount-note">
-                  Cada promoción descuenta sobre el precio de lista de los productos que la
-                  activaron. Si un producto recibe varias, se suman.
-                </p>
+                @if (o.discountAmount) {
+                  <p class="od-discount-note">
+                    Cada promoción descuenta sobre el precio de lista de los productos que la
+                    activaron. Si un producto recibe varias, se suman.
+                  </p>
+                }
               }
             </ui-card>
+
+            @if (o.adjusted) {
+              <app-adjustments-card
+                class="od-adjustments"
+                context="detail"
+                [rules]="o.adjustment?.rules ?? []"
+                [editable]="canAdjust()"
+                [fullDeliveryOnly]="o.fullDeliveryOnly"
+                [blockedReason]="editBlockedReason()"
+                [busy]="adjustBusy() || !!editBlockedReason()"
+                (add)="openAdjustment()"
+                (edit)="openAdjustment($event)"
+                (remove)="removeAdjustment($event)"
+              />
+            }
 
             @if (o.originCode === 'TELESALES' && mobileOrderChoices().length > 0) {
               <ui-card>
@@ -428,6 +513,8 @@ import { closedUntilText } from '../../shared/utils/order-intake-closure-text';
                               uiButton
                               variant="secondary"
                               size="sm"
+                              [disabled]="adjustLocked()"
+                              [title]="adjustLocked() ? ADJUSTED_LOCK : ''"
                               (click)="startEditingMobileChoice(c)"
                             >
                               {{ c.status === 'PENDING' ? 'Elegir premio' : 'Cambiar elección' }}
@@ -524,15 +611,24 @@ import { closedUntilText } from '../../shared/utils/order-intake-closure-text';
                 <span>Condición de pago</span
                 ><span>{{ paymentConditionName(o.paymentConditionId) }}</span>
               </div>
-              <div class="od-summary-row">
-                <span>Total</span><span>{{ formatSoles(o.totalAmount) }}</span>
-              </div>
-              <div class="od-summary-row">
-                <span>Descuento</span><span>{{ formatSoles(o.discountAmount) }}</span>
-              </div>
-              <div class="od-summary-row od-summary-strong">
-                <span>Neto a cobrar</span><span>{{ formatSoles(o.netAmount) }}</span>
-              </div>
+              @if (adjustedTotals(); as totals) {
+                <app-adjusted-totals class="od-adjusted-totals" [totals]="totals" />
+                @if (o.fullDeliveryOnly) {
+                  <ui-alert class="od-closed-sale" tone="warn" icon="lock" title="Venta cerrada">
+                    Solo entrega o rechazo total.
+                  </ui-alert>
+                }
+              } @else {
+                <div class="od-summary-row">
+                  <span>Total</span><span>{{ formatSoles(o.totalAmount) }}</span>
+                </div>
+                <div class="od-summary-row">
+                  <span>Descuento</span><span>{{ formatSoles(o.discountAmount) }}</span>
+                </div>
+                <div class="od-summary-row od-summary-strong">
+                  <span>Neto a cobrar</span><span>{{ formatSoles(o.netAmount) }}</span>
+                </div>
+              }
               @if (o.sentToBillingAt) {
                 <div class="od-summary-row">
                   <span>Enviado a facturación</span>
@@ -597,6 +693,8 @@ import { closedUntilText } from '../../shared/utils/order-intake-closure-text';
         display: flex;
         align-items: center;
         gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 6px;
       }
       .od-origin-tag {
         display: inline-block;
@@ -685,6 +783,15 @@ import { closedUntilText } from '../../shared/utils/order-intake-closure-text';
       .od-choice-label {
         font-size: 13px;
         font-weight: 600;
+      }
+      .od-adjusted-notice {
+        margin-top: var(--sp-4);
+      }
+      .od-adjusted-totals {
+        margin-top: var(--sp-3);
+      }
+      .od-closed-sale {
+        margin-bottom: var(--sp-3);
       }
       .od-grid {
         display: grid;
@@ -883,6 +990,29 @@ import { closedUntilText } from '../../shared/utils/order-intake-closure-text';
         padding: 8px 10px;
         font-size: 13px;
       }
+      /* Una columna: líneas, resumen, ajustes y después lo demás (md 109 §3.3). */
+      @container content (max-width: 1100px) {
+        .od-grid--adjusted {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .od-grid--adjusted .od-main,
+        .od-grid--adjusted .od-side {
+          display: contents;
+        }
+        .od-grid--adjusted .od-main > * {
+          order: 3;
+          min-width: 0;
+        }
+        .od-grid--adjusted .od-main > :first-child {
+          order: 0;
+        }
+        .od-grid--adjusted .od-side > * {
+          order: 1;
+        }
+        .od-grid--adjusted .od-main > .od-adjustments {
+          order: 2;
+        }
+      }
       @media (max-width: 900px) {
         .od-grid {
           grid-template-columns: 1fr;
@@ -932,11 +1062,13 @@ export class OrderDetailPage {
   private toast = inject(ToastService);
   private router = inject(Router);
   private intake = inject(IntakeStatusService);
+  private counterOrderSvc = inject(CounterOrderAdminService);
+  private counterSession = inject(CounterSessionStore);
+  private soldProductStore = inject(SoldProductStore);
 
   orderId = input<string>('');
 
   protected PERMISSIONS = PERMISSIONS;
-  protected intakeClosedUntilText = closedUntilText;
   /** doc 65, sección 2.7 — cierre en curso que bloquea a este usuario (null si no hay). */
   protected blocksMe = computed(() => {
     const s = this.intake.status();
@@ -972,6 +1104,71 @@ export class OrderDetailPage {
       ? this.applications()
       : this.applications().filter((a) => a.status !== 'REVERSED'),
   );
+
+  // — Ajustes de supervisión (md 109, sección 8) —
+  protected readonly ADJUSTED_LOCK = 'Pedido ajustado por supervisión';
+  protected readonly hasAdjustPermission = this.auth.has(PERMISSIONS.ORDER_ADJUST);
+  protected savingAdjustment = signal(false);
+  protected adjustBusy = computed(() => this.savingAdjustment() || this.recalculatingOrderPromos());
+  /** Ajustado y sin el permiso: no se edita, recalcula, anula ni se elige premio. */
+  protected adjustLocked = computed(() => !!this.order()?.adjusted && !this.hasAdjustPermission);
+  /** Por qué Editar, Ajustar y Anular están deshabilitados; vacío si se puede. */
+  protected editBlockedReason = computed(() => {
+    if (this.adjustLocked()) return this.ADJUSTED_LOCK;
+    const closure = this.blocksMe();
+    return closure ? `Toma de pedidos cerrada hasta ${closedUntilText(closure)}` : '';
+  });
+  /** Las mismas condiciones que Editar, más el permiso de ajustes. */
+  protected canAdjust = computed(() => {
+    const o = this.order();
+    return (
+      !!o &&
+      this.canEdit(o) &&
+      this.hasAdjustPermission &&
+      this.auth.hasAny('order.edit', 'order.manage')
+    );
+  });
+  /** Tipo de cliente del pedido: el detalle no lo trae y el modal lo menciona. */
+  private customerType = signal<{ id: number | null; name: string | null } | null>(null);
+  private soldProducts = computed<SoldProduct[]>(() => {
+    const info = this.soldProductStore.info();
+    return (this.order()?.items ?? [])
+      .filter((i) => !i.bonus)
+      .map((i) => ({
+        productId: i.productId,
+        name: i.productName,
+        code: info.get(i.productId)?.code ?? null,
+        brandId: info.get(i.productId)?.brandId ?? null,
+        brandName: info.get(i.productId)?.brandName ?? null,
+      }));
+  });
+  protected adjustedLines = computed(() => {
+    const o = this.order();
+    return o?.adjusted ? adjustedOrderLines(o, this.sortedItems(), this.soldProducts()) : [];
+  });
+  protected adjustedTotals = computed(() => {
+    const o = this.order();
+    return o?.adjusted ? adjustedOrderTotals(o) : null;
+  });
+  private adjustmentBaseline = computed<AdjustmentBaseline | null>(() => {
+    const o = this.order();
+    if (!o) return null;
+    const manual = new Map(
+      o.adjustment?.lines.map((l) => [l.productId, l.manualDiscountAmount]) ?? [],
+    );
+    return {
+      netAmount: o.netAmount,
+      lines: new Map(
+        o.items
+          .filter((i) => !i.bonus)
+          .map((i) => [
+            i.productId,
+            { unitPrice: i.unitPrice, manualDiscountAmount: manual.get(i.productId) ?? 0 },
+          ]),
+      ),
+    };
+  });
+
   protected delivering = signal(false);
   protected cancelling = signal(false);
   protected recalculating = signal(false);
@@ -1004,16 +1201,42 @@ export class OrderDetailPage {
     this.catalogSvc.paymentConditions().subscribe((list) => {
       this.paymentConditionNames.set(new Map(list.map((p) => [p.paymentConditionId, p.name])));
     });
+
+    // Lo que el modal de ajustes necesita y el detalle no trae: el tipo de
+    // cliente y la marca de cada producto (también nombra la regla que ganó).
+    if (this.hasAdjustPermission) this.counterSession.ensureLoaded();
+    effect(() => {
+      const warehouseId = this.counterSession.warehouseId();
+      const o = this.order();
+      if (!this.hasAdjustPermission || !o || warehouseId == null) return;
+      const productIds = o.items.filter((i) => !i.bonus).map((i) => i.productId);
+      untracked(() => this.soldProductStore.ensure(productIds, warehouseId));
+    });
+    toObservable(computed(() => (this.canAdjust() ? this.order()!.customerId : null)))
+      .pipe(
+        switchMap((customerId) =>
+          customerId == null
+            ? of(null)
+            : this.counterOrderSvc
+                .customerContext(customerId, true)
+                .pipe(catchError(() => of(null))),
+        ),
+        takeUntilDestroyed(),
+      )
+      .subscribe((c) =>
+        this.customerType.set(c && { id: c.customerTypeId, name: c.customerTypeName }),
+      );
   }
 
   protected paymentConditionName(id: number): string {
     return this.paymentConditionNames().get(id) ?? '—';
   }
 
-  load() {
+  /** `quiet`: vuelve a pedir el pedido sin quitar de la vista el que ya se muestra. */
+  load(quiet = false) {
     const id = Number(this.orderId());
     if (!id) return;
-    this.loading.set(true);
+    if (!quiet) this.loading.set(true);
     this.error.set(false);
     this.orderSvc.detail(id).subscribe({
       next: (detail) => {
@@ -1024,6 +1247,7 @@ export class OrderDetailPage {
         if (detail.originCode === 'TELESALES') this.loadMobileOrderChoices(id);
       },
       error: () => {
+        if (quiet) return; // queda lo que respondió el guardado
         this.loading.set(false);
         this.error.set(true);
       },
@@ -1287,6 +1511,100 @@ export class OrderDetailPage {
       });
   }
 
+  // ---- Ajustes de supervisión (md 109 §8.4) ----
+
+  protected adjustedTitle(o: OrderDetail): string {
+    return `Ajustado por ${o.adjustedByName ?? '—'} el ${dateTimeText(o.adjustedAt)}`;
+  }
+
+  /** Nuevo ajuste, o editar uno; el modal guarda el pedido antes de cerrarse. */
+  protected openAdjustment(editing?: AdjustmentRule) {
+    const o = this.order();
+    if (!o) return;
+    openAdjustmentEditor(this.dialog, {
+      context: 'detail',
+      customerName: o.customerName,
+      customerTypeId: this.customerType()?.id ?? null,
+      customerTypeName: this.customerType()?.name ?? null,
+      order: {
+        customerId: o.customerId,
+        paymentConditionId: o.paymentConditionId,
+        salesChannelId: o.salesChannelId ?? 0,
+        salespersonId: o.salespersonId,
+        lines: o.items
+          .filter((i) => !i.bonus)
+          .map((i) => ({ productId: i.productId, quantity: i.quantity })),
+      },
+      products: this.soldProducts,
+      rules: o.adjustment?.rules ?? [],
+      editing,
+      baseline: this.adjustmentBaseline,
+      save: (rules) => this.saveAdjustments(o, rules),
+      reload: () => this.load(),
+    }).subscribe((rules) => {
+      if (rules) this.toast.success(editing ? 'Ajuste actualizado.' : 'Ajuste agregado.');
+    });
+  }
+
+  protected removeAdjustment(rule: AdjustmentRule) {
+    const o = this.order();
+    if (!o) return;
+    const remaining = (o.adjustment?.rules ?? []).filter((r) => ruleSlot(r) !== ruleSlot(rule));
+    const isLast = remaining.length === 0;
+    this.dialog
+      .confirm({
+        title: isLast ? '¿Quitar el último ajuste?' : '¿Quitar este ajuste?',
+        message: isLast
+          ? 'El pedido se vuelve a calcular y deja de ser venta cerrada. Seguirá marcado como ajustado por supervisión.'
+          : `${effectText(rule)} · ${scopeText(rule)}. El pedido se vuelve a calcular.`,
+        confirmLabel: 'Quitar',
+        destructive: true,
+      })
+      .subscribe((confirmed) => {
+        if (!confirmed) return;
+        this.savingAdjustment.set(true);
+        this.saveAdjustments(o, remaining).subscribe({
+          next: () => {
+            this.savingAdjustment.set(false);
+            this.toast.success('Ajuste quitado.');
+          },
+          error: (err) => {
+            this.savingAdjustment.set(false);
+            this.toast.error(
+              err?.error?.detail || 'No pudimos quitar el ajuste.',
+              this.reloadAction(err),
+            );
+          },
+        });
+      });
+  }
+
+  /** Reemplaza todos los ajustes del pedido y vuelve a pedir el detalle. */
+  private saveAdjustments(
+    o: OrderDetail,
+    rules: readonly AdjustmentCommand[],
+  ): Observable<OrderDetail> {
+    return this.orderSvc
+      .updateItems(
+        o.orderId,
+        { adjustments: rules.map(toCommand), expectedUpdatedAt: o.updatedAt },
+        true,
+      )
+      .pipe(
+        tap((updated) => {
+          this.order.set(updated);
+          this.load(true);
+        }),
+      );
+  }
+
+  /** "Volver a cargar" en el aviso, si el pedido cambió mientras se editaba. */
+  private reloadAction(err: HttpErrorResponse): ToastAction | undefined {
+    return isOrderChangedError(err)
+      ? { label: 'Volver a cargar', onClick: () => this.load() }
+      : undefined;
+  }
+
   protected recalculateAndRevalidate(o: OrderDetail) {
     this.dialog
       .confirm({
@@ -1300,18 +1618,27 @@ export class OrderDetailPage {
         const catalogItems = o.items
           .filter((i) => !i.bonus)
           .map((i) => ({ productId: i.productId, newQuantity: i.quantity }));
-        this.orderSvc.updateItems(o.orderId, { catalogItems, predictedItems: [] }).subscribe({
-          next: () => {
-            this.recalculating.set(false);
-            this.toast.success('Pedido recalculado.');
-            this.load();
-          },
-          error: (err) => {
-            this.recalculating.set(false);
-            const detalle = err?.error?.detail ?? err?.error?.message;
-            this.toast.error(detalle || 'No pudimos recalcular el pedido.');
-          },
-        });
+        this.orderSvc
+          .updateItems(o.orderId, {
+            catalogItems,
+            predictedItems: [],
+            expectedUpdatedAt: o.updatedAt,
+          })
+          .subscribe({
+            next: () => {
+              this.recalculating.set(false);
+              this.toast.success('Pedido recalculado.');
+              this.load();
+            },
+            error: (err) => {
+              this.recalculating.set(false);
+              const detalle = err?.error?.detail ?? err?.error?.message;
+              this.toast.error(
+                detalle || 'No pudimos recalcular el pedido.',
+                this.reloadAction(err),
+              );
+            },
+          });
       });
   }
 

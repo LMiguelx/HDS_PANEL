@@ -14,8 +14,8 @@ export class ToastService {
   success(msg: string, action?: ToastAction) {
     this.open(msg, 'toast-success', action);
   }
-  error(msg: string) {
-    this.open(msg, 'toast-error');
+  error(msg: string, action?: ToastAction) {
+    this.open(msg, 'toast-error', action);
   }
   info(msg: string) {
     this.open(msg, 'toast-info');

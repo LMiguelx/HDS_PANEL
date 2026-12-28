@@ -103,3 +103,14 @@ export const ORDER_LINE_TYPE_COLOR_VAR: Record<OrderLineType, string | null> = {
   PROMO: '--st-open',
   ALLOCATION: '--st-counter-delivered',
 };
+
+/**
+ * 409 de `expectedUpdatedAt`: otra persona cambió el pedido (md 109 §4.3). El
+ * backend no manda un código propio, solo su `detail`.
+ */
+export function isOrderChangedError(err: {
+  status?: number;
+  error?: { detail?: string } | null;
+}): boolean {
+  return err.status === 409 && /cambió mientras/i.test(err.error?.detail ?? '');
+}

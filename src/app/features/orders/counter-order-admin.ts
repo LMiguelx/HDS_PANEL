@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http';
+import { SKIP_ERROR_TOAST } from '../../core/http/error-interceptor';
 import { environment } from '../../../environments/environment';
 import {
   CounterCustomerContext,
@@ -37,9 +38,11 @@ export class CounterOrderAdminService {
   private ordersBase = `${environment.apiUrl}/orders`;
   private predictionBase = `${environment.apiUrl}/prediction/customers`;
 
-  customerContext(customerId: number) {
+  /** `quiet`: dato secundario, su fallo no muestra el toast genérico. */
+  customerContext(customerId: number, quiet = false) {
     return this.http.get<CounterCustomerContext>(
       `${this.ordersBase}/counter/customers/${customerId}`,
+      { context: new HttpContext().set(SKIP_ERROR_TOAST, quiet) },
     );
   }
 

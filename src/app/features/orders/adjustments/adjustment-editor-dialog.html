@@ -238,6 +238,16 @@
         el precio de lista del día del ajuste.
       </span>
     }
+    @if (saveError(); as error) {
+      <ui-alert #saveAlert tone="danger">
+        {{ error.message }}
+        @if (error.stale) {
+          <button alertAction uiButton variant="secondary" size="sm" (click)="reload()">
+            Volver a cargar
+          </button>
+        }
+      </ui-alert>
+    }
   </div>
 
   <ng-container modalFooter>
@@ -245,9 +255,17 @@
       <span class="material-icons" aria-hidden="true">person</span>
       Quedará como ajustado por ti
     </span>
-    <button uiButton variant="secondary" (click)="ref.requestClose()">Cancelar</button>
-    <button uiButton variant="primary" [disabled]="!!problem()" (click)="save()">
-      {{ isEditing ? 'Guardar cambios' : 'Agregar ajuste' }}
+    <button uiButton variant="secondary" [disabled]="saving()" (click)="ref.requestClose()">
+      Cancelar
+    </button>
+    <button
+      uiButton
+      variant="primary"
+      [disabled]="!!problem()"
+      [loading]="saving()"
+      (click)="save()"
+    >
+      {{ saving() ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Agregar ajuste' }}
     </button>
   </ng-container>
 </ui-modal>

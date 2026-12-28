@@ -68,9 +68,12 @@ export class OrderAdminService {
   /**
    * Solo pedidos OPEN. Se envían solo los productos que cambian y, si aplica,
    * `adjustments` (puede ir solo) y `expectedUpdatedAt` — md 109, sección 4.1.
+   * `quiet`: quien llama muestra el error en su zona, sin el toast genérico.
    */
-  updateItems(orderId: number, cmd: UpdateOrderCommand) {
-    return this.http.patch<OrderDetail>(`${this.base}/${orderId}/items`, cmd);
+  updateItems(orderId: number, cmd: UpdateOrderCommand, quiet = false) {
+    return this.http.patch<OrderDetail>(`${this.base}/${orderId}/items`, cmd, {
+      context: new HttpContext().set(SKIP_ERROR_TOAST, quiet),
+    });
   }
 
   /** Pasa un pedido de mostrador de OPEN a COUNTER_DELIVERED. No se puede deshacer. */

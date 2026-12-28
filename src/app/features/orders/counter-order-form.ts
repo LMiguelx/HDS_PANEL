@@ -56,7 +56,7 @@ import { AllocationView } from '../../shared/models/allocation.models';
 import { formatSoles } from '../../shared/pipes/money';
 import { quantityText } from '../sales-reports/sales-report-format';
 import { dateText, dateTimeText, timeText } from '../assignments/assignment-format';
-import { originName } from './order-format';
+import { isOrderChangedError, originName } from './order-format';
 import { isWholeQuantity, toWholeQuantity } from '../../shared/utils/quantity';
 import { UiAlert } from '../../shared/ui/alert/alert';
 import { PERMISSIONS } from '../../core/auth/permissions';
@@ -2135,6 +2135,7 @@ export class CounterOrderFormPage implements OnInit {
       catalogItems,
       predictedItems: [],
       allocationItems: allocationItems.length > 0 ? allocationItems : undefined,
+      expectedUpdatedAt: order.updatedAt, // sin `adjustments`: se conservan (md 109 §8.4)
     };
     const editedAllocationIds = new Set(allocationItems.map((a) => a.allocationId));
     this.submitting.set(true);
@@ -2157,7 +2158,12 @@ export class CounterOrderFormPage implements OnInit {
       error: (err) => {
         this.submitting.set(false);
         const detalle = err?.error?.detail ?? err?.error?.message;
-        this.toast.error(detalle || 'No pudimos actualizar el pedido.');
+        this.toast.error(
+          detalle || 'No pudimos actualizar el pedido.',
+          isOrderChangedError(err)
+            ? { label: 'Volver a cargar', onClick: () => this.retryLoadOrder() }
+            : undefined,
+        );
       },
     });
   }

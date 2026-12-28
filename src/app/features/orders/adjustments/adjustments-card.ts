@@ -3,6 +3,7 @@ import { UiAlert } from '../../../shared/ui/alert/alert';
 import { UiButton } from '../../../shared/ui/button/button';
 import { UiCard } from '../../../shared/ui/card/card';
 import { UiTag } from '../../../shared/ui/tag/tag';
+import { dateTimeText } from '../../assignments/assignment-format';
 import {
   AdjustmentRule,
   RULE_ICON,
@@ -13,7 +14,7 @@ import {
   scopeWithReason,
 } from './adjustment-rules';
 
-/** Tarjeta "Ajustes de supervisión" con la lista de reglas — md 109, sección 7.1. */
+/** Tarjeta "Ajustes de supervisión" con la lista de reglas — md 109, secciones 7.1 y 8.4. */
 @Component({
   selector: 'app-adjustments-card',
   imports: [UiAlert, UiButton, UiCard, UiTag],
@@ -30,7 +31,7 @@ import {
           cardActions
           variant="secondary"
           size="sm"
-          [disabled]="!!blockedReason()"
+          [disabled]="busy() || !!blockedReason()"
           [title]="blockedReason()"
           (click)="add.emit()"
         >
@@ -50,6 +51,9 @@ import {
               <span class="adj-card__text">
                 <b>{{ effectText(rule) }}</b>
                 <span class="adj-card__meta">{{ scopeWithReason(rule) }}</span>
+                @if (authorText(rule); as author) {
+                  <span class="adj-card__meta">{{ author }}</span>
+                }
               </span>
               <ui-tag>
                 {{ rule.scope ? 'Alcance: ' + SCOPE_SHORT[rule.scope] : 'Sin promoción' }}
@@ -62,7 +66,7 @@ import {
                     size="sm"
                     title="Editar"
                     [attr.aria-label]="'Editar: ' + effectText(rule)"
-                    [disabled]="!!blockedReason()"
+                    [disabled]="busy() || !!blockedReason()"
                     (click)="edit.emit(rule)"
                   >
                     <span class="material-icons" aria-hidden="true">edit</span>
@@ -73,6 +77,7 @@ import {
                     size="sm"
                     title="Quitar"
                     [attr.aria-label]="'Quitar: ' + effectText(rule)"
+                    [disabled]="busy()"
                     (click)="remove.emit(rule)"
                   >
                     <span class="material-icons" aria-hidden="true">delete</span>
@@ -83,11 +88,24 @@ import {
           }
         } @empty {
           <p class="adj-card__empty">
-            Sin ajustes. El pedido se calcula con la lista de precios del cliente y sus promociones.
+            @if (context() === 'detail') {
+              Sin ajustes vigentes. El pedido sigue marcado como ajustado por supervisión, pero ya
+              no es venta cerrada.
+            } @else {
+              Sin ajustes. El pedido se calcula con la lista de precios del cliente y sus
+              promociones.
+            }
           </p>
         }
 
-        @if (rules().length > 0) {
+        @if (context() === 'detail') {
+          @if (fullDeliveryOnly()) {
+            <ui-alert tone="warn" icon="lock" title="Venta cerrada de supervisión">
+              En reparto solo se puede entregar o rechazar completa. El vendedor ya no puede
+              editarlo ni anularlo desde la app.
+            </ui-alert>
+          }
+        } @else if (rules().length > 0) {
           @if (deliverNow()) {
             <ui-alert tone="info">
               Se entrega en el momento: no pasa a reparto, así que no aplica la venta cerrada.
@@ -182,6 +200,12 @@ import {
 export class AdjustmentsCard {
   readonly rules = input.required<readonly AdjustmentRule[]>();
   readonly editable = input(false);
+  /** `detail`: pedido ya registrado; muestra quién puso cada ajuste. */
+  readonly context = input<'new' | 'detail'>('new');
+  /** Solo en el detalle: el backend dice si es venta cerrada. */
+  readonly fullDeliveryOnly = input(false);
+  /** Hay un cambio guardándose: los botones esperan. */
+  readonly busy = input(false);
   /** "El cliente se lo lleva ahora": no hay reparto ni venta cerrada. */
   readonly deliverNow = input(false);
   /** Qué falta para poder abrir el modal; vacío si se puede. */
@@ -197,4 +221,11 @@ export class AdjustmentsCard {
   protected readonly effectText = effectText;
   protected readonly scopeWithReason = scopeWithReason;
   protected readonly ruleSlot = ruleSlot;
+
+  /** "por {nombre} · dd/MM/yyyy HH:mm"; vacío en una regla sin guardar. */
+  protected authorText(rule: AdjustmentRule): string {
+    if (!rule.createdAt) return '';
+    const date = dateTimeText(rule.createdAt);
+    return rule.createdByName ? `por ${rule.createdByName} · ${date}` : date;
+  }
 }

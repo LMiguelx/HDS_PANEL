@@ -1,4 +1,13 @@
-import { Component, Signal, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Signal,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, catchError, map, of, switchMap, timer } from 'rxjs';
@@ -13,6 +22,7 @@ import {
   OrderSimulationView,
   SimulateOrderCommand,
 } from '../../../shared/models/promo-simulation.models';
+import { UiAlert } from '../../../shared/ui/alert/alert';
 import { UiButton } from '../../../shared/ui/button/button';
 import { UI_DIALOG_DATA, UiDialogRef, UiDialogService } from '../../../shared/ui/dialog/dialog';
 import { UiField, UiFieldOption } from '../../../shared/ui/field/field';
@@ -22,6 +32,7 @@ import { UiSegmented, UiSegmentedOption } from '../../../shared/ui/segmented/seg
 import { CatalogLookupService } from '../../catalog/catalog-lookup';
 import { OrderSimulationService } from '../../promos/order-simulation';
 import { OrderAdminService } from '../order-admin';
+import { isOrderChangedError } from '../order-format';
 import { AdjustmentPreview, AdjustmentPreviewState } from './adjustment-preview';
 import { AdjustmentBaseline, previewRows } from './adjustment-preview-rows';
 import {
@@ -58,6 +69,10 @@ export interface AdjustmentEditorData {
   preset?: Partial<AdjustmentDraft>;
   /** Lo que la pantalla ya muestra; `null` mientras no haya cálculo. */
   baseline: Signal<AdjustmentBaseline | null>;
+  /** Detalle: guarda la lista antes de cerrar; si falla, el modal sigue abierto (md 109 §8.4). */
+  save?: (rules: AdjustmentRule[]) => Observable<unknown>;
+  /** Detalle: vuelve a pedir el pedido cuando otra persona lo cambió. */
+  reload?: () => void;
 }
 
 interface PreviewResult {
@@ -78,6 +93,7 @@ const PREVIEW_DEBOUNCE_MS = 400;
   imports: [
     AdjustmentPreview,
     BonusProductSearch,
+    UiAlert,
     UiButton,
     UiField,
     UiModal,
@@ -236,8 +252,14 @@ export class AdjustmentEditorDialog {
     () => this.draft().type !== 'BONUS' && this.draft().scope === 'BRAND',
   );
 
+  // — Guardado en el detalle (md 109 §8.4) —
+  protected readonly saving = signal(false);
+  protected readonly saveError = signal<{ message: string; stale: boolean } | null>(null);
+  private readonly saveAlert = viewChild('saveAlert', { read: ElementRef<HTMLElement> });
+
   constructor() {
     this.ref.setCloseGuard(() => this.confirmClose());
+    effect(() => this.saveAlert()?.nativeElement.scrollIntoView({ block: 'nearest' }));
 
     this.catalogSvc.customerTypes().subscribe({
       next: (list) => this.customerTypes.set(list),
@@ -303,6 +325,7 @@ export class AdjustmentEditorDialog {
 
   protected patch(change: Partial<AdjustmentDraft>): void {
     this.draftSig.update((d) => ({ ...d, ...change }));
+    this.saveError.set(null);
   }
 
   protected setType(type: AdjustmentRuleType): void {
@@ -319,12 +342,38 @@ export class AdjustmentEditorDialog {
   // ---- Guardar y cerrar ----
 
   protected save(): void {
-    if (this.problem()) return;
+    if (this.problem() || this.saving()) return;
+    const rules = this.nextRules();
+    if (!this.data.save) {
+      this.finish(rules);
+      return;
+    }
+    this.saving.set(true);
+    this.saveError.set(null);
+    this.data.save(rules).subscribe({
+      next: () => this.finish(rules),
+      error: (err: HttpErrorResponse) => {
+        this.saving.set(false);
+        this.saveError.set({
+          message: err.error?.detail || 'No pudimos guardar el ajuste.',
+          stale: isOrderChangedError(err),
+        });
+      },
+    });
+  }
+
+  protected reload(): void {
+    this.finish();
+    this.data.reload?.();
+  }
+
+  private finish(rules?: AdjustmentRule[]): void {
     this.ref.setCloseGuard(null);
-    this.ref.close(this.nextRules());
+    this.ref.close(rules);
   }
 
   private confirmClose(): Observable<boolean> | boolean {
+    if (this.saving()) return false;
     if (!this.dirty()) return true;
     return this.dialog.confirm({
       title: '¿Cerrar sin guardar?',
