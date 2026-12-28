@@ -491,7 +491,7 @@ function inputNumber(input: HTMLInputElement): number {
                                     [disabled]="hasLine(item.productId)"
                                     (click)="addSuggested(item)"
                                   >
-                                    {{ hasLine(item.productId) ? 'Agregado' : 'Agregar' }}
+                                    {{ hasLine(item.productId) ? 'Ya en el carrito' : 'Agregar' }}
                                   </button>
                                 </div>
                               }
