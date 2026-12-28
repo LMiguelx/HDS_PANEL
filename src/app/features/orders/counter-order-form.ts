@@ -1,5 +1,6 @@
 import {
   Component,
+  ElementRef,
   OnInit,
   computed,
   effect,
@@ -57,15 +58,18 @@ import { quantityText } from '../sales-reports/sales-report-format';
 import { dateText, dateTimeText, timeText } from '../assignments/assignment-format';
 import { originName } from './order-format';
 import { isWholeQuantity, toWholeQuantity } from '../../shared/utils/quantity';
+import { UiAlert } from '../../shared/ui/alert/alert';
 import { PERMISSIONS } from '../../core/auth/permissions';
+import { AdjustedCart } from './adjustments/adjusted-cart';
+import { cartBonusRows, cartRows } from './adjustments/adjusted-cart-rows';
+import { AdjustedTotals, AdjustedTotalsView } from './adjustments/adjusted-totals';
+import { AdjustmentsCard } from './adjustments/adjustments-card';
 import { openAdjustmentEditor } from './adjustments/adjustment-editor-dialog';
 import { baselineFromSimulation } from './adjustments/adjustment-preview-rows';
 import {
+  AdjustmentDraft,
   AdjustmentRule,
   SoldProduct,
-  effectText,
-  ruleSlot,
-  scopeWithReason,
   toCommand,
   withoutLineRules,
 } from './adjustments/adjustment-rules';
@@ -145,6 +149,10 @@ function inputNumber(input: HTMLInputElement): number {
     UiOptionCard,
     UiBadge,
     UiTabs,
+    UiAlert,
+    AdjustedCart,
+    AdjustedTotals,
+    AdjustmentsCard,
   ],
   template: `
     <section class="cof-page">
@@ -191,450 +199,453 @@ function inputNumber(input: HTMLInputElement): number {
           body="Solo los pedidos abiertos admiten cambios."
         />
       } @else {
-        <div class="cof-grid">
+        <div class="cof-grid" [class.cof-grid-adjust]="canAdjust()">
           <div class="cof-left">
-            <ui-card
-              title="{{ editMode() ? 'Pedido' : 'Cliente' }}"
-              subtitle="{{
-                editMode()
-                  ? 'Cliente, vendedor y canal no se cambian al editar.'
-                  : 'Busca y selecciona a quién se le registra el pedido.'
-              }}"
-            >
-              <div class="cof-stack">
-                @if (editMode()) {
-                  @if (originalOrder(); as o) {
-                    <div class="cof-order-meta">
-                      <div class="cof-field-readonly">
-                        <span class="cof-label">Cliente</span>
-                        <span class="cof-value">{{ o.customerName }}</span>
+            @if (reviewing()) {
+              <ui-card title="Revisa antes de registrar" [subtitle]="reviewSubtitle()">
+                <button
+                  uiButton
+                  cardActions
+                  variant="ghost"
+                  size="sm"
+                  [disabled]="submitting()"
+                  (click)="setReviewing(false)"
+                >
+                  <span class="material-icons cof-back-icon" aria-hidden="true">edit</span>
+                  Volver a productos
+                </button>
+                <app-adjusted-cart [rows]="cartRows()" [bonuses]="cartBonuses()" />
+              </ui-card>
+              @if (adjustmentRules().length > 0) {
+                <app-adjustments-card [rules]="adjustmentRules()" [deliverNow]="deliverNow()" />
+              } @else {
+                <ui-alert tone="info">
+                  Sin ajustes de supervisión: es un pedido de mostrador normal.
+                </ui-alert>
+              }
+            } @else {
+              <ui-card
+                title="{{ editMode() ? 'Pedido' : 'Cliente' }}"
+                subtitle="{{
+                  editMode()
+                    ? 'Cliente, vendedor y canal no se cambian al editar.'
+                    : 'Busca y selecciona a quién se le registra el pedido.'
+                }}"
+              >
+                <div class="cof-stack">
+                  @if (editMode()) {
+                    @if (originalOrder(); as o) {
+                      <div class="cof-order-meta">
+                        <div class="cof-field-readonly">
+                          <span class="cof-label">Cliente</span>
+                          <span class="cof-value">{{ o.customerName }}</span>
+                        </div>
+                        <div class="cof-field-readonly">
+                          <span class="cof-label">Vendedor</span>
+                          <span>{{ o.salespersonName }}</span>
+                        </div>
+                        <div class="cof-field-readonly">
+                          <span class="cof-label">Fecha del pedido</span>
+                          <span>{{ dateTimeText(o.orderDate) }}</span>
+                        </div>
+                        <div class="cof-field-readonly">
+                          <span class="cof-label">Canal</span>
+                          <span>{{ o.salesChannelName || '—' }}</span>
+                        </div>
+                        <div class="cof-field-readonly">
+                          <span class="cof-label">Origen</span>
+                          <span>{{ originName(o.originCode) }}</span>
+                        </div>
                       </div>
-                      <div class="cof-field-readonly">
-                        <span class="cof-label">Vendedor</span>
-                        <span>{{ o.salespersonName }}</span>
+                    }
+                  } @else if (!customer()) {
+                    <ui-typeahead
+                      label="Razón social o código"
+                      icon="search"
+                      placeholder="Busca por razón social o código"
+                      [clearOnPick]="false"
+                      [search]="searchCustomers"
+                      [(selected)]="customer"
+                      (picked)="onCustomerPicked($event)"
+                    />
+                  } @else {
+                    <div class="cof-customer-card">
+                      <span class="cof-customer-avatar">{{ initials(customer()!.name) }}</span>
+                      <div class="cof-customer-info">
+                        <span class="cof-customer-name">{{ customer()!.name }}</span>
+                        <span class="cof-customer-code"
+                          >Código {{ customer()!.code || customer()!.id }}</span
+                        >
                       </div>
-                      <div class="cof-field-readonly">
-                        <span class="cof-label">Fecha del pedido</span>
-                        <span>{{ dateTimeText(o.orderDate) }}</span>
-                      </div>
-                      <div class="cof-field-readonly">
-                        <span class="cof-label">Canal</span>
-                        <span>{{ o.salesChannelName || '—' }}</span>
-                      </div>
-                      <div class="cof-field-readonly">
-                        <span class="cof-label">Origen</span>
-                        <span>{{ originName(o.originCode) }}</span>
-                      </div>
+                      <button uiButton variant="ghost" size="sm" (click)="changeCustomer()">
+                        Cambiar
+                      </button>
                     </div>
                   }
-                } @else if (!customer()) {
-                  <ui-typeahead
-                    label="Razón social o código"
-                    icon="search"
-                    placeholder="Busca por razón social o código"
-                    [clearOnPick]="false"
-                    [search]="searchCustomers"
-                    [(selected)]="customer"
-                    (picked)="onCustomerPicked($event)"
-                  />
-                } @else {
-                  <div class="cof-customer-card">
-                    <span class="cof-customer-avatar">{{ initials(customer()!.name) }}</span>
-                    <div class="cof-customer-info">
-                      <span class="cof-customer-name">{{ customer()!.name }}</span>
-                      <span class="cof-customer-code"
-                        >Código {{ customer()!.code || customer()!.id }}</span
-                      >
-                    </div>
-                    <button uiButton variant="ghost" size="sm" (click)="changeCustomer()">
-                      Cambiar
-                    </button>
-                  </div>
-                }
 
-                @if (contextLoading()) {
-                  <span class="cof-muted">Cargando datos del cliente…</span>
-                }
-
-                @if (context(); as ctx) {
-                  @if (!ctx.active) {
-                    <div class="cof-alert">Este cliente está inactivo.</div>
-                  }
-                  @if (ctx.blockReason) {
-                    <div class="cof-alert">{{ ctx.blockReason }}</div>
-                  }
-                  @if (ctx.todayOrder && !editMode()) {
-                    <div class="cof-alert">
-                      Ya tiene un pedido registrado hoy (#{{ ctx.todayOrder.orderId }}).
-                    </div>
+                  @if (contextLoading()) {
+                    <span class="cof-muted">Cargando datos del cliente…</span>
                   }
 
-                  @if (!editMode()) {
-                    <div class="cof-attribution">
-                      <span class="cof-label">Venta para</span>
-                      <div class="cof-attribution-options">
-                        @if (ctx.salesAssignment; as a) {
-                          <ui-option-card
-                            [selected]="attributeTo() === 'salesperson'"
-                            [disabled]="!a.salespersonActive"
-                            (pick)="attributeTo.set('salesperson')"
-                          >
-                            <div class="cof-attr-name">
-                              {{ a.salespersonName }}
-                              <span class="cof-attr-code">{{ a.salespersonCode }}</span>
-                            </div>
-                            @if (!a.salespersonActive) {
-                              <div class="cof-attr-sub cof-attr-warn">
-                                Inactivo: no se le puede atribuir la venta
+                  @if (context(); as ctx) {
+                    @if (!ctx.active) {
+                      <div class="cof-alert">Este cliente está inactivo.</div>
+                    }
+                    @if (ctx.blockReason) {
+                      <div class="cof-alert">{{ ctx.blockReason }}</div>
+                    }
+                    @if (ctx.todayOrder && !editMode()) {
+                      <div class="cof-alert">
+                        Ya tiene un pedido registrado hoy (#{{ ctx.todayOrder.orderId }}).
+                      </div>
+                    }
+
+                    @if (!editMode()) {
+                      <div class="cof-attribution">
+                        <span class="cof-label">Venta para</span>
+                        <div class="cof-attribution-options">
+                          @if (ctx.salesAssignment; as a) {
+                            <ui-option-card
+                              [selected]="attributeTo() === 'salesperson'"
+                              [disabled]="!a.salespersonActive"
+                              (pick)="attributeTo.set('salesperson')"
+                            >
+                              <div class="cof-attr-name">
+                                {{ a.salespersonName }}
+                                <span class="cof-attr-code">{{ a.salespersonCode }}</span>
                               </div>
-                            } @else {
+                              @if (!a.salespersonActive) {
+                                <div class="cof-attr-sub cof-attr-warn">
+                                  Inactivo: no se le puede atribuir la venta
+                                </div>
+                              } @else {
+                                <div class="cof-attr-sub">
+                                  {{ a.salesChannelName }}
+                                  <span class="cof-route" [class.cof-route-on]="a.onRoute">
+                                    ●
+                                    {{
+                                      a.onRoute
+                                        ? 'En ruta · ' + timeText(a.routeStartedAt)
+                                        : 'Sin jornada abierta'
+                                    }}
+                                  </span>
+                                </div>
+                              }
+                            </ui-option-card>
+                          }
+                          <ui-option-card
+                            [selected]="attributeTo() === 'counter'"
+                            (pick)="attributeTo.set('counter')"
+                          >
+                            Mostrador (yo)
+                          </ui-option-card>
+                          <ui-option-card
+                            [selected]="attributeTo() === 'other'"
+                            (pick)="selectOtherSalesperson()"
+                          >
+                            Otro vendedor
+                            @if (attributeTo() === 'other' && selectedOtherSalesperson(); as s) {
                               <div class="cof-attr-sub">
-                                {{ a.salesChannelName }}
-                                <span class="cof-route" [class.cof-route-on]="a.onRoute">
-                                  ●
-                                  {{
-                                    a.onRoute
-                                      ? 'En ruta · ' + timeText(a.routeStartedAt)
-                                      : 'Sin jornada abierta'
-                                  }}
-                                </span>
+                                {{ s.salespersonName }} · {{ s.salesChannelName }}
                               </div>
                             }
                           </ui-option-card>
-                        }
-                        <ui-option-card
-                          [selected]="attributeTo() === 'counter'"
-                          (pick)="attributeTo.set('counter')"
-                        >
-                          Mostrador (yo)
-                        </ui-option-card>
-                        <ui-option-card
-                          [selected]="attributeTo() === 'other'"
-                          (pick)="selectOtherSalesperson()"
-                        >
-                          Otro vendedor
-                          @if (attributeTo() === 'other' && selectedOtherSalesperson(); as s) {
-                            <div class="cof-attr-sub">
-                              {{ s.salespersonName }} · {{ s.salesChannelName }}
-                            </div>
-                          }
-                        </ui-option-card>
-                      </div>
+                        </div>
 
-                      @if (attributeTo() === 'other') {
-                        <div class="cof-other-picker">
-                          <ui-field
-                            label="Buscar vendedor"
-                            placeholder="Nombre o código"
-                            [(value)]="otherSalespersonQuery"
-                          />
-                          @if (otherSalespeopleLoading()) {
-                            <span class="cof-muted">Cargando vendedores…</span>
-                          } @else if (otherSalespeopleFiltered().length === 0) {
-                            <span class="cof-muted">No hay otros vendedores activos.</span>
-                          } @else {
-                            <div class="cof-other-list">
-                              @for (s of otherSalespeopleFiltered(); track s.salespersonId) {
-                                <button
-                                  type="button"
-                                  class="cof-other-row"
-                                  [class.selected]="
-                                    selectedOtherSalesperson()?.salespersonId === s.salespersonId
-                                  "
-                                  (click)="selectedOtherSalesperson.set(s)"
-                                >
-                                  <span class="cof-attr-name"
-                                    >{{ s.salespersonName }}
-                                    <span class="cof-attr-code">{{ s.salespersonCode }}</span></span
+                        @if (attributeTo() === 'other') {
+                          <div class="cof-other-picker">
+                            <ui-field
+                              label="Buscar vendedor"
+                              placeholder="Nombre o código"
+                              [(value)]="otherSalespersonQuery"
+                            />
+                            @if (otherSalespeopleLoading()) {
+                              <span class="cof-muted">Cargando vendedores…</span>
+                            } @else if (otherSalespeopleFiltered().length === 0) {
+                              <span class="cof-muted">No hay otros vendedores activos.</span>
+                            } @else {
+                              <div class="cof-other-list">
+                                @for (s of otherSalespeopleFiltered(); track s.salespersonId) {
+                                  <button
+                                    type="button"
+                                    class="cof-other-row"
+                                    [class.selected]="
+                                      selectedOtherSalesperson()?.salespersonId === s.salespersonId
+                                    "
+                                    (click)="selectedOtherSalesperson.set(s)"
                                   >
-                                  <span class="cof-attr-sub">
-                                    {{ s.salesChannelName }} ·
-                                    <span class="cof-route" [class.cof-route-on]="s.onRoute">
-                                      ●
-                                      {{
-                                        s.onRoute
-                                          ? 'En ruta · ' + timeText(s.routeStartedAt)
-                                          : 'Sin jornada abierta'
-                                      }}
+                                    <span class="cof-attr-name"
+                                      >{{ s.salespersonName }}
+                                      <span class="cof-attr-code">{{
+                                        s.salespersonCode
+                                      }}</span></span
+                                    >
+                                    <span class="cof-attr-sub">
+                                      {{ s.salesChannelName }} ·
+                                      <span class="cof-route" [class.cof-route-on]="s.onRoute">
+                                        ●
+                                        {{
+                                          s.onRoute
+                                            ? 'En ruta · ' + timeText(s.routeStartedAt)
+                                            : 'Sin jornada abierta'
+                                        }}
+                                      </span>
                                     </span>
-                                  </span>
-                                </button>
+                                  </button>
+                                }
+                              </div>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+
+                    @if (!editMode() && attributeTo() === 'counter') {
+                      <ui-field
+                        label="Canal de venta"
+                        type="select"
+                        [(value)]="salesChannelId"
+                        [options]="channelOptions()"
+                      />
+                    }
+                  }
+                </div>
+              </ui-card>
+
+              <ui-card
+                title="Condiciones de venta"
+                subtitle="{{
+                  editMode()
+                    ? 'Define cómo se paga el pedido.'
+                    : 'Define cómo se paga y si la entrega es inmediata.'
+                }}"
+              >
+                <div class="cof-stack">
+                  <ui-field
+                    label="Condición de pago"
+                    type="select"
+                    [(value)]="paymentConditionId"
+                    [options]="paymentConditionOptions()"
+                  />
+
+                  @if (!editMode()) {
+                    <div class="cof-mostrador-box" [class.cof-mostrador-on]="deliverNow()">
+                      <div class="cof-mostrador-text">
+                        <span class="cof-mostrador-title"
+                          >El cliente se lo lleva ahora (mostrador)</span
+                        >
+                        <span class="cof-muted"
+                          >Se registra como entregado en mostrador y no pasa a reparto.</span
+                        >
+                      </div>
+                      <ui-toggle [(checked)]="deliverNow" />
+                    </div>
+                    <ui-field label="Nota (opcional)" type="textarea" [(value)]="note" />
+                  }
+                </div>
+              </ui-card>
+
+              @if (canEditCart()) {
+                <ui-card
+                  title="Agregar productos"
+                  subtitle="Busca en el catálogo, revisa lo sugerido o aplica una promoción."
+                >
+                  <div class="cof-stack">
+                    <ui-tabs [items]="tabs" [(value)]="activeTab" />
+
+                    <div class="cof-tab-content">
+                      @switch (activeTab()) {
+                        @case ('catalogo') {
+                          <ui-typeahead
+                            label=""
+                            icon="search"
+                            placeholder="Busca por nombre o código"
+                            [clearOnPick]="true"
+                            [search]="searchProducts"
+                            (picked)="addProduct($event)"
+                          />
+                        }
+                        @case ('sugerido') {
+                          @if (suggestedLoading()) {
+                            <p class="cof-muted">Cargando sugeridos…</p>
+                          } @else if (suggested().length === 0) {
+                            <ui-empty
+                              title="Sin sugeridos"
+                              body="Este cliente todavía no tiene historial suficiente."
+                            />
+                          } @else {
+                            <div class="cof-suggested-list cof-scroll-list">
+                              @for (item of suggested(); track item.productId) {
+                                <div class="cof-suggested-row">
+                                  <div>
+                                    <div class="cof-suggested-name">{{ item.productName }}</div>
+                                    <div class="cof-muted">
+                                      Comprado {{ item.purchaseCount }}
+                                      {{ item.purchaseCount === 1 ? 'vez' : 'veces' }}
+                                    </div>
+                                  </div>
+                                  <button
+                                    uiButton
+                                    variant="secondary"
+                                    size="sm"
+                                    [disabled]="hasLine(item.productId)"
+                                    (click)="addSuggested(item)"
+                                  >
+                                    {{ hasLine(item.productId) ? 'Agregado' : 'Agregar' }}
+                                  </button>
+                                </div>
                               }
                             </div>
                           }
+                        }
+                        @case ('promociones') {
+                          <app-promo-catalog-panel
+                            [catalog]="availablePromos()"
+                            [loading]="availablePromosLoading()"
+                            [error]="availablePromosError()"
+                            (featuredOnlyChange)="onCatalogFeaturedOnlyChange($event)"
+                            (retry)="retryAvailablePromos()"
+                          />
+                        }
+                      }
+                    </div>
+                  </div>
+                </ui-card>
+
+                <ui-card>
+                  <h3 class="cof-cart-title">
+                    Carrito
+                    @if (lines().length > 0) {
+                      <ui-badge tone="accent">{{ lines().length }}</ui-badge>
+                    }
+                  </h3>
+                  @if (lines().length === 0) {
+                    <p class="cof-cart-empty cof-muted">Todavía no agregaste productos.</p>
+                  } @else if (canAdjust()) {
+                    <app-adjusted-cart
+                      [rows]="cartRows()"
+                      [bonuses]="cartBonuses()"
+                      [editable]="true"
+                      [canAdjust]="!!simulationOrder()"
+                      (quantityChange)="onCartQuantity($event.productId, $event.event)"
+                      (adjust)="adjustLine($event)"
+                      (remove)="removeProduct($event)"
+                    />
+                  } @else {
+                    <div class="cof-lines">
+                      @for (line of lines(); track line.productId) {
+                        <div class="cof-line-row">
+                          <span class="cof-line-name">{{ line.productName }}</span>
+                          <input
+                            class="cof-line-qty"
+                            type="number"
+                            min="1"
+                            step="1"
+                            [value]="line.quantity"
+                            (change)="updateQuantity(line, $event)"
+                          />
+                          <button uiButton variant="icon" title="Quitar" (click)="removeLine(line)">
+                            ✕
+                          </button>
                         </div>
                       }
                     </div>
                   }
 
-                  @if (!editMode() && attributeTo() === 'counter') {
-                    <ui-field
-                      label="Canal de venta"
-                      type="select"
-                      [(value)]="salesChannelId"
-                      [options]="channelOptions()"
-                    />
-                  }
-                }
-              </div>
-            </ui-card>
-
-            <ui-card
-              title="Condiciones de venta"
-              subtitle="{{
-                editMode()
-                  ? 'Define cómo se paga el pedido.'
-                  : 'Define cómo se paga y si la entrega es inmediata.'
-              }}"
-            >
-              <div class="cof-stack">
-                <ui-field
-                  label="Condición de pago"
-                  type="select"
-                  [(value)]="paymentConditionId"
-                  [options]="paymentConditionOptions()"
-                />
-
-                @if (!editMode()) {
-                  <div class="cof-mostrador-box" [class.cof-mostrador-on]="deliverNow()">
-                    <div class="cof-mostrador-text">
-                      <span class="cof-mostrador-title"
-                        >El cliente se lo lleva ahora (mostrador)</span
-                      >
-                      <span class="cof-muted"
-                        >Se registra como entregado en mostrador y no pasa a reparto.</span
-                      >
+                  @if (editMode() && promoLines().length > 0) {
+                    <div class="cof-promo-readonly">
+                      <span class="cof-label">Promociones de este pedido</span>
+                      @for (p of promoLines(); track p.lineNumber) {
+                        <div class="cof-promo-readonly-row">
+                          <span>{{ p.quantity }} × {{ p.productName }}</span>
+                          <span class="cof-muted">Se recalcula al guardar</span>
+                        </div>
+                      }
                     </div>
-                    <ui-toggle [(checked)]="deliverNow" />
-                  </div>
-                  <ui-field label="Nota (opcional)" type="textarea" [(value)]="note" />
-                }
-              </div>
-            </ui-card>
-
-            @if (canEditCart()) {
-              <ui-card
-                title="Agregar productos"
-                subtitle="Busca en el catálogo, revisa lo sugerido o aplica una promoción."
-              >
-                <div class="cof-stack">
-                  <ui-tabs [items]="tabs" [(value)]="activeTab" />
-
-                  <div class="cof-tab-content">
-                    @switch (activeTab()) {
-                      @case ('catalogo') {
-                        <ui-typeahead
-                          label=""
-                          icon="search"
-                          placeholder="Busca por nombre o código"
-                          [clearOnPick]="true"
-                          [search]="searchProducts"
-                          (picked)="addProduct($event)"
-                        />
-                      }
-                      @case ('sugerido') {
-                        @if (suggestedLoading()) {
-                          <p class="cof-muted">Cargando sugeridos…</p>
-                        } @else if (suggested().length === 0) {
-                          <ui-empty
-                            title="Sin sugeridos"
-                            body="Este cliente todavía no tiene historial suficiente."
-                          />
-                        } @else {
-                          <div class="cof-suggested-list cof-scroll-list">
-                            @for (item of suggested(); track item.productId) {
-                              <div class="cof-suggested-row">
-                                <div>
-                                  <div class="cof-suggested-name">{{ item.productName }}</div>
-                                  <div class="cof-muted">
-                                    Comprado {{ item.purchaseCount }}
-                                    {{ item.purchaseCount === 1 ? 'vez' : 'veces' }}
-                                  </div>
-                                </div>
-                                <button
-                                  uiButton
-                                  variant="secondary"
-                                  size="sm"
-                                  [disabled]="hasLine(item.productId)"
-                                  (click)="addSuggested(item)"
-                                >
-                                  {{ hasLine(item.productId) ? 'Agregado' : 'Agregar' }}
-                                </button>
-                              </div>
-                            }
-                          </div>
-                        }
-                      }
-                      @case ('promociones') {
-                        <app-promo-catalog-panel
-                          [catalog]="availablePromos()"
-                          [loading]="availablePromosLoading()"
-                          [error]="availablePromosError()"
-                          (featuredOnlyChange)="onCatalogFeaturedOnlyChange($event)"
-                          (retry)="retryAvailablePromos()"
-                        />
-                      }
-                    }
-                  </div>
-                </div>
-              </ui-card>
-
-              <ui-card>
-                <h3 class="cof-cart-title">
-                  Carrito
-                  @if (lines().length > 0) {
-                    <ui-badge tone="accent">{{ lines().length }}</ui-badge>
                   }
-                </h3>
-                @if (lines().length === 0) {
-                  <p class="cof-cart-empty cof-muted">Todavía no agregaste productos.</p>
-                } @else {
-                  <div class="cof-lines">
-                    @for (line of lines(); track line.productId) {
-                      <div class="cof-line-row">
-                        <span class="cof-line-name">{{ line.productName }}</span>
-                        <input
-                          class="cof-line-qty"
-                          type="number"
-                          min="1"
-                          step="1"
-                          [value]="line.quantity"
-                          (change)="updateQuantity(line, $event)"
-                        />
-                        <button uiButton variant="icon" title="Quitar" (click)="removeLine(line)">
-                          ✕
-                        </button>
-                      </div>
-                    }
-                  </div>
+                </ui-card>
+
+                @if (canAdjust()) {
+                  <app-adjustments-card
+                    [rules]="adjustmentRules()"
+                    [editable]="true"
+                    [deliverNow]="deliverNow()"
+                    [blockedReason]="simulationOrder() ? '' : summaryHelp()"
+                    (add)="openAdjustment()"
+                    (edit)="openAdjustment($event)"
+                    (remove)="removeAdjustment($event)"
+                  />
                 }
 
-                @if (editMode() && promoLines().length > 0) {
-                  <div class="cof-promo-readonly">
-                    <span class="cof-label">Promociones de este pedido</span>
-                    @for (p of promoLines(); track p.lineNumber) {
-                      <div class="cof-promo-readonly-row">
-                        <span>{{ p.quantity }} × {{ p.productName }}</span>
-                        <span class="cof-muted">Se recalcula al guardar</span>
-                      </div>
-                    }
-                  </div>
-                }
-              </ui-card>
-
-              @if (canAdjust()) {
-                <!-- Provisional (md 109, Fase 1): solo para probar el modal. La Fase 2
-                     pone aquí la tarjeta de §7.1 y el registro con ajustes. -->
-                <ui-card title="Ajustes de supervisión">
-                  <button
-                    uiButton
-                    cardActions
-                    variant="secondary"
-                    size="sm"
-                    [disabled]="!simulationOrder()"
-                    [title]="simulationOrder() ? '' : summaryHelp()"
-                    (click)="openAdjustment()"
+                @if (showAllocationBlock()) {
+                  <ui-card
+                    title="Dotación de {{ originalOrder()?.salespersonName }}"
+                    subtitle="Es el cupo del vendedor, aunque edite supervisión."
                   >
-                    Agregar ajuste
-                  </button>
-                  @for (rule of adjustmentRules(); track ruleSlot(rule)) {
-                    <div class="cof-line-row">
-                      <span class="cof-line-name">
-                        {{ effectText(rule) }}
-                        <span class="cof-muted">{{ scopeWithReason(rule) }}</span>
-                      </span>
-                      <button
-                        uiButton
-                        variant="ghost"
-                        size="sm"
-                        [disabled]="!simulationOrder()"
-                        (click)="openAdjustment(rule)"
-                      >
-                        Editar
-                      </button>
-                      <button
-                        uiButton
-                        variant="icon"
-                        title="Quitar"
-                        (click)="removeAdjustment(rule)"
-                      >
-                        ✕
-                      </button>
-                    </div>
-                  } @empty {
-                    <p class="cof-muted">
-                      Sin ajustes. El pedido se calcula con la lista de precios del cliente y sus
-                      promociones.
-                    </p>
-                  }
-                </ui-card>
-              }
-
-              @if (showAllocationBlock()) {
-                <ui-card
-                  title="Dotación de {{ originalOrder()?.salespersonName }}"
-                  subtitle="Es el cupo del vendedor, aunque edite supervisión."
-                >
-                  @if (allocationRows().length === 0) {
-                    <p class="cof-muted">
-                      Este vendedor no tiene dotaciones vigentes ni en este pedido.
-                    </p>
-                  } @else {
-                    <table class="ui-table-grid cof-allocation-table">
-                      <thead>
-                        <tr>
-                          <th>Producto</th>
-                          <th>Vigencia</th>
-                          <th>Disponible</th>
-                          <th>En el pedido</th>
-                          <th>Máx.</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        @for (row of allocationRows(); track row.allocationId) {
+                    @if (allocationRows().length === 0) {
+                      <p class="cof-muted">
+                        Este vendedor no tiene dotaciones vigentes ni en este pedido.
+                      </p>
+                    } @else {
+                      <table class="ui-table-grid cof-allocation-table">
+                        <thead>
                           <tr>
-                            <td>{{ row.productName }}</td>
-                            <td>
-                              @if (row.expired) {
-                                <span class="cof-expired-tag">Vencida</span>
-                              } @else if (row.periodEnd) {
-                                {{ 'hasta ' + dateText(row.periodEnd) }}
-                              } @else {
-                                Sin fecha de fin
-                              }
-                            </td>
-                            <td class="cof-muted">{{ row.available ?? '—' }}</td>
-                            <td>
-                              <input
-                                class="cof-line-qty"
-                                type="number"
-                                min="0"
-                                [max]="row.max"
-                                step="1"
-                                [value]="allocationQuantity(row)"
-                                (change)="setAllocationQuantity(row, $event)"
-                              />
-                            </td>
-                            <td class="cof-muted">{{ row.max }}</td>
+                            <th>Producto</th>
+                            <th>Vigencia</th>
+                            <th>Disponible</th>
+                            <th>En el pedido</th>
+                            <th>Máx.</th>
                           </tr>
-                          @if (row.expired) {
-                            <tr class="cof-allocation-note-row">
-                              <td colspan="5" class="cof-allocation-note">
-                                Solo se puede bajar o quitar
+                        </thead>
+                        <tbody>
+                          @for (row of allocationRows(); track row.allocationId) {
+                            <tr>
+                              <td>{{ row.productName }}</td>
+                              <td>
+                                @if (row.expired) {
+                                  <span class="cof-expired-tag">Vencida</span>
+                                } @else if (row.periodEnd) {
+                                  {{ 'hasta ' + dateText(row.periodEnd) }}
+                                } @else {
+                                  Sin fecha de fin
+                                }
                               </td>
-                            </tr>
-                          } @else if (row.stockPending) {
-                            <tr class="cof-allocation-note-row">
-                              <td colspan="5" class="cof-allocation-note cof-allocation-note-warn">
-                                ⚠ Pendiente de stock: se reintenta al guardar
+                              <td class="cof-muted">{{ row.available ?? '—' }}</td>
+                              <td>
+                                <input
+                                  class="cof-line-qty"
+                                  type="number"
+                                  min="0"
+                                  [max]="row.max"
+                                  step="1"
+                                  [value]="allocationQuantity(row)"
+                                  (change)="setAllocationQuantity(row, $event)"
+                                />
                               </td>
+                              <td class="cof-muted">{{ row.max }}</td>
                             </tr>
+                            @if (row.expired) {
+                              <tr class="cof-allocation-note-row">
+                                <td colspan="5" class="cof-allocation-note">
+                                  Solo se puede bajar o quitar
+                                </td>
+                              </tr>
+                            } @else if (row.stockPending) {
+                              <tr class="cof-allocation-note-row">
+                                <td
+                                  colspan="5"
+                                  class="cof-allocation-note cof-allocation-note-warn"
+                                >
+                                  ⚠ Pendiente de stock: se reintenta al guardar
+                                </td>
+                              </tr>
+                            }
                           }
-                        }
-                      </tbody>
-                    </table>
-                  }
-                </ui-card>
+                        </tbody>
+                      </table>
+                    }
+                  </ui-card>
+                }
               }
             }
           </div>
@@ -645,6 +656,9 @@ function inputNumber(input: HTMLInputElement): number {
                 @if (!editMode() && attributionSummaryText(); as attrText) {
                   <p class="cof-muted cof-attr-summary">
                     Venta para: <strong>{{ attrText }}</strong>
+                    @if (canAdjust() && context()?.customerTypeName) {
+                      · Lista del cliente: <strong>{{ context()?.customerTypeName }}</strong>
+                    }
                   </p>
                 }
                 @if (editMode()) {
@@ -724,17 +738,31 @@ function inputNumber(input: HTMLInputElement): number {
                     }
                   }
 
-                  <div class="cof-sim-totals">
-                    <div class="cof-sim-total-row">
-                      <span>Subtotal</span><span>{{ formatSoles(s.totalAmount) }}</span>
+                  @if (adjustedTotals(); as totals) {
+                    <app-adjusted-totals [totals]="totals" />
+                    @if (s.adjustment?.fullDeliveryOnly && !deliverNow()) {
+                      <ui-alert
+                        class="cof-closed-sale"
+                        tone="warn"
+                        icon="lock"
+                        title="Venta cerrada"
+                      >
+                        Solo entrega o rechazo total.
+                      </ui-alert>
+                    }
+                  } @else {
+                    <div class="cof-sim-totals">
+                      <div class="cof-sim-total-row">
+                        <span>Subtotal</span><span>{{ formatSoles(s.totalAmount) }}</span>
+                      </div>
+                      <div class="cof-sim-total-row">
+                        <span>Descuentos</span><span>{{ formatSoles(s.discountAmount) }}</span>
+                      </div>
+                      <div class="cof-sim-total-row cof-sim-total-strong">
+                        <span>Total</span><span>{{ formatSoles(s.netAmount) }}</span>
+                      </div>
                     </div>
-                    <div class="cof-sim-total-row">
-                      <span>Descuentos</span><span>{{ formatSoles(s.discountAmount) }}</span>
-                    </div>
-                    <div class="cof-sim-total-row cof-sim-total-strong">
-                      <span>Total</span><span>{{ formatSoles(s.netAmount) }}</span>
-                    </div>
-                  </div>
+                  }
                 } @else {
                   <p class="cof-muted">{{ summaryHelp() }}</p>
                   <div class="cof-sim-totals">
@@ -757,9 +785,9 @@ function inputNumber(input: HTMLInputElement): number {
                     class="ui-btn-block"
                     [disabled]="!canSubmit()"
                     [loading]="submitting()"
-                    (click)="submit()"
+                    (click)="needsReview() ? setReviewing(true) : submit()"
                   >
-                    Registrar pedido
+                    {{ needsReview() ? 'Revisar pedido' : 'Registrar pedido' }}
                   </button>
                   @if (!canSubmit() && submitDisabledReason()) {
                     <p class="cof-submit-hint">{{ submitDisabledReason() }}</p>
@@ -1215,6 +1243,25 @@ function inputNumber(input: HTMLInputElement): number {
         text-align: center;
       }
 
+      .cof-grid-adjust .cof-left {
+        max-width: none;
+      }
+      .cof-closed-sale {
+        margin: var(--sp-2) 0 var(--sp-3);
+      }
+      .cof-back-icon {
+        font-size: var(--fs-icon-sm);
+      }
+      /* Con ajustes el carrito lleva más columnas: el resumen baja antes (md 109). */
+      @container content (max-width: 1100px) {
+        .cof-grid-adjust {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .cof-grid-adjust .cof-right {
+          position: static;
+        }
+      }
+
       @media (max-width: 900px) {
         .cof-grid {
           grid-template-columns: 1fr;
@@ -1246,6 +1293,7 @@ export class CounterOrderFormPage implements OnInit {
   private dialog = inject(UiDialogService);
   private toast = inject(ToastService);
   private router = inject(Router);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private soldProductStore = inject(SoldProductStore);
 
   protected routeStore = inject(RouteStore);
@@ -1337,9 +1385,11 @@ export class CounterOrderFormPage implements OnInit {
   // — Ajustes de supervisión (md 109) — solo al registrar y con el permiso.
   protected canAdjust = computed(() => !this.editMode() && this.auth.has(PERMISSIONS.ORDER_ADJUST));
   protected adjustmentRules = signal<AdjustmentRule[]>([]);
-  protected effectText = effectText;
-  protected scopeWithReason = scopeWithReason;
-  protected ruleSlot = ruleSlot;
+  /** Las reglas con las que se calculó `simResult`: el carrito dice cuál ganó. */
+  private simRules = signal<readonly AdjustmentRule[]>([]);
+  /** Paso "Revisar y registrar" (md 109 §3.2); sin el permiso no existe. */
+  protected reviewing = signal(false);
+  protected needsReview = computed(() => this.canAdjust() && !this.reviewing());
   private soldProducts = computed<SoldProduct[]>(() => {
     const info = this.soldProductStore.info();
     return this.lines().map((l) => ({
@@ -1353,6 +1403,30 @@ export class CounterOrderFormPage implements OnInit {
   private adjustmentBaseline = computed(() => {
     const sim = this.simResult();
     return sim ? baselineFromSimulation(sim) : null;
+  });
+  protected cartRows = computed(() =>
+    cartRows({
+      products: this.soldProducts(),
+      quantities: new Map(this.lines().map((l) => [l.productId, l.quantity])),
+      sim: this.simResult(),
+      rules: this.simRules(),
+    }),
+  );
+  protected cartBonuses = computed(() => cartBonusRows(this.simResult()));
+  protected adjustedTotals = computed<AdjustedTotalsView | null>(() => {
+    const sim = this.simResult();
+    return sim?.adjustment ? { ...sim.adjustment, netAmount: sim.netAmount } : null;
+  });
+  protected reviewSubtitle = computed(() => {
+    const condition = this.paymentConditions().find((p) => p.value === this.paymentConditionId());
+    return [
+      this.customer()?.name,
+      `Venta para ${this.attributionSummaryText()}`,
+      condition?.label,
+      this.deliverNow() ? 'Se lo lleva ahora' : 'Va a reparto',
+    ]
+      .filter(Boolean)
+      .join(' · ');
   });
   /** El pedido a simular, sin ajustes; `null` mientras falte algo para calcular. */
   protected simulationOrder = computed(() => this.buildSimulateCommand());
@@ -1455,6 +1529,16 @@ export class CounterOrderFormPage implements OnInit {
   protected stepState = computed<UiStep[]>(() => {
     const hasCustomer = !!this.customer();
     const hasProducts = this.lines().length > 0;
+    if (this.canAdjust()) {
+      return [
+        { label: 'Cliente', state: hasCustomer ? 'complete' : 'current' },
+        {
+          label: 'Productos',
+          state: this.reviewing() ? 'complete' : hasCustomer ? 'current' : 'upcoming',
+        },
+        { label: 'Revisar y registrar', state: this.reviewing() ? 'current' : 'upcoming' },
+      ];
+    }
     const steps: UiStep[] = [
       { label: 'Cliente', state: hasCustomer ? 'complete' : 'current' },
       {
@@ -1512,7 +1596,10 @@ export class CounterOrderFormPage implements OnInit {
           const rules = this.adjustmentRules();
           const cmd = rules.length > 0 ? { ...order, adjustments: rules.map(toCommand) } : order;
           this.simulating.set(true);
-          return this.simulationSvc.simulateOrder(cmd).pipe(catchError(() => of(null)));
+          return this.simulationSvc.simulateOrder(cmd).pipe(
+            tap(() => this.simRules.set(rules)),
+            catchError(() => of(null)),
+          );
         }),
         takeUntilDestroyed(),
       )
@@ -1601,7 +1688,6 @@ export class CounterOrderFormPage implements OnInit {
   protected canSubmit(): boolean {
     return (
       !this.submitting() &&
-      this.adjustmentRules().length === 0 && // Provisional (md 109, Fase 1)
       !!this.customer() &&
       !!this.context()?.canCreateOrder &&
       !!this.paymentConditionId() &&
@@ -1627,10 +1713,6 @@ export class CounterOrderFormPage implements OnInit {
     }
     if (!this.paymentConditionId()) return 'Elige la condición de pago';
     if (this.lines().length === 0) return 'Agrega productos';
-    // Provisional (md 109, Fase 1): registrar aún no envía los ajustes.
-    if (this.adjustmentRules().length > 0) {
-      return 'Quita los ajustes para registrar: todavía no se envían con el pedido.';
-    }
     return '';
   });
 
@@ -1817,8 +1899,34 @@ export class CounterOrderFormPage implements OnInit {
     this.toast.info(`Se quitó también el ajuste de ${line.productName}.`);
   }
 
+  protected removeProduct(productId: number) {
+    const line = this.lines().find((l) => l.productId === productId);
+    if (line) this.removeLine(line);
+  }
+
+  protected onCartQuantity(productId: number, ev: Event) {
+    const line = this.lines().find((l) => l.productId === productId);
+    if (line) this.updateQuantity(line, ev);
+  }
+
+  /** Cambia de paso y vuelve al inicio de la página. */
+  protected setReviewing(value: boolean) {
+    this.reviewing.set(value);
+    this.host.nativeElement.scrollIntoView({ block: 'start' });
+  }
+
+  /** "Ajustar esta línea" (md 109 §7.2): precio manual de ese producto. */
+  protected adjustLine(productId: number) {
+    this.openAdjustment(undefined, {
+      type: 'PRICE',
+      scope: 'LINE',
+      productId,
+      priceMode: 'MANUAL',
+    });
+  }
+
   /** Abre el modal de ajustes; al guardar queda la lista completa y se recalcula. */
-  protected openAdjustment(editing?: AdjustmentRule) {
+  protected openAdjustment(editing?: AdjustmentRule, preset?: Partial<AdjustmentDraft>) {
     const order = this.simulationOrder();
     if (!order) return;
     openAdjustmentEditor(this.dialog, {
@@ -1830,6 +1938,7 @@ export class CounterOrderFormPage implements OnInit {
       products: this.soldProducts,
       rules: this.adjustmentRules(),
       editing,
+      preset,
       baseline: this.adjustmentBaseline,
     }).subscribe((rules) => {
       if (rules) this.adjustmentRules.set(rules);
@@ -1890,6 +1999,8 @@ export class CounterOrderFormPage implements OnInit {
       cmd.salesChannelId = this.salesChannelId() ? Number(this.salesChannelId()) : 0;
     }
     if (this.note().trim()) cmd.note = this.note().trim();
+    const adjusted = this.canAdjust() && this.adjustmentRules().length > 0;
+    if (adjusted) cmd.adjustments = this.adjustmentRules().map(toCommand);
 
     this.submitting.set(true);
     this.counterOrderSvc.create(cmd).subscribe({
@@ -1898,9 +2009,13 @@ export class CounterOrderFormPage implements OnInit {
         this.toast.success(
           result.duplicate
             ? 'Este pedido ya se había registrado.'
-            : result.pendingChoiceCount > 0
-              ? `Pedido registrado. Ganó ${result.pendingChoiceCount} premio(s) a elegir.`
-              : 'Pedido registrado.',
+            : adjusted
+              ? cmd.deliverNow
+                ? `Pedido #${result.orderId} registrado con ajustes de supervisión`
+                : `Pedido #${result.orderId} registrado · Venta cerrada de supervisión`
+              : result.pendingChoiceCount > 0
+                ? `Pedido registrado. Ganó ${result.pendingChoiceCount} premio(s) a elegir.`
+                : 'Pedido registrado.',
         );
         this.idempotencyKey.set(newIdempotencyKey());
         this.router.navigate(['/pedidos/detalle', result.orderId]);

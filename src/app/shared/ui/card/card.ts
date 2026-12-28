@@ -27,7 +27,12 @@ export type UiCardVariant = 'container' | 'section' | 'work' | 'block';
       @if (title()) {
         <div class="ui-card-head">
           <div class="ui-card-head-text">
-            <h3 class="ui-card-title">{{ title() }}</h3>
+            <h3 class="ui-card-title">
+              @if (icon()) {
+                <span class="material-icons ui-card-icon" aria-hidden="true">{{ icon() }}</span>
+              }
+              {{ title() }}
+            </h3>
             @if (subtitle()) {
               <p class="ui-card-subtitle">{{ subtitle() }}</p>
             }
@@ -80,6 +85,21 @@ export type UiCardVariant = 'container' | 'section' | 'work' | 'block';
         font-weight: 700;
         color: var(--ink);
       }
+      .ui-card-icon {
+        margin-right: var(--sp-1);
+        font-size: var(--fs-icon);
+        vertical-align: middle;
+      }
+      .ui-card-highlight {
+        border-color: color-mix(in srgb, var(--highlight) 30%, var(--divider));
+      }
+      .ui-card-highlight .ui-card-head-text {
+        flex: 1 1 0;
+        min-width: 240px;
+      }
+      .ui-card-highlight .ui-card-icon {
+        color: var(--highlight);
+      }
       .ui-card-subtitle {
         margin: 2px 0 0;
         font-size: 13px;
@@ -117,6 +137,10 @@ export class UiCard {
   saving = input(false);
   title = input('');
   subtitle = input('');
+  /** Ícono (ligadura de Material Icons) antes del título. Opcional. */
+  icon = input('');
+  /** Borde e ícono en el tono de destaque (md 109 §7.1). */
+  highlight = input(false);
 
   cardClick = output<void>();
 
@@ -125,6 +149,7 @@ export class UiCard {
     if (this.clickable()) classes.push('ui-card-clickable');
     if (this.selected()) classes.push('ui-card-selected');
     if (this.resolved()) classes.push('ui-card-resolved');
+    if (this.highlight()) classes.push('ui-card-highlight');
     if (this.saving()) classes.push('ui-card-saving');
     return classes.join(' ');
   });

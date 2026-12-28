@@ -79,9 +79,19 @@ export function quantityLabel(value: number): string {
   return QUANTITY.format(value);
 }
 
+/** Precio unitario: 2 decimales, hasta 4 si los trae. */
+export function unitPriceText(value: number): string {
+  return UNIT_PRICE.format(value);
+}
+
+/** `3` → `3 %` (espacio duro, para que no se separe). */
+export function percentLabel(value: number): string {
+  return `${PERCENT.format(value)}\u00a0%`;
+}
+
 /** `-5` → `−5 %`, `3` → `+3 %`. */
 export function signedPercent(value: number): string {
-  return `${value < 0 ? '−' : '+'}${PERCENT.format(Math.abs(value))}\u00a0%`;
+  return `${value < 0 ? '−' : '+'}${percentLabel(Math.abs(value))}`;
 }
 
 /** Qué hace la regla: "Precio de lista Mayorista", "Descuento manual 3 %"… */
@@ -92,11 +102,11 @@ export function effectText(rule: AdjustmentRule): string {
       if (rule.priceMode === 'CUSTOMER_TYPE')
         return `Precio de lista ${rule.customerTypeName ?? '—'}`;
       return rule.priceMode === 'MANUAL'
-        ? `Precio manual ${UNIT_PRICE.format(value)}`
+        ? `Precio manual ${unitPriceText(value)}`
         : `${signedPercent(value)} sobre la lista`;
     case 'DISCOUNT':
       return `Descuento manual ${
-        rule.discountMode === 'PERCENT' ? `${PERCENT.format(value)}\u00a0%` : formatSoles(value)
+        rule.discountMode === 'PERCENT' ? percentLabel(value) : formatSoles(value)
       }`;
     case 'BONUS':
       return `${quantityLabel(value)} × ${rule.productName ?? '—'}`;

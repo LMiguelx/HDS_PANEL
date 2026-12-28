@@ -7,6 +7,7 @@ import {
   effectText,
   quantityLabel,
   ruleSlot,
+  unitPriceText,
   winningRule,
 } from './adjustment-rules';
 
@@ -57,6 +58,7 @@ export function previewRows(
 
   const type = rule.type;
   const slot = ruleSlot(rule);
+  const format = type === 'PRICE' ? unitPriceText : formatSoles;
   const byId = new Map(products.map((p) => [p.productId, p]));
   return sim.adjustment.lines.map((line) => {
     const product = byId.get(line.productId);
@@ -76,8 +78,10 @@ export function previewRows(
         : scope
           ? `Gana otro ajuste (${SCOPE_SHORT[scope]})`
           : 'No aplica',
-      before: formatSoles(type === 'PRICE' ? previous?.unitPrice : previous?.manualDiscountAmount),
-      after: formatSoles(type === 'PRICE' ? line.unitPrice : line.manualDiscountAmount),
+      before: previous
+        ? format(type === 'PRICE' ? previous.unitPrice : previous.manualDiscountAmount)
+        : '—',
+      after: format(type === 'PRICE' ? line.unitPrice : line.manualDiscountAmount),
       stockPending: false,
     };
   });

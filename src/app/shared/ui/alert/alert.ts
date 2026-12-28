@@ -22,7 +22,7 @@ const TONE_ICON: Record<UiAlertTone, string> = {
     '[attr.role]': 'tone() === "danger" || tone() === "warn" ? "alert" : "status"',
   },
   template: `
-    <span class="material-icons ui-alert-icon" aria-hidden="true">{{ icon() }}</span>
+    <span class="material-icons ui-alert-icon" aria-hidden="true">{{ shownIcon() }}</span>
     <div class="ui-alert-body">
       @if (title()) {
         <strong class="ui-alert-title">{{ title() }}</strong>
@@ -75,6 +75,8 @@ const TONE_ICON: Record<UiAlertTone, string> = {
 export class UiAlert {
   tone = input<UiAlertTone>('info');
   title = input('');
+  /** Ícono propio; vacío = el del tono. */
+  icon = input('');
 
-  protected icon = computed(() => TONE_ICON[this.tone()]);
+  protected shownIcon = computed(() => this.icon() || TONE_ICON[this.tone()]);
 }
